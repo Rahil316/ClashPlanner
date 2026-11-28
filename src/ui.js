@@ -1,0 +1,657 @@
+/* Clash Planner UI */
+(function () {
+  'use strict';
+  const CP = window.CP;
+  const BASE = JSON.parse(document.getElementById('db-json').textContent);
+  const SEED = JSON.parse(document.getElementById('seed-json').textContent);
+  const KEY = 'clashPlanner.v1';
+  const TABS = [
+    { id: 'home', label: 'Home', icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+    { id: 'items', label: 'Upgrades', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
+    { id: 'plan', label: 'Plan', icon: '<path d="M4 5h16v14H4zM8 9h8M8 13h5"/>' },
+    { id: 'calendar', label: 'Calendar', icon: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>' },
+    { id: 'tools', label: 'Tools', icon: '<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>' },
+    { id: 'database', label: 'Database', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>' },
+    { id: 'files', label: 'Data', icon: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>' }
+  ];
+  const LANE_LABEL = { builder: 'Builders', lab: 'Laboratory', pet: 'Pet House', bb: 'Builder Base', bblab: 'Star Lab' };
+  const DEFAULT_SETTINGS = { builders: 0, maxHeroes: 2, builderPct: 100, labPct: 100, petPct: 100, costPct: 100, discountUntil: '', bbBuilders: 2, unknownDays: 7, wallPct: 100 };
+
+  let APP = load() || deepClone(SEED);
+  normalize();
+  let ui = { tab: 'home', itemsCat: 'all', status: 'notmax', sortKey: 'default', sortDir: 1, tlType: 'all', tlQ: '', calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false }, hideMaxed: true, itemsV: 'h', q: '', calMonth: null, calSel: null, dbQ: '', dbSel: null, dbView: 'health', mapF: 'all', mapV: 'all', mapQ: '', toolBook: 'building', diffA: null, diffB: null, planLane: 'builder', showAll: false };
+  let saveOK = true;
+  let FRAMED = true; try { FRAMED = window.top !== window.self; } catch (e) { }
+  const CAN_CLIP = !FRAMED && !!(navigator.clipboard && navigator.clipboard.readText);
+  let lastClip = '';
+  let cache = null;
+
+  function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function save() {
+    cache = null;
+    try { localStorage.setItem(KEY, JSON.stringify(APP)); saveOK = true; } catch (e) { saveOK = false; }
+  }
+  function normalize() {
+    APP.v = 1; APP.prefs = APP.prefs || {}; APP.villages = APP.villages || {}; APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
+    ['lv', 'names', 'ents'].forEach(function (k) { APP.ov[k] = APP.ov[k] || {}; });
+    Object.values(APP.villages).forEach(function (v) {
+      v.snaps = v.snaps || []; v.profile = v.profile || {}; v.settings = Object.assign({}, DEFAULT_SETTINGS, v.settings || {}); v.manual = v.manual || {};
+      v.profile.ore = v.profile.ore || { income: [33000, 2000, 150] }; v.profile.items = v.profile.items || {};
+    });
+    if (!APP.cur || !APP.villages[APP.cur]) APP.cur = Object.keys(APP.villages)[0] || null;
+  }
+
+  // ---------- derived ----------
+  function V() { return APP.cur ? APP.villages[APP.cur] : null; }
+  function derive() {
+    if (cache) return cache;
+    const db = CP.makeDB(BASE, APP.ov);
+    const v = V();
+    if (!v || !v.snaps.length) { cache = { db: db }; return cache; }
+    const snap = v.snaps[v.snaps.length - 1];
+    let state;
+    try { state = CP.parseExport(snap.raw, db); } catch (e) { cache = { db: db, err: e.message }; return cache; }
+    const sum = CP.summarize(state, db, v.manual);
+    const defs = CP.defaultPriorities(sum);
+    const prio = mergePrio(v.prio, defs, sum);
+    const s = v.settings;
+    const settings = {
+      builders: +s.builders || 0, maxHeroes: (s.maxHeroes === '' || s.maxHeroes === null || isNaN(+s.maxHeroes)) ? 99 : +s.maxHeroes, builderMult: (+s.builderPct || 100) / 100, labMult: (+s.labPct || 100) / 100, petMult: (+s.petPct || 100) / 100,
+      costMult: (+s.costPct || 100) / 100, discountUntil: s.discountUntil ? new Date(s.discountUntil).getTime() : 0, bbBuilders: +s.bbBuilders || 2, unknownDays: +s.unknownDays || 7, manual: v.manual
+    };
+    const sch = CP.schedule(state, db, prio, settings, sum);
+    cache = { db: db, v: v, state: state, sum: sum, prio: prio, defs: defs, settings: settings, sch: sch };
+    return cache;
+  }
+  // keep user order, drop maxed/unknown, append new items at the end
+  function mergePrio(user, defs, sum) {
+    if (!user) return defs;
+    const out = {}; const byId = {}; sum.rows.forEach(function (r) { byId[r.id] = r; });
+    Object.keys(defs).forEach(function (lane) {
+      const u = (user[lane] || []).filter(function (p) { return byId[p.id] && byId[p.id].cap; });
+      const seen = new Set(u.map(function (p) { return p.id; }));
+      const removed = new Set(((user.removed || {})[lane]) || []);
+      out[lane] = u.concat(defs[lane].filter(function (p) { return !seen.has(p.id) && !removed.has(p.id); }));
+    });
+    out.removed = user.removed || {};
+    return out;
+  }
+  function editPrio(fn) { const d = derive(); const v = V(); const p = deepClone(d.prio); fn(p); v.prio = p; save(); render(); }
+
+  // ---------- formatting ----------
+  const dtf = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const df = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const mf = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+  function when(ms) { return dtf.format(new Date(ms)); }
+  function day(ms) { return df.format(new Date(ms)); }
+  function rel(ms) { const s = (ms - Date.now()) / 1000; if (s <= 0) return 'done'; return 'in ' + CP.fmtDur(s); }
+  function costStr(cost) {
+    const parts = []; Object.keys(cost || {}).forEach(function (k) { if (cost[k]) parts.push(CP.fmtNum(cost[k]) + ' ' + (CP.RES_LABEL[k] || k)); });
+    return parts.join(' + ') || '—';
+  }
+  function levelsStr(r) {
+    if (!r.entries.length) return r.missing ? '<span class="pill warn">not built</span>' : '';
+    const m = {}; r.entries.forEach(function (x) { const k = x.lvl + (x.timer ? '↑' : ''); m[k] = (m[k] || 0) + x.cnt; });
+    return Object.keys(m).sort(function (a, b) { return parseInt(a) - parseInt(b); }).map(function (k) {
+      const lv = parseInt(k); const run = k.indexOf('↑') > 0;
+      const cls = run ? 'run' : (lv >= r.cap ? 'max' : '');
+      return '<span class="pill ' + cls + '">' + (m[k] > 1 ? m[k] + '×' : '') + 'L' + lv + (run ? ' ↑' : '') + '</span>';
+    }).join(' ');
+  }
+  function icon(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
+
+  // ---------- shell ----------
+  function render() {
+    const d = derive(); const v = V();
+    const opts = Object.values(APP.villages).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === APP.cur ? ' selected' : '') + ' title="' + esc(x.tag) + '">' + esc(x.name) + '</option>'; }).join('');
+    document.getElementById('app').innerHTML =
+      '<header class="topbar"><div class="brand">Clash <b>Planner</b></div>' +
+      (opts ? '<select id="village-select" aria-label="Village" data-change="village">' + opts + '</select>' : '<span class="muted small">No village yet</span>') +
+      '<div class="spacer"></div><span class="savestate" title="Your data is kept in this browser. Export a backup from Data.">' + (saveOK ? 'Saved on this device' : 'Not saved here — export a backup') + '</span></header>' +
+      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + '>' + icon(t.icon) + '<span>' + t.label + '</span></button>'; }).join('') + '</nav>' +
+      '<main class="main" id="main">' + body(d, v) + '</main>';
+  }
+  function body(d, v) {
+    if (!v && ui.tab !== 'database') return pFiles(d, v);
+    if (d.err && ui.tab !== 'files' && ui.tab !== 'database') return '<div class="notice bad">Could not read this village\'s latest export: ' + esc(d.err) + '. Import a fresh export in Data.</div>' + pFiles(d, v);
+    switch (ui.tab) {
+      case 'home': return pHome(d, v);
+      case 'items': return pItems(d, v);
+      case 'plan': return pPlan(d, v);
+      case 'calendar': return pCalendar(d, v);
+      case 'tools': return pTools(d, v);
+      case 'database': return pDatabase(d, v);
+      case 'files': return pFiles(d, v);
+    }
+    return '';
+  }
+
+  // ---------- Home ----------
+  function pHome(d, v) {
+    const st = d.state, sum = d.sum, sch = d.sch;
+    const prog = CP.progressByCat(sum, 'h');
+    const running = sch.tasks.filter(function (t) { return t.running; }).sort(function (a, b) { return a.end - b.end; });
+    const next = nextFree(d);
+    const unk = st.unknown.filter(function (u) { return !(APP.ov.names[u.id]); });
+    const heroesBehind = sum.rows.filter(function (r) { return r.cat === 'hero' && r.v === 'h'; }).reduce(function (s, r) { return s + r.behind; }, 0);
+    const lanes = ['builder', 'lab', 'pet'].map(function (l) { return { l: l, end: sch.laneEnd[l] }; });
+    const age = (Date.now() - st.ts) / 1000;
+    let html = '<section class="panel"><header><div><h1>' + esc(v.name) + '</h1><div class="sub">' + esc(st.tag) + ' · Town Hall ' + st.th + (st.bh ? ' · Builder Hall ' + st.bh : '') + ' · export from ' + when(st.ts) + (age > 86400 ? ' <span class="pill warn">' + CP.fmtDur(age) + ' old</span>' : '') + '</div></div>' +
+      '<div class="row">' + (CAN_CLIP ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>' : '') + '<button class="btn sm" data-tab="files">Import new export</button></div></header>' +
+      '<div class="kpis">' +
+      kpi('Max TH' + st.th + ' (builders)', sch.laneEnd.builder ? day(sch.laneEnd.builder) : '—', sch.builders + ' builders · ' + (v.settings.maxHeroes) + ' heroes at once') +
+      kpi('Lab done', sch.laneEnd.lab ? day(sch.laneEnd.lab) : '—', 'every queued research') +
+      kpi('Pets done', sch.laneEnd.pet ? day(sch.laneEnd.pet) : '—', 'Pet House queue') +
+      kpi('Hero levels left', heroesBehind, 'to TH' + st.th + ' caps') + '</div></section>';
+    if (unk.length) html += '<div class="notice">This export has ' + unk.length + ' ID' + (unk.length > 1 ? 's' : '') + ' the database doesn\'t know (' + unk.map(function (u) { return esc(u.id); }).join(', ') + '). <a href="#database" data-act="dbView" data-v="health">Name them in Database</a> so they show up properly.</div>';
+    html += '<div class="grid2"><section class="panel"><header><h2>Running now</h2><span class="sub">' + running.length + ' upgrades</span></header><div class="list">' +
+      (running.length ? running.map(function (t) { return taskLi(t); }).join('') : '<p class="muted">Nothing upgrading in this export.</p>') + '</div></section>';
+    html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
+      (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section></div>';
+    html += '<section class="panel"><header><h2>Progress to TH' + st.th + ' max</h2><span class="sub">share of max levels reached</span></header><div class="bars">' +
+      prog.map(function (o) { return '<div class="bar"><span>' + esc(o.label) + '</span><div class="track"><div class="fill' + (o.pct < 70 ? ' lo' : '') + '" style="width:' + o.pct + '%"></div></div><span class="v">' + o.pct.toFixed(1) + '%</span></div>'; }).join('') + '</div></section>';
+    if (v.snaps.length > 1) {
+      const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db); const df2 = CP.diff(a, st, d.db);
+      html += '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' + df2.days.toFixed(1) + ' days</span></header>' + diffHtml(df2) + '</section>';
+    }
+    return html;
+  }
+  function kpi(k, v, h) { return '<div class="kpi"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span><span class="h">' + esc(h) + '</span></div>'; }
+  function taskLi(t) {
+    return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' · done ' + when(t.end) + '</div></div><div class="r">' + rel(t.end) + '</div></div>';
+  }
+  function nextFree(d) {
+    const lanesSeen = {}; const out = [];
+    d.sch.tasks.filter(function (t) { return !t.running; }).sort(function (a, b) { return a.start - b.start; }).forEach(function (t) {
+      const k = t.lane; lanesSeen[k] = (lanesSeen[k] || 0) + 1;
+      if (out.length < 8 && lanesSeen[k] <= (k === 'builder' ? 4 : 1) && (k !== 'bb' && k !== 'bblab')) out.push(t);
+    });
+    return out;
+  }
+  function diffHtml(df2) {
+    let h = '';
+    h += '<h3>Finished</h3>' + (df2.done.length ? '<ul class="small">' + df2.done.map(function (x) { return '<li>' + esc(x.name) + ': +' + x.levels + ' level' + (x.levels > 1 ? 's' : '') + ' <span class="muted">(' + lvMap(x.from) + ' → ' + lvMap(x.to) + ')</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Nothing new.</p>');
+    h += '<h3>Started</h3>' + (df2.started.length ? '<ul class="small">' + df2.started.map(function (x) { return '<li>' + esc(x.name) + ' ' + x.from + ' → ' + x.to + ' <span class="muted">done ' + when(x.end) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted small">Nothing new.</p>');
+    return h;
+  }
+  function lvMap(m) { return Object.keys(m).map(function (k) { return (m[k] > 1 ? m[k] + '×' : '') + 'L' + k; }).join(', ') || '—'; }
+
+  // ---------- Items ----------
+  function pItems(d, v) {
+    const cats = ['all'].concat(CP.CAT_ORDER.filter(function (c) { return d.sum.rows.some(function (r) { return r.cat === c && r.v === ui.itemsV; }); }));
+    let rows = d.sum.rows.filter(function (r) { return r.v === ui.itemsV; });
+    if (ui.itemsCat !== 'all') rows = rows.filter(function (r) { return r.cat === ui.itemsCat; });
+    const isMax = function (r) { return r.cap && !r.missing && r.behind === 0; };
+    rows = rows.filter(function (r) {
+      switch (ui.status) {
+        case 'notmax': return r.behind > 0 || r.missing || r.running.length || r.cat === 'unknown';
+        case 'running': return r.running.length > 0;
+        case 'maxed': return isMax(r) && !r.running.length;
+        case 'missing': return r.missing || r.unknownCost || r.unv || r.cat === 'unknown';
+        default: return true;
+      }
+    });
+    if (ui.q) { const q = ui.q.toLowerCase(); rows = rows.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0; }); }
+    const costNum = function (r) { const c = r.cost || {}; return r.cat === 'equipment' ? (c.starry || 0) * 1000 + (c.glowy || 0) * 10 + (c.shiny || 0) / 100 : Object.keys(c).reduce(function (s2, k) { return s2 + (k === 'D' ? c[k] * 100 : c[k]); }, 0); };
+    const keyFn = { name: function (r) { return r.name.toLowerCase(); }, behind: function (r) { return r.behind; }, time: function (r) { return r.secs; }, cost: costNum, pct: function (r) { return r.sumMax ? r.sumL / r.sumMax : 1; }, cat: function (r) { return CP.CAT_ORDER.indexOf(r.cat) * 1000; } }[ui.sortKey];
+    if (keyFn) rows = rows.slice().sort(function (a, b) { const x = keyFn(a), y = keyFn(b); return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name)) * ui.sortDir; });
+    const sortOpts = [['default', 'Category'], ['name', 'Name'], ['behind', 'Levels behind'], ['time', 'Time left'], ['cost', 'Cost left'], ['pct', '% done']];
+    const statusOpts = [['notmax', 'Not maxed'], ['all', 'All'], ['running', 'Upgrading now'], ['maxed', 'Maxed'], ['missing', 'Needs data']];
+    const th = function (label, key, cls) { const on = ui.sortKey === key; return '<th' + (cls ? ' class="' + cls + '"' : '') + '><button class="thsort" data-act="sortBy" data-v="' + key + '" aria-label="Sort by ' + esc(label) + '">' + esc(label) + (on ? (ui.sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
+    let html = '<section class="panel"><header><h1>Upgrades</h1><div class="row"><div class="chips" role="group" aria-label="Village"><button class="chip" data-act="itemsV" data-v="h" aria-pressed="' + (ui.itemsV === 'h') + '">Home village</button><button class="chip" data-act="itemsV" data-v="b" aria-pressed="' + (ui.itemsV === 'b') + '">Builder Base</button></div></div></header>' +
+      '<div class="chips" role="group" aria-label="Category">' + cats.map(function (c) { return '<button class="chip" data-act="itemsCat" data-v="' + c + '" aria-pressed="' + (ui.itemsCat === c) + '">' + esc(c === 'all' ? 'All' : (CP.CAT_LABEL[c] || c)) + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><input type="text" id="items-q" placeholder="Search" value="' + esc(ui.q) + '" data-input="itemsQ" aria-label="Search upgrades">' +
+      '<label class="row small" for="items-status">Show <select id="items-status" data-change="status">' + statusOpts.map(function (o) { return '<option value="' + o[0] + '"' + (ui.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="row small" for="items-sort">Sort <select id="items-sort" data-change="sortKey">' + sortOpts.map(function (o) { return '<option value="' + o[0] + '"' + (ui.sortKey === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<button class="btn sm" data-act="sortDir" aria-label="Reverse sort order">' + (ui.sortDir > 0 ? '↑ Low to high' : '↓ High to low') + '</button></div>' +
+      '<span class="muted small">' + rows.length + ' shown · tap a row for levels · tap a column title to sort</span>' +
+      '<div class="tablewrap"><table><thead><tr>' + th('Item', 'name') + '<th>Levels</th>' + th('% done', 'pct', 'n') + th('Behind', 'behind', 'n') + th('Cost left', 'cost', 'n') + th('Time left', 'time', 'n') + '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        const cnt = r.countCap !== null && r.countCap !== undefined ? ' <span class="muted tiny">' + r.have + '/' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + '</span>' : '';
+        const cost = r.cat === 'equipment' ? (r.cost.shiny ? CP.fmtNum(r.cost.shiny) + ' / ' + CP.fmtNum(r.cost.glowy || 0) + ' / ' + CP.fmtNum(r.cost.starry || 0) + ' ore' : '—') : costStr(r.cost);
+        return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + '</td><td class="n">' + (r.cap || '—') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + esc(cost) + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+    return html;
+  }
+  function openItem(id) {
+    const d = derive(); const r = d.sum.rows.find(function (x) { return x.id === id; }); if (!r) return;
+    const e = r.e; const v = V();
+    let h = '<header><h2>' + esc(r.name) + '</h2><button class="btn sm" data-act="closeSheet">Close</button></header>';
+    h += '<div class="row">' + levelsStr(r) + ' <span class="muted small">TH' + d.state.th + ' max: L' + (r.cap || '?') + '</span></div>';
+    if (e && e.L.length) {
+      h += '<div class="tablewrap"><table><thead><tr><th class="n">Level</th><th class="n">Cost</th><th class="n">Time</th><th>Needs</th></tr></thead><tbody>' +
+        e.L.map(function (row) {
+          const cur = r.entries.some(function (x) { return x.lvl === row[0]; });
+          const need = Object.keys(row[4] || {}).map(function (k) { return ({ t: 'TH', l: 'Lab', h: 'Hero Hall', p: 'Pet House', s: 'Blacksmith', b: 'BH', sl: 'Star Lab', ss: 'Sparky' }[k] || k) + ' ' + row[4][k]; }).join(', ');
+          const cost = Array.isArray(row[1]) ? row[1].map(CP.fmtNum).join(' / ') + ' ore' : (row[1] === null ? '?' : CP.fmtNum(row[1]) + ' ' + (CP.RES_LABEL[row[2]] || row[2] || ''));
+          return '<tr' + (row.ov ? ' class="ov"' : '') + '><td class="n">' + row[0] + (cur ? ' ◂' : '') + (row[0] > r.cap ? ' <span class="muted tiny">later TH</span>' : '') + '</td><td class="n">' + esc(cost) + '</td><td class="n">' + CP.fmtDur(row[3]) + '</td><td class="small">' + esc(need) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    const lane = { hero: 'builder', defense: 'builder', trap: 'builder', army: 'builder', resource: 'builder', other: 'builder', troop: 'lab', spell: 'lab', siege: 'lab', pet: 'pet', equipment: 'ore' }[r.cat];
+    const laneKey = r.v === 'b' ? (r.cat === 'troop' ? 'bblab' : 'bb') : lane;
+    h += '<div class="row">' + (laneKey ? '<button class="btn primary" data-act="prioTop" data-lane="' + laneKey + '" data-id="' + esc(r.id) + '">Move to top of ' + esc(LANE_LABEL[laneKey] || 'Ore') + ' queue</button>' : '') +
+      '<button class="btn" data-act="editDb" data-id="' + esc(r.id) + '">Correct database values</button></div>';
+    const m = v.manual[r.id] || {};
+    h += '<details><summary>Set level by hand</summary><p class="small muted">Use this when the export is missing or wrong for this item. Leave blank to use the export.</p><div class="fields"><label class="f"><span>Level</span><input type="number" id="man-lvl" value="' + esc(m.lvl !== undefined ? m.lvl : '') + '"></label><label class="f"><span>Count</span><input type="number" id="man-cnt" value="' + esc(m.cnt || '') + '"></label></div><div class="row"><button class="btn" data-act="saveManual" data-id="' + esc(r.id) + '">Save level</button><button class="btn" data-act="clearManual" data-id="' + esc(r.id) + '">Use export</button></div></details>';
+    sheet(h);
+  }
+
+  // ---------- Plan ----------
+  function pPlan(d, v) {
+    const s = v.settings;
+    const lanes = [['builder', 'Builders (heroes + buildings)'], ['lab', 'Laboratory'], ['pet', 'Pet House'], ['bb', 'Builder Base'], ['bblab', 'Star Lab'], ['ore', 'Hero equipment (Ore)']];
+    let html = '<section class="panel"><header><h1>Plan</h1><span class="sub">Order decides what starts next. Dates use game timers from the Database.</span></header>' +
+      '<details><summary>Rules and boosts</summary><div class="fields" style="margin-top:10px">' +
+      fld('Builders', 'builders', s.builders || d.sch.builders, 'number', 'Home builders, incl. B.O.B') +
+      fld('Heroes upgrading at once', 'maxHeroes', s.maxHeroes, 'number', '2 keeps 4 free for war') +
+      fld('Builder time %', 'builderPct', s.builderPct, 'number', '80 = Gold Pass 20%') +
+      fld('Lab time %', 'labPct', s.labPct, 'number') + fld('Pet time %', 'petPct', s.petPct, 'number') +
+      fld('Cost %', 'costPct', s.costPct, 'number', 'For upgrades started before the date below') +
+      fld('Discount until', 'discountUntil', s.discountUntil, 'datetime-local') +
+      fld('Builder Base builders', 'bbBuilders', s.bbBuilders, 'number') + fld('Unknown time (days)', 'unknownDays', s.unknownDays, 'number', 'Used when a time is missing') +
+      '</div></details>' +
+      '<div class="kpis">' + ['builder', 'lab', 'pet', 'bb', 'bblab'].map(function (l) { return kpi(LANE_LABEL[l], d.sch.laneEnd[l] ? day(d.sch.laneEnd[l]) : '—', 'queue finishes'); }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-label="Queue">' + lanes.map(function (l) { return '<button class="chip" data-act="planLane" data-v="' + l[0] + '" aria-pressed="' + (ui.planLane === l[0]) + '">' + esc(l[1]) + '</button>'; }).join('') + '</div></section>';
+    html += '<div class="grid2">' + queueHtml(d, ui.planLane) + scheduleHtml(d, ui.planLane) + '</div>';
+    return html;
+  }
+  function fld(label, key, val, type, hint) {
+    return '<label class="f"><span>' + esc(label) + '</span><input type="' + type + '" id="set-' + key + '" data-setting="' + key + '" value="' + esc(val === undefined || val === null ? '' : val) + '">' + (hint ? '<span class="tiny">' + esc(hint) + '</span>' : '') + '</label>';
+  }
+  function queueHtml(d, lane) {
+    const list = d.prio[lane] || []; const byId = {}; d.sum.rows.forEach(function (r) { byId[r.id] = r; });
+    const removed = ((d.prio.removed || {})[lane]) || [];
+    const candidates = d.sum.rows.filter(function (r) {
+      if (!r.cap || list.some(function (p) { return p.id === r.id; })) return false;
+      if (lane === 'ore') return r.cat === 'equipment' && r.behind > 0;
+      if (lane === 'bb') return r.v === 'b' && r.cat !== 'troop' && r.cat !== 'wall' && r.behind > 0;
+      if (lane === 'bblab') return r.v === 'b' && r.cat === 'troop' && r.behind > 0;
+      if (r.v !== 'h' || r.behind <= 0) return false;
+      return ({ builder: ['hero', 'defense', 'trap', 'army', 'resource', 'other'], lab: ['troop', 'spell', 'siege'], pet: ['pet'] }[lane] || []).indexOf(r.cat) >= 0 && r.id !== CP.ID.WALL;
+    });
+    let h = '<section class="panel"><header><h2>Queue order</h2><button class="btn sm" data-act="resetPrio" data-lane="' + lane + '">Reset to suggested</button></header>';
+    if (lane === 'builder') h += '<p class="small muted">Heroes near the top take builders first, up to ' + esc(V().settings.maxHeroes) + ' at a time. Each hero upgrades one level at a time.</p>';
+    h += '<div class="queue">' + list.map(function (p, i) {
+      const r = byId[p.id]; if (!r) return '';
+      const cur = r.entries.length ? Math.min.apply(null, r.entries.map(function (x) { return x.lvl; })) : 0;
+      let opts = ''; for (let L = cur + 1; L <= r.cap; L++) opts += '<option value="' + L + '"' + (L === Math.min(p.target || r.cap, r.cap) ? ' selected' : '') + '>to ' + L + '</option>';
+      return '<div class="qi"><span class="idx">' + (i + 1) + '</span><span>' + esc(r.name) + ' <span class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || '') + ' · L' + cur + (r.entries.length > 1 ? '+' : '') + '</span></span>' +
+        '<select aria-label="Target level for ' + esc(r.name) + '" data-change="prioTarget" data-lane="' + lane + '" data-i="' + i + '">' + opts + '</select>' +
+        '<span class="ctl"><button class="btn icon sm" title="Move to top" aria-label="Move to top" data-act="prioMove" data-lane="' + lane + '" data-i="' + i + '" data-to="top">⤒</button><button class="btn icon sm" aria-label="Move up" data-act="prioMove" data-lane="' + lane + '" data-i="' + i + '" data-to="up">↑</button><button class="btn icon sm" aria-label="Move down" data-act="prioMove" data-lane="' + lane + '" data-i="' + i + '" data-to="down">↓</button><button class="btn icon sm" aria-label="Remove" data-act="prioRemove" data-lane="' + lane + '" data-i="' + i + '">✕</button></span></div>';
+    }).join('') + '</div>';
+    if (candidates.length || removed.length) {
+      h += '<div class="row"><select id="prio-add" aria-label="Add to queue">' + candidates.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select><button class="btn sm" data-act="prioAdd" data-lane="' + lane + '">Add to queue</button></div>';
+    }
+    return h + '</section>';
+  }
+  function scheduleHtml(d, lane) {
+    if (lane === 'ore') return oreHtml(d);
+    const types = { builder: [['all', 'All'], ['hero', 'Heroes'], ['bld', 'Buildings'], ['trap', 'Traps']], lab: [['all', 'All'], ['troop', 'Troops'], ['spell', 'Spells'], ['siege', 'Sieges']] }[lane];
+    const allT = d.sch.tasks.filter(function (t) { return t.lane === lane; });
+    const tt = types ? ui.tlType : 'all';
+    let tasks = allT.filter(function (t) { if (tt === 'all') return true; if (tt === 'bld') return ['defense', 'army', 'resource', 'other', 'townhall'].indexOf(t.cat) >= 0; return t.cat === tt; });
+    if (ui.tlQ) { const q = ui.tlQ.toLowerCase(); tasks = tasks.filter(function (t) { return t.name.toLowerCase().indexOf(q) >= 0; }); }
+    const show = ui.showAll ? tasks : tasks.slice(0, 40);
+    let h = '<section class="panel"><header><h2>Timeline</h2><span class="sub">' + tasks.length + ' upgrades' + (tasks.length ? ' · last ' + day(tasks[tasks.length - 1].end) : '') + '</span></header>' +
+      '<div class="row">' + (types ? '<div class="chips" role="group" aria-label="Show">' + types.map(function (o) { return '<button class="chip" data-act="tlType" data-v="' + o[0] + '" aria-pressed="' + (tt === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') +
+      '<input type="text" id="tl-q" data-input="tlQ" placeholder="Find in timeline" value="' + esc(ui.tlQ) + '" aria-label="Find in timeline"></div><div class="list">';
+    let month = '';
+    show.forEach(function (t) {
+      const m = mf.format(new Date(t.end)); if (m !== month) { month = m; h += '<div class="li" style="grid-template-columns:1fr"><h3>' + esc(m) + '</h3></div>'; }
+      const cost = t.cost === null || t.cost === undefined ? (t.running ? '' : '? cost') : CP.fmtNum(t.cost) + ' ' + (CP.RES_LABEL[t.res] || t.res).replace('Dark Elixir', 'DE');
+      h += '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + (t.running ? ' <span class="pill run">running</span>' : '') + (t.unknown ? ' <span class="pill warn">time guessed</span>' : '') + '</div><div class="s">' + (t.running ? '' : 'start ' + esc(when(t.start)) + ' · ') + 'done ' + esc(when(t.end)) + '</div></div><div class="r">' + CP.fmtDur(t.secs) + '<div class="s">' + esc(cost) + '</div></div></div>';
+    });
+    h += '</div>';
+    if (tasks.length > 40) h += '<button class="btn sm" data-act="showAll">' + (ui.showAll ? 'Show first 40' : 'Show all ' + tasks.length) + '</button>';
+    return h + '</section>';
+  }
+  function oreHtml(d) {
+    const v = V(); const inc = v.profile.ore.income || [33000, 2000, 150];
+    const plan = CP.orePlan(d.sum, d.prio.ore, inc);
+    let h = '<section class="panel"><header><h2>Ore plan</h2><span class="sub">at your monthly income</span></header><div class="fields">' +
+      ['Shiny', 'Glowy', 'Starry'].map(function (n, i) { return '<label class="f"><span>' + n + ' Ore / month</span><input type="number" id="inc-' + i + '" data-ore="' + i + '" value="' + esc(inc[i]) + '"></label>'; }).join('') + '</div>';
+    h += '<div class="tablewrap"><table><thead><tr><th>Equipment</th><th class="n">Levels</th><th class="n">Shiny</th><th class="n">Glowy</th><th class="n">Starry</th><th class="n">Done after</th></tr></thead><tbody>' +
+      plan.map(function (p) { return '<tr><td>' + esc(p.name) + '<div class="muted tiny">' + esc((p.hero || '').replace(/-/g, ' ')) + '</div></td><td class="n">' + p.from + '→' + p.to + '</td><td class="n">' + CP.fmtNum(p.ore[0]) + '</td><td class="n">' + CP.fmtNum(p.ore[1]) + '</td><td class="n">' + CP.fmtNum(p.ore[2]) + '</td><td class="n">' + p.months.toFixed(1) + ' mo</td></tr>'; }).join('') + '</tbody></table></div>';
+    return h + '</section>';
+  }
+
+  // ---------- Calendar ----------
+  function pCalendar(d, v) {
+    const now = new Date(); if (!ui.calMonth) ui.calMonth = [now.getFullYear(), now.getMonth()];
+    const y = ui.calMonth[0], m = ui.calMonth[1];
+    const first = new Date(y, m, 1); const startDow = (first.getDay() + 6) % 7; const start = new Date(y, m, 1 - startDow);
+    const tasks = d.sch.tasks.filter(function (t) { return ui.calLanes[t.lane]; });
+    const byDay = {}; tasks.forEach(function (t) { const k = new Date(t.end).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
+    let h = '<section class="panel"><header><h1>' + esc(mf.format(first)) + '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button></div></header>' +
+      '<div class="row small">' + [['builder', 'Builders'], ['lab', 'Lab'], ['pet', 'Pets'], ['bb', 'Builder Base'], ['bblab', 'Star Lab']].map(function (o) { return '<label class="row lane-' + o[0] + '" for="cal-' + o[0] + '"><input type="checkbox" id="cal-' + o[0] + '" data-calLane="' + o[0] + '"' + (ui.calLanes[o[0]] ? ' checked' : '') + '><span class="dot"></span>' + o[1] + '</label>'; }).join('') + '<button class="btn sm" data-act="ics">Export to phone calendar</button></div>' +
+      '<div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i); const k = dt.toDateString(); const evs = byDay[k] || [];
+      h += '<button class="d' + (dt.getMonth() !== m ? ' out' : '') + (k === now.toDateString() ? ' today' : '') + (ui.calSel === k ? ' sel' : '') + '" data-act="calSel" data-v="' + esc(k) + '" aria-label="' + esc(dt.toDateString() + ', ' + evs.length + ' finishes') + '"><span class="dn">' + dt.getDate() + '</span><span class="evs">' +
+        evs.slice(0, 4).map(function (t) { return '<span class="ev lane-' + t.lane + '"><span class="dot"></span><span>' + esc(t.name) + '</span></span>'; }).join('') + (evs.length > 4 ? '<span class="tiny muted">+' + (evs.length - 4) + '</span>' : '') + '</span></button>';
+      if (i === 34 && new Date(start.getFullYear(), start.getMonth(), start.getDate() + 35).getMonth() !== m) break;
+    }
+    h += '</div></section>';
+    const selK = ui.calSel || now.toDateString(); const sel = (byDay[selK] || []).sort(function (a, b) { return a.end - b.end; });
+    h += '<section class="panel"><header><h2>' + esc(selK) + '</h2><span class="sub">' + sel.length + ' finishing</span></header><div class="list">' + (sel.length ? sel.map(taskLi).join('') : '<p class="muted">Nothing finishes this day.</p>') + '</div></section>';
+    return h;
+  }
+
+  // ---------- Tools ----------
+  function pTools(d, v) {
+    let h = '<div class="grid2">';
+    // books
+    const opts = CP.bookOptions(ui.toolBook, d.sum, d.settings);
+    h += '<section class="panel"><header><h2>Where to use a book</h2></header><div class="chips">' + Object.keys(CP.BOOKS).map(function (k) { return '<button class="chip" data-act="toolBook" data-v="' + k + '" aria-pressed="' + (ui.toolBook === k) + '">' + esc(CP.BOOKS[k].label) + '</button>'; }).join('') + '</div>' +
+      '<p class="small muted">A book finishes the time left. Biggest saving first. Running = use now; next = start it, then book it; later = a longer step further up the levels.</p><div class="list">' +
+      (opts.length ? opts.map(function (o) { return '<div class="li"><span class="pill ' + (o.running ? 'run' : '') + '">' + (o.running ? 'running' : o.later ? 'later' : 'next') + '</span><div><div class="t">' + esc(o.name) + ' ' + o.from + ' → ' + o.to + '</div></div><div class="r">' + CP.fmtDur(o.secs) + '</div></div>'; }).join('') : '<p class="muted">Nothing left to use it on.</p>') + '</div></section>';
+    // walls
+    const s = v.settings; const w = CP.wallCalc(d.sum, d.db, { wallDiscount: (+s.wallPct || 100) / 100 });
+    if (w) h += '<section class="panel"><header><h2>Wall calculator</h2><span class="sub">to L' + w.cap + '</span></header><div class="fields">' + fld('Cost %', 'wallPct', s.wallPct, 'number', '75 = 25% off') + '</div>' +
+      '<div class="kpis">' + kpi('Gold/Elixir left', CP.fmtNum(w.total), w.per.map(function (p) { return p.cnt + '×L' + p.lvl; }).join(', ')) + kpi('Refills (both)', w.fillsBoth || '—', 'one refill = ' + CP.fmtNum(w.gold) + ' + ' + CP.fmtNum(w.elixir)) + kpi('Refills (one)', w.fillsGold || '—', 'Gold or Elixir only') + kpi('Wall Rings', w.rings ? CP.fmtNum(w.rings) : '—', 'if you used rings for everything') + '</div></section>';
+    // progress report
+    if (v.snaps.length > 1) {
+      const n = v.snaps.length; const ia = ui.diffA === null ? n - 2 : ui.diffA, ib = ui.diffB === null ? n - 1 : ui.diffB;
+      const so = function (sel) { return v.snaps.map(function (sn, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(when(sn.ts)) + '</option>'; }).join(''); };
+      let df2 = null; try { df2 = CP.diff(CP.parseExport(v.snaps[ia].raw, d.db), CP.parseExport(v.snaps[ib].raw, d.db), d.db); } catch (e) { }
+      h += '<section class="panel"><header><h2>Progress report</h2></header><div class="row"><select id="diff-a" data-change="diffA" aria-label="From export">' + so(ia) + '</select><span>→</span><select id="diff-b" data-change="diffB" aria-label="To export">' + so(ib) + '</select></div>' + (df2 ? diffHtml(df2) : '') + '</section>';
+    }
+    // crafted + helpers
+    const st = d.state;
+    if (st.crafting) {
+      h += '<section class="panel"><header><h2>Crafted defenses</h2><span class="sub">module levels</span></header><div class="tablewrap"><table><thead><tr><th>Defense</th><th>Modules</th></tr></thead><tbody>' + st.crafting.map(function (t) {
+        const e = d.db.ent(t.data); const nm = e ? e.n : '#' + t.data;
+        return '<tr><td>' + esc(nm) + '</td><td>' + t.modules.map(function (m) { const me = e && e.mods ? e.mods.find(function (x) { return x.id === m.data; }) : null; return '<span class="pill">' + esc(me ? me.n : '#' + m.data) + ' ' + m.lvl + '/' + (me ? me.L.length : '?') + '</span>'; }).join(' ') + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+    }
+    const helpers = d.sum.rows.filter(function (r) { return r.cat === 'helper'; });
+    if (helpers.length) h += '<section class="panel"><header><h2>Helpers</h2></header><div class="list">' + helpers.map(function (r) { return '<div class="li"><span class="pill ' + (r.behind ? '' : 'max') + '">L' + (r.entries[0] ? r.entries[0].lvl : 0) + '/' + r.cap + '</span><div class="t">' + esc(r.name) + '</div><div class="r small">' + (r.behind ? costStr(r.cost) : 'max') + '</div></div>'; }).join('') + '</div></section>';
+    // magic items inventory
+    const inv = v.profile.items; const mi = ['Book of Building', 'Book of Fighting', 'Book of Spells', 'Book of Heroes', 'Book of Everything', 'Hammer of Building', 'Hammer of Fighting', 'Hammer of Spells', 'Hammer of Heroes', 'Builder Potion', 'Research Potion', 'Pet Potion', 'Hero Potion', 'Wall Ring'];
+    h += '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><div class="fields">' + mi.map(function (n) { const k = n.replace(/\W/g, ''); return '<label class="f"><span>' + esc(n) + '</span><input type="number" min="0" id="mi-' + k + '" data-mi="' + esc(n) + '" value="' + esc(inv[n] || '') + '"></label>'; }).join('') + '</div></section>';
+    return h + '</div>';
+  }
+
+  // ---------- Database ----------
+  function pDatabase(d, v) {
+    const views = [['health', 'Data health'], ['map', 'Key map'], ['edit', 'Edit entries']];
+    let h = '<section class="panel"><header><h1>Database</h1><span class="sub">' + esc(BASE.source) + ' · version ' + esc(BASE.version) + '</span></header>' +
+      '<div class="chips" role="group" aria-label="Database view">' + views.map(function (x) { return '<button class="chip" data-act="dbView" data-v="' + x[0] + '" aria-pressed="' + (ui.dbView === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></section>';
+    if (ui.dbView === 'map') return h + pKeyMap(d, v);
+    if (ui.dbView === 'edit') return h + pDbEdit(d, v);
+    return h + pHealth(d, v);
+  }
+  function sevPill(sev) { return '<span class="pill ' + (sev === 'error' ? 'warn' : sev === 'warn' ? 'run' : '') + '">' + (sev === 'error' ? 'error' : sev === 'warn' ? 'warning' : 'info') + '</span>'; }
+  function issueLi(x) { return '<div class="li">' + sevPill(x.sev) + '<div><div class="t">' + esc(x.name) + '</div><div class="s">' + esc(x.msg) + '</div></div>' + (x.id && d0().db.ent(x.id) ? '<button class="btn sm" data-act="editDb" data-id="' + esc(x.id) + '">Fix</button>' : '<span></span>') + '</div>'; }
+  function d0() { return derive(); }
+  function allUnknown(d) {
+    const all = {};
+    Object.values(APP.villages).forEach(function (vv) { try { const st = CP.parseExport(vv.snaps[vv.snaps.length - 1].raw, d.db); st.unknown.forEach(function (u) { all[u.id] = Object.assign({ villages: [] }, all[u.id] || u); all[u.id].villages.push(vv.name); }); } catch (e) { } });
+    return all;
+  }
+  function pHealth(d, v) {
+    const gaps = CP.dbGaps(d.db);
+    const warns = d.state ? CP.villageWarnings(d.state, d.sum, d.db, d.sch, v.manual) : [];
+    const unk = allUnknown(d);
+    const cnt = function (arr, sev) { return arr.filter(function (x) { return x.sev === sev; }).length; };
+    let h = '<section class="panel"><header><h2>Summary</h2><span class="sub">' + esc(v ? v.name : '') + '</span></header><div class="kpis">' +
+      kpi('Missing keys', Object.keys(unk).length, 'IDs in your exports with no entry') +
+      kpi('Village warnings', cnt(warns, 'error') + cnt(warns, 'warn'), cnt(warns, 'info') + ' more notes') +
+      kpi('Database gaps', cnt(gaps, 'error') + cnt(gaps, 'warn'), 'missing costs, times or levels') +
+      kpi('Database notes', cnt(gaps, 'info'), 'TH19 coverage, unverified entries') + '</div></section>';
+    // missing keys
+    h += '<section class="panel"><header><h2>Missing keys</h2><span class="sub">name them so they count</span></header>';
+    const keys = Object.values(unk);
+    h += keys.length ? '<div class="list">' + keys.map(function (u) {
+      const nm = APP.ov.names[u.id] || {}; const k = String(u.id).replace(/\W/g, '');
+      return '<div class="li" style="grid-template-columns:1fr"><div class="row"><span class="pill warn">#' + esc(u.id) + '</span><span class="small muted">' + esc(u.sec) + ' · L' + esc(u.lvl || '?') + ' · in ' + esc(u.villages.join(', ')) + '</span></div><div class="fields"><label class="f"><span>Name</span><input type="text" id="nm-' + k + '" value="' + esc(nm.n || '') + '" placeholder="e.g. Squad Barracks"></label><label class="f"><span>Type</span><select id="nc-' + k + '">' + CP.CAT_ORDER.map(function (c) { return '<option value="' + c + '"' + ((nm.c || guessCat(u.sec)) === c ? ' selected' : '') + '>' + esc(CP.CAT_LABEL[c]) + '</option>'; }).join('') + '</select></label></div><div class="row"><button class="btn sm primary" data-act="saveName" data-id="' + esc(u.id) + '" data-sec="' + esc(u.sec || '') + '">Save name</button></div></div>';
+    }).join('') + '</div>' : '<p class="muted small">Every ID in your exports has an entry.</p>';
+    const named = Object.keys(APP.ov.names);
+    if (named.length) h += '<details><summary>Names you gave (' + named.length + ')</summary><div class="list">' + named.map(function (id) { const nm = APP.ov.names[id]; return '<div class="li"><span class="pill">#' + esc(id) + '</span><div><div class="t">' + esc(nm.n) + '</div><div class="s">' + esc(CP.CAT_LABEL[nm.c] || nm.c) + '</div></div><button class="btn sm danger" data-act="unName" data-id="' + esc(id) + '">Remove</button></div>'; }).join('') + '</div></details>';
+    h += '</section>';
+    // village warnings
+    h += '<section class="panel"><header><h2>Warnings for ' + esc(v ? v.name : 'this village') + '</h2><span class="sub">from the latest export</span></header><div class="list">' + (warns.length ? warns.map(issueLi).join('') : '<p class="muted small">No warnings.</p>') + '</div></section>';
+    // database gaps grouped
+    const kinds = { 'no-levels': 'Entries with no levels', cost: 'Missing costs', time: 'Missing times', gap: 'Missing levels', unverified: 'Unverified entries', th19: 'No TH19 levels yet', count: 'No TH19 building count' };
+    const groups = {}; gaps.forEach(function (g) { (groups[g.kind] = groups[g.kind] || []).push(g); });
+    h += '<section class="panel"><header><h2>Database gaps</h2><span class="sub">' + gaps.length + ' items</span></header>' + Object.keys(kinds).filter(function (k) { return groups[k]; }).map(function (k) {
+      const arr = groups[k];
+      return '<details' + (arr[0].sev !== 'info' ? ' open' : '') + '><summary>' + esc(kinds[k]) + ' (' + arr.length + ')</summary><div class="list">' + arr.map(issueLi).join('') + '</div></details>';
+    }).join('') + '<p class="small muted">The built-in data stops before the 16 Nov 2026 update, so TH19 levels and some new items are missing. Add them with Fix or in Edit entries.</p></section>';
+    return h;
+  }
+  function pKeyMap(d, v) {
+    const rows0 = CP.keyMap(d.db, d.state, APP.ov);
+    const f = ui.mapF; const q = (ui.mapQ || '').toLowerCase();
+    const rows = rows0.filter(function (r) {
+      if (ui.mapV !== 'all' && r.v !== ui.mapV) return false;
+      if (f === 'mine' && !r.have) return false;
+      if (f === 'edited' && !r.edited) return false;
+      if (f === 'named' && r.src !== 'named by you' && r.src !== 'added') return false;
+      if (f === 'unv' && r.src !== 'release notes') return false;
+      if (f === 'missing' && r.src !== 'missing') return false;
+      if (q && (r.name.toLowerCase().indexOf(q) < 0 && r.key.indexOf(q) < 0 && (CP.CAT_LABEL[r.cat] || '').toLowerCase().indexOf(q) < 0)) return false;
+      return true;
+    });
+    const fl = [['all', 'All'], ['mine', 'In this village'], ['edited', 'Edited'], ['named', 'Named by you'], ['unv', 'Unverified'], ['missing', 'Missing']];
+    let h = '<section class="panel"><header><h2>Key map</h2><span class="sub">' + rows.length + ' of ' + rows0.length + ' keys</span></header>' +
+      '<p class="small muted">Every export ID (the "data" number) and the entry it maps to. "Yours" shows the levels in ' + esc(v ? v.name : 'this village') + '\'s latest export.</p>' +
+      '<div class="chips" role="group" aria-label="Filter keys">' + fl.map(function (x) { return '<button class="chip" data-act="mapF" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><input type="text" id="map-q" data-input="mapQ" placeholder="Search name, key or type" value="' + esc(ui.mapQ || '') + '" aria-label="Search keys"><div class="chips" role="group" aria-label="Village">' + [['all', 'Both'], ['h', 'Home'], ['b', 'Builder Base']].map(function (x) { return '<button class="chip" data-act="mapV" data-v="' + x[0] + '" aria-pressed="' + (ui.mapV === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="tablewrap"><table><thead><tr><th class="n">Key</th><th>Entity</th><th class="n">Levels</th><th class="n">Yours</th><th>Source</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        const srcCls = r.src === 'missing' ? 'warn' : r.src === 'built-in' ? '' : 'run';
+        return '<tr><td class="n tiny">' + esc(r.key) + '</td><td>' + esc(r.name) + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + ' · ' + (r.v === 'b' ? 'Builder Base' : 'Home') + (r.sec ? ' · export "' + esc(r.sec) + '"' : '') + '</div></td><td class="n">' + (r.levels ? r.levels + (r.top !== r.levels ? ' (to ' + r.top + ')' : '') : '—') + '</td><td class="n">' + (r.have ? esc(Array.from(new Set(r.have)).join(', ')) : '<span class="muted">—</span>') + '</td><td><span class="pill ' + srcCls + '">' + esc(r.src) + '</span>' + (r.edited ? ' <span class="pill run">edited</span>' : '') + '</td><td>' + (r.src === 'missing' ? '<button class="btn sm" data-act="dbView" data-v="health">Name it</button>' : '<button class="btn sm" data-act="editDb" data-id="' + esc(r.id) + '">Edit</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+    return h;
+  }
+  function pDbEdit(d, v) {
+    let h = '<section class="panel"><header><h2>Edit entries</h2></header>' +
+      '<details><summary>What was corrected already</summary><ul class="small">' + BASE.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></details>' +
+      '<p class="small muted">Your edits are saved separately from the built-in data and go into your backup. Edited levels are highlighted.</p>' +
+      '<input type="text" id="db-q" data-input="dbQ" placeholder="Search, e.g. Inferno" value="' + esc(ui.dbQ) + '" aria-label="Search the database">';
+    const q = ui.dbQ.toLowerCase();
+    const ents = d.db.all().filter(function (e) { return e.c !== 'crafted' && (!q || e.n.toLowerCase().indexOf(q) >= 0); }).sort(function (a, b) { return a.n.localeCompare(b.n); }).slice(0, q ? 40 : 0);
+    if (ents.length) h += '<div class="list">' + ents.map(function (e) { return '<div class="li"><span class="pill">' + (e.v === 'b' ? 'BB' : 'Home') + '</span><div><div class="t">' + esc(e.n) + (e.hasOv ? ' <span class="pill run">edited</span>' : '') + '</div><div class="s">' + esc(CP.CAT_LABEL[e.c] || e.c) + ' · ' + e.L.length + ' levels · key ' + esc(String(e.id).split(':')[0]) + '</div></div><button class="btn sm" data-act="editDb" data-id="' + esc(e.id) + '">Edit</button></div>'; }).join('') + '</div>';
+    else if (q) h += '<p class="muted">No match.</p>'; else h += '<p class="muted small">Type a name to find an entry, or open one from Upgrades or the Key map.</p>';
+    return h + '</section>';
+  }
+  function guessCat(sec) { return { buildings: 'army', traps: 'trap', units: 'troop', siege_machines: 'siege', spells: 'spell', heroes: 'hero', pets: 'pet', equipment: 'equipment', helpers: 'helper', buildings2: 'other', units2: 'troop' }[sec] || 'unknown'; }
+  function editDb(id) {
+    const d = derive(); const e = d.db.ent(id); if (!e) return;
+    let h = '<header><h2>Edit ' + esc(e.n) + '</h2><button class="btn sm" data-act="closeSheet">Close</button></header>' +
+      '<p class="small muted">Type time as 7d, 10d 12h or 9.5 (days). Cost as 18.5M or 250K. Blank keeps the built-in value.</p>';
+    const isEq = e.c === 'equipment';
+    h += '<div class="tablewrap"><table><thead><tr><th class="n">Lvl</th><th>' + (isEq ? 'Ore (built-in)' : 'Cost') + '</th><th>Time</th><th>TH</th><th></th></tr></thead><tbody>' + e.L.map(function (r) {
+      const k = r[0];
+      return '<tr' + (r.ov ? ' class="ov"' : '') + '><td class="n">' + k + '</td><td>' + (isEq ? esc(r[1].map(CP.fmtNum).join(' / ')) : '<input type="text" id="ed-c-' + k + '" value="' + esc(r[1] === null ? '' : CP.fmtNum(r[1])) + '" aria-label="Cost level ' + k + '">') + '</td><td><input type="text" id="ed-t-' + k + '" value="' + esc(r[3] === null ? '' : CP.fmtDur(r[3])) + '" aria-label="Time level ' + k + '"></td><td><input type="number" id="ed-th-' + k + '" value="' + esc((r[4] || {}).t !== undefined ? r[4].t : ((r[4] || {}).b !== undefined ? r[4].b : '')) + '" aria-label="Town Hall for level ' + k + '" style="width:64px"></td><td class="small muted">' + esc(CP.RES_LABEL[r[2]] || r[2] || '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+      '<div class="row"><button class="btn primary" data-act="saveDb" data-id="' + esc(id) + '">Save changes</button><button class="btn" data-act="addLevel" data-id="' + esc(id) + '">Add a level</button>' + (APP.ov.lv[id] ? '<button class="btn danger" data-act="resetDb" data-id="' + esc(id) + '">Undo my edits</button>' : '') + '</div>';
+    sheet(h);
+  }
+
+  // ---------- Data ----------
+  function pFiles(d, v) {
+    let h = '<section class="panel"><header><h1>Import a village export</h1></header>' +
+      '<p class="small">In Clash of Clans, open Settings → More Settings → copy your village data, then paste it here or pick the saved file. The app reads the tag inside the export: a tag you already have is added to that village\'s history, a new tag makes a new village.</p>' +
+      '<textarea id="imp-text" placeholder=\'{"tag":"#...","timestamp":...}\' aria-label="Paste village export"></textarea>' +
+      (CAN_CLIP ? '<div class="row"><button class="btn primary" data-act="pasteClip">Paste export from clipboard</button><label class="row small" for="auto-clip"><input type="checkbox" id="auto-clip" data-change="autoClip"' + (APP.prefs && APP.prefs.autoClip ? ' checked' : '') + '> Check the clipboard when I open the app</label></div>' : '') +
+      '<div class="row"><button class="btn' + (CAN_CLIP ? '' : ' primary') + '" data-act="importExport">Import pasted export</button><label class="btn">Pick a file<input type="file" id="imp-file" accept=".json,.txt,application/json,text/plain" data-change="importFile" hidden></label></div></section>';
+    if (v) {
+      h += '<section class="panel"><header><h2>This village</h2><span class="sub">' + esc(v.tag) + ' · ' + v.snaps.length + ' export' + (v.snaps.length > 1 ? 's' : '') + '</span></header><div class="fields"><label class="f"><span>Name</span><input type="text" id="v-name" data-vfield="name" value="' + esc(v.name) + '"></label></div>' +
+        '<label class="f"><span>Notes (things the export doesn\'t carry: war plans, goals, reminders)</span><textarea id="v-notes" data-vfield="notes" style="min-height:70px;font-family:inherit;font-size:14px">' + esc(v.profile.notes || '') + '</textarea></label>' +
+        '<details><summary>Export history</summary><div class="list">' + v.snaps.map(function (sn, i) { return '<div class="li"><span class="pill">' + (i + 1) + '</span><div class="t">' + esc(when(sn.ts)) + '</div><button class="btn sm danger" data-act="delSnap" data-i="' + i + '">Delete</button></div>'; }).join('') + '</div></details>' +
+        '<div class="row"><button class="btn danger" data-act="delVillage">Delete this village</button></div></section>';
+    }
+    h += '<section class="panel"><header><h2>Backup your app data</h2></header><p class="small">Everything (villages, history, plans, database edits) is kept in this browser only. Save a backup file to keep it safe or move it to another device.</p>' +
+      '<div class="row"><button class="btn primary" data-act="exportApp">Save backup file</button><button class="btn" data-act="copyApp">Copy backup text</button><label class="btn">Restore from file<input type="file" id="restore-file" accept=".json,application/json,text/plain" data-change="restoreFile" hidden></label><button class="btn" data-act="restoreText">Restore pasted backup</button></div>' +
+      '<textarea id="restore-text" placeholder="Paste a backup here to restore it" aria-label="Paste backup"></textarea>' +
+      '<div class="row"><button class="btn danger" data-act="resetAll">' + (Object.keys(SEED.villages || {}).length ? 'Start over with example data' : 'Clear all data') + '</button></div></section>';
+    return h;
+  }
+
+  // ---------- sheet / toast ----------
+  function sheet(html) { closeSheet(); const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet'; bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>'; bg.addEventListener('click', function (ev) { if (ev.target === bg) closeSheet(); }); document.body.appendChild(bg); }
+  function closeSheet() { const s = document.getElementById('sheet'); if (s) s.remove(); }
+  function toast(msg) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+  function confirmBox(msg, onYes) { sheet('<header><h2>Are you sure?</h2></header><p>' + esc(msg) + '</p><div class="row"><button class="btn danger" id="yes-btn">Yes</button><button class="btn" data-act="closeSheet">Cancel</button></div>'); document.getElementById('yes-btn').onclick = function () { closeSheet(); onYes(); }; }
+
+  async function saveFile(name, text, mime) {
+    try {
+      if (window.claude && window.claude.use) {
+        const dl = await window.claude.use('downloads');
+        if (dl) { await dl.save({ filename: name, data: text }); toast('Saved ' + name); return; }
+      }
+    } catch (e) { /* fall through */ }
+    try {
+      const blob = new Blob([text], { type: mime || 'application/json' }); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      let framed = true; try { framed = window.top !== window.self; } catch (e) { }
+      if (!framed) { toast('Saved ' + name); return; }
+    } catch (e) { }
+    showText(name, text);
+  }
+  function showText(name, text) {
+    sheet('<header><h2>' + esc(name) + '</h2><button class="btn sm" data-act="closeSheet">Close</button></header><p class="small muted">If no file was saved, copy this text and keep it in a file named ' + esc(name) + '.</p><textarea id="out-text" readonly style="min-height:220px">' + esc(text) + '</textarea><div class="row"><button class="btn primary" id="copy-out">Copy</button></div>');
+    document.getElementById('copy-out').onclick = function () { copyText(text); };
+  }
+  function copyText(text) { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, function () { toast('Copy failed — select the text and copy it'); }); else toast('Select the text and copy it'); }
+
+  // ---------- import ----------
+  function importExportText(text, nameHint) {
+    let j; try { j = JSON.parse(text.trim()); } catch (e) { toast('That is not valid JSON. Paste the whole export.'); return; }
+    if (j && j.villages && j.v) { restore(j); return; }
+    if (!j || !j.tag) { toast('No village tag found in that text.'); return; }
+    const db = CP.makeDB(BASE, APP.ov);
+    try { CP.parseExport(j, db); } catch (e) { toast(e.message); return; }
+    let vid = Object.keys(APP.villages).find(function (k) { return APP.villages[k].tag === j.tag; });
+    if (!vid) {
+      vid = 'v' + Date.now();
+      APP.villages[vid] = { id: vid, name: nameHint || ('Village ' + j.tag), tag: j.tag, snaps: [], profile: { ore: { income: [33000, 2000, 150] }, items: {} }, settings: deepClone(DEFAULT_SETTINGS), manual: {} };
+    }
+    const v = APP.villages[vid]; const ts = (j.timestamp || Math.floor(Date.now() / 1000)) * 1000;
+    if (v.snaps.some(function (s) { return s.ts === ts; })) { toast('That export is already saved.'); APP.cur = vid; save(); render(); return; }
+    v.snaps.push({ ts: ts, raw: j }); v.snaps.sort(function (a, b) { return a.ts - b.ts; });
+    APP.cur = vid; save(); ui.tab = 'home'; render(); toast('Imported ' + v.name + ' (' + j.tag + ')');
+  }
+  function looksLikeExport(text) { return /^\s*\{[\s\S]*"tag"\s*:\s*"#/.test(text || '') && /"timestamp"/.test(text); }
+  function pasteClip(quiet) {
+    if (!CAN_CLIP) { if (!quiet) toast('Clipboard is not available here. Paste into the box in Data.'); return; }
+    navigator.clipboard.readText().then(function (text) {
+      if (!looksLikeExport(text)) { if (!quiet) toast('No village export on the clipboard. Copy it in the game first.'); return; }
+      if (quiet && text === lastClip) return;
+      lastClip = text;
+      let j; try { j = JSON.parse(text); } catch (e) { if (!quiet) toast('The clipboard export is incomplete. Copy it again.'); return; }
+      const ts = (j.timestamp || 0) * 1000;
+      const known = Object.values(APP.villages).some(function (v) { return v.tag === j.tag && v.snaps.some(function (sn) { return sn.ts === ts; }); });
+      if (known) { if (!quiet) toast('That export is already saved.'); return; }
+      importExportText(text);
+    }, function () { if (!quiet) toast('The browser blocked clipboard access. Allow it, or paste into the box in Data.'); });
+  }
+  function restore(j) {
+    if (!j || !j.villages) { toast('That is not a Clash Planner backup.'); return; }
+    APP = j; normalize(); save(); ui.tab = 'home'; render(); toast('Backup restored');
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', function (ev) {
+    const tabBtn = ev.target.closest('[data-tab]');
+    if (tabBtn) { ev.preventDefault(); go(tabBtn.getAttribute('data-tab')); return; }
+    const b = ev.target.closest('[data-act]'); if (!b) return;
+    const act = b.getAttribute('data-act'); const v = V();
+    const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
+    switch (act) {
+      case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
+      case 'itemsCat': ui.itemsCat = b.getAttribute('data-v'); render(); break;
+      case 'sortBy': { const k = b.getAttribute('data-v'); if (ui.sortKey === k) ui.sortDir = -ui.sortDir; else { ui.sortKey = k; ui.sortDir = (k === 'name' || k === 'pct') ? 1 : -1; } render(); break; }
+      case 'sortDir': ui.sortDir = -ui.sortDir; render(); break;
+      case 'tlType': ui.tlType = b.getAttribute('data-v'); render(); break;
+      case 'openItem': openItem(id); break;
+      case 'closeSheet': closeSheet(); break;
+      case 'planLane': ui.planLane = b.getAttribute('data-v'); ui.showAll = false; ui.tlType = 'all'; render(); break;
+      case 'showAll': ui.showAll = !ui.showAll; render(); break;
+      case 'prioMove': editPrio(function (p) { const L = p[lane]; const x = L.splice(i, 1)[0]; const to = b.getAttribute('data-to'); const j = to === 'top' ? 0 : to === 'up' ? Math.max(0, i - 1) : Math.min(L.length, i + 1); L.splice(j, 0, x); }); break;
+      case 'prioRemove': editPrio(function (p) { const x = p[lane].splice(i, 1)[0]; p.removed = p.removed || {}; p.removed[lane] = (p.removed[lane] || []).concat([x.id]); }); break;
+      case 'prioAdd': { const sel = document.getElementById('prio-add'); if (!sel || !sel.value) break; const nid = sel.value; editPrio(function (p) { p[lane] = p[lane] || []; p[lane].push({ id: nid, target: 0 }); if (p.removed && p.removed[lane]) p.removed[lane] = p.removed[lane].filter(function (x) { return x !== nid; }); }); break; }
+      case 'prioTop': editPrio(function (p) { p[lane] = p[lane] || []; p[lane] = p[lane].filter(function (x) { return x.id !== id; }); p[lane].unshift({ id: id, target: 0 }); if (p.removed && p.removed[lane]) p.removed[lane] = p.removed[lane].filter(function (x) { return x !== id; }); }); closeSheet(); toast('Moved to the top of the queue'); break;
+      case 'resetPrio': editPrio(function (p) { const d = derive(); p[lane] = deepClone(d.defs[lane] || []); if (p.removed) p.removed[lane] = []; }); break;
+      case 'calMove': { const d0 = new Date(ui.calMonth[0], ui.calMonth[1] + (+b.getAttribute('data-v')), 1); ui.calMonth = [d0.getFullYear(), d0.getMonth()]; render(); break; }
+      case 'calToday': ui.calMonth = null; ui.calSel = null; render(); break;
+      case 'calSel': ui.calSel = b.getAttribute('data-v'); render(); break;
+      case 'ics': { const d = derive(); const t = d.sch.tasks.filter(function (x) { return x.end > Date.now() && ui.calLanes[x.lane]; }).slice(0, 150); saveFile(slug(v.name) + '-upgrades.ics', CP.ics(t, v.name), 'text/calendar'); break; }
+      case 'toolBook': ui.toolBook = b.getAttribute('data-v'); render(); break;
+      case 'dbView': closeSheet(); ui.dbView = b.getAttribute('data-v'); ui.tab = 'database'; render(); break;
+      case 'mapF': ui.mapF = b.getAttribute('data-v'); render(); break;
+      case 'mapV': ui.mapV = b.getAttribute('data-v'); render(); break;
+      case 'unName': delete APP.ov.names[id]; save(); render(); toast('Name removed'); break;
+      case 'editDb': closeSheet(); editDb(id); break;
+      case 'saveDb': saveDb(id); break;
+      case 'addLevel': { const d = derive(); const e = d.db.ent(id); const nl = e.L.length ? e.L[e.L.length - 1][0] + 1 : 1; APP.ov.lv[id] = APP.ov.lv[id] || {}; APP.ov.lv[id][nl] = { cost: null, res: e.L.length ? e.L[e.L.length - 1][2] : '', secs: null, t: d.state ? d.state.th + 1 : null }; save(); render(); editDb(id); break; }
+      case 'resetDb': delete APP.ov.lv[id]; save(); render(); editDb(id); toast('Back to built-in values'); break;
+      case 'saveName': { const k = String(id).replace(/\W/g, ''); const n = document.getElementById('nm-' + k).value.trim(); const c = document.getElementById('nc-' + k).value; if (n) APP.ov.names[id] = { n: n, c: c, v: /2$/.test(b.getAttribute('data-sec') || '') ? 'b' : 'h' }; else delete APP.ov.names[id]; save(); render(); toast(n ? 'Saved name' : 'Name cleared'); break; }
+      case 'saveManual': { const lvl = document.getElementById('man-lvl').value; const cnt = document.getElementById('man-cnt').value; if (lvl === '') delete v.manual[id]; else v.manual[id] = { lvl: +lvl, cnt: cnt ? +cnt : 1 }; save(); closeSheet(); render(); toast('Saved'); break; }
+      case 'clearManual': delete v.manual[id]; save(); closeSheet(); render(); break;
+      case 'importExport': importExportText(document.getElementById('imp-text').value); break;
+      case 'pasteClip': pasteClip(false); break;
+      case 'exportApp': saveFile('clash-planner-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(APP), 'application/json'); break;
+      case 'copyApp': copyText(JSON.stringify(APP)); break;
+      case 'restoreText': { let j; try { j = JSON.parse(document.getElementById('restore-text').value); } catch (e) { toast('That is not valid JSON.'); break; } restore(j); break; }
+      case 'resetAll': confirmBox(Object.keys(SEED.villages || {}).length ? 'This replaces everything in this browser with the example villages. Save a backup first if you need it.' : 'This deletes all villages, plans and edits in this app. Save a backup first if you need it.', function () { APP = deepClone(SEED); normalize(); save(); render(); }); break;
+      case 'delSnap': if (v.snaps.length <= 1) { toast('A village needs at least one export. Delete the village instead.'); break; } confirmBox('Delete the export from ' + when(v.snaps[i].ts) + '?', function () { v.snaps.splice(i, 1); save(); render(); }); break;
+      case 'delVillage': confirmBox('Delete ' + v.name + ' and all its history and plans?', function () { delete APP.villages[v.id]; APP.cur = Object.keys(APP.villages)[0] || null; save(); render(); }); break;
+    }
+  });
+  function saveDb(id) {
+    const d = derive(); const e = d.db.ent(id); const o = APP.ov.lv[id] || {}; const base = BASE.e[id];
+    e.L.forEach(function (r) {
+      const k = r[0]; const ci = document.getElementById('ed-c-' + k), ti = document.getElementById('ed-t-' + k), hi = document.getElementById('ed-th-' + k);
+      const brow = base ? base.L.find(function (x) { return x[0] === k; }) : null;
+      const x = Object.assign({}, o[k] || {});
+      if (ci) { const c = CP.parseNum(ci.value); if (c !== null && (!brow || brow[1] !== c)) x.cost = c; else delete x.cost; }
+      if (ti) { const t = CP.parseDur(ti.value); if (t !== null && (!brow || brow[3] !== t)) x.secs = t; else delete x.secs; }
+      if (hi && hi.value !== '') { const t = +hi.value; const bt = brow && brow[4] ? (brow[4].t !== undefined ? brow[4].t : brow[4].b) : undefined; if (t !== bt) x[e.v === 'b' ? 'b' : 't'] = t; }
+      if (Object.keys(x).filter(function (kk) { return kk !== 'res'; }).length || (!brow && o[k])) o[k] = Object.assign(x, { res: x.res !== undefined ? x.res : r[2] }); else delete o[k];
+    });
+    if (Object.keys(o).length) APP.ov.lv[id] = o; else delete APP.ov.lv[id];
+    save(); render(); closeSheet(); toast('Database updated — plans recalculated');
+  }
+  document.addEventListener('change', function (ev) {
+    const t = ev.target; const k = t.getAttribute('data-change'); const v = V();
+    if (t.hasAttribute('data-callane')) { ui.calLanes[t.getAttribute('data-callane')] = t.checked; render(); return; }
+    if (t.hasAttribute('data-setting')) { v.settings[t.getAttribute('data-setting')] = t.value; save(); render(); return; }
+    if (t.hasAttribute('data-ore')) { v.profile.ore.income[+t.getAttribute('data-ore')] = +t.value || 0; save(); render(); return; }
+    if (t.hasAttribute('data-mi')) { v.profile.items[t.getAttribute('data-mi')] = +t.value || 0; save(); return; }
+    if (t.hasAttribute('data-vfield')) { const f = t.getAttribute('data-vfield'); if (f === 'name') v.name = t.value.trim() || v.name; else v.profile[f] = t.value; save(); render(); return; }
+    switch (k) {
+      case 'village': APP.cur = t.value; ui.diffA = ui.diffB = null; save(); render(); break;
+      case 'status': ui.status = t.value; render(); break;
+      case 'autoClip': APP.prefs = APP.prefs || {}; APP.prefs.autoClip = t.checked; save(); if (t.checked) pasteClip(true); break;
+      case 'sortKey': ui.sortKey = t.value; ui.sortDir = (t.value === 'name' || t.value === 'pct' || t.value === 'default') ? 1 : -1; render(); break;
+      case 'calBB': ui.calBB = t.checked; render(); break;
+      case 'prioTarget': { const lane = t.getAttribute('data-lane'), i = +t.getAttribute('data-i'); editPrio(function (p) { p[lane][i].target = +t.value; }); break; }
+      case 'diffA': ui.diffA = +t.value; render(); break;
+      case 'diffB': ui.diffB = +t.value; render(); break;
+      case 'importFile': case 'restoreFile': { const f = t.files && t.files[0]; if (!f) break; f.text().then(function (txt) { if (k === 'importFile') importExportText(txt); else { try { restore(JSON.parse(txt)); } catch (e) { toast('That file is not a backup.'); } } }); break; }
+    }
+  });
+  let qTimer = null;
+  document.addEventListener('input', function (ev) {
+    const t = ev.target; const k = t.getAttribute('data-input'); if (!k) return;
+    clearTimeout(qTimer); qTimer = setTimeout(function () {
+      const pos = t.selectionStart; const idn = t.id;
+      if (k === 'itemsQ') ui.q = t.value; if (k === 'dbQ') ui.dbQ = t.value; if (k === 'tlQ') ui.tlQ = t.value; if (k === 'mapQ') ui.mapQ = t.value;
+      render(); const el = document.getElementById(idn); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } }
+    }, 250);
+  });
+  function slug(s) { return String(s || 'village').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function go(tab) { ui.tab = tab; if (location.hash.slice(1) !== tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } } render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
+  window.addEventListener('hashchange', function () { const h = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h; }) && h !== ui.tab) { ui.tab = h; render(); } });
+  const h0 = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h0; })) ui.tab = h0;
+  function autoClipCheck() { if (APP.prefs && APP.prefs.autoClip && document.visibilityState === 'visible') pasteClip(true); }
+  window.addEventListener('focus', autoClipCheck);
+  document.addEventListener('visibilitychange', autoClipCheck);
+  setInterval(function () { if (!document.getElementById('sheet') && ['home', 'calendar'].indexOf(ui.tab) >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
+  render();
+})();
