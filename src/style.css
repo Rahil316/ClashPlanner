@@ -229,3 +229,4 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .pit .v { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
 .pmax { margin: 6px 0 0; }
 .pnote { margin: -4px 0 10px; }
+.psep { margin: 18px 0 2px; }

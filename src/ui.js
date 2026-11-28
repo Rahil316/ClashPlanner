@@ -283,12 +283,15 @@
     let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
       '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
       '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">of upgrade time done · ' + durShort(P.tLeft) + ' left, all builder, lab and pet time added up' + (P.guessed ? ' (some times guessed)' : '') + '</span></div>' +
-      (P.byLevel.filter(function (c) { return c.pct < 100; }).length ? '<p class="tiny muted pnote">' + esc(P.byLevel.filter(function (c) { return c.pct < 100; }).map(function (c) { return c.label; }).join(' and ')) + ' take no upgrade time, so they count by levels and stay out of the total.</p>' : '') + '<div class="pcats">';
-    P.cats.forEach(function (c) {
+      '<div class="pcats">';
+    const sep = function (c) { return c.cat === 'wall' || c.cat === 'equipment'; };
+    const own = P.cats.filter(sep);
+    P.cats.filter(function (c) { return !sep(c); }).concat(own).forEach(function (c, n, all) {
+      if (own.length && c === own[0]) html += '</div><h3 class="psep">Walls and hero equipment</h3><p class="tiny muted pnote">Counted by levels, not time, and not part of the ' + hall + ' progress above.</p><div class="pcats">';
       const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
       const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });
       html += '<div class="pcat"><button class="bar pbar" data-act="progCat" data-k="' + k + '" aria-expanded="' + open + '">' + catIcon(c.cat, 'sm') +
-        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed' + (c.byLevel ? ' · by levels' : (c.tLeft ? ' · ' + durShort(c.tLeft) + ' left' : '')) + '</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
+        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + (c.cat === 'wall' ? CP.fmtNum(c.maxed) + ' of ' + CP.fmtNum(c.total) + ' pieces maxed' : maxed.length + ' of ' + c.items.length + ' maxed') + (c.byLevel && !sep(c) ? ' · by levels' : (c.tLeft ? ' · ' + durShort(c.tLeft) + ' left' : '')) + '</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
       if (open) {
         html += '<div class="pitems">' + todo.map(function (it) {
           const lvs = Object.keys(it.lv).map(Number).sort(function (a, b) { return b - a; }).map(function (l) { return 'L' + l + (it.lv[l] > 1 ? ' ×' + it.lv[l] : ''); }).join(', ');
