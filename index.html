@@ -362,7 +362,7 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
   function parseExport(raw, db) {
     const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!j || typeof j !== 'object' || !j.tag) throw new Error('This does not look like a village export (no "tag").');
-    const items = {}; const unknown = {}; let crafting = null; let th = 0, bh = 0, thWeapon = null;
+    const items = {}; const unknown = {}; const lockedEq = []; let crafting = null; let th = 0, bh = 0, thWeapon = null;
     Object.keys(SECTIONS).forEach(function (sec) {
       (j[sec] || []).forEach(function (x) {
         if (x.data === 1000097 && x.types) { crafting = x.types; return; }
@@ -370,6 +370,8 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
         let e = db.ent(id);
         if (SECTIONS[sec] === 'b' && db.ent(id + ':b')) { id = id + ':b'; e = db.ent(id); }
         if (!e) { unknown[id] = unknown[id] || { id: id, sec: sec, v: SECTIONS[sec], lvl: x.lvl }; }
+        // The export lists every piece of hero equipment, owned or not; pieces you don't have show as level 1. Treat L1 as not unlocked.
+        if (sec === 'equipment' && (x.lvl || 0) <= 1) { lockedEq.push(id); return; }
         if (id === ID.TH) { th = x.lvl; thWeapon = x.weapon || null; }
         if (id === ID.BH) bh = x.lvl;
         const it = items[id] || (items[id] = { id: id, sec: sec, v: SECTIONS[sec], entries: [] });
@@ -377,7 +379,7 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
       });
     });
     return {
-      tag: j.tag, ts: (j.timestamp || 0) * 1000, th: th, bh: bh, thWeapon: thWeapon, items: items, unknown: Object.values(unknown), crafting: crafting,
+      tag: j.tag, ts: (j.timestamp || 0) * 1000, th: th, bh: bh, thWeapon: thWeapon, items: items, unknown: Object.values(unknown), crafting: crafting, lockedEq: lockedEq,
       boosts: j.boosts || {}, misc: { skins: (j.skins || []).length, sceneries: (j.sceneries || []).length, decos: (j.decos || []).length, obstacles: (j.obstacles || []).reduce(function (s, o) { return s + (o.cnt || 1); }, 0) }
     };
   }
@@ -430,6 +432,11 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
         const cap = capOf(e, g);
         rows.push({ id: String(e.id), name: e.n, cat: e.c, v: e.v, e: e, entries: [], cap: cap, have: 0, countCap: cc, countAfterMerges: cm, behind: 0, atMax: 0, sumL: 0, sumMax: 0, cost: {}, secs: 0, running: [], missing: true });
       }
+    });
+    // equipment you haven't unlocked (level 1 in the export)
+    (state.lockedEq || []).forEach(function (id) {
+      const e = db.ent(id); if (!e || ids.has(id)) return;
+      rows.push({ id: id, name: e.n, cat: e.c, v: e.v, e: e, entries: [], cap: capOf(e, g), have: 0, countCap: null, behind: 0, atMax: 0, sumL: 0, sumMax: 0, cost: {}, secs: 0, running: [], missing: true, locked: true });
     });
     rows.sort(function (a, b) { return (CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat)) || a.name.localeCompare(b.name); });
     return { gates: g, rows: rows };
@@ -757,7 +764,7 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
         if (x.timer && state.ts + x.timer * 1000 < now) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'finished', msg: 'Upgrade to ' + (x.lvl + 1) + ' has finished since the export (' + new Date(state.ts + x.timer * 1000).toLocaleString() + ')' });
       });
       if (r.unknownCost && r.behind) out.push({ id: r.id, name: r.name, sev: 'warn', kind: 'gap', msg: 'Some levels you still need have no cost or time, so plan dates are guessed' });
-      if (r.missing) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'not-built', msg: 'Available at TH' + state.th + ' but not built (' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + ' allowed)' });
+      if (r.missing && !r.locked) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'not-built', msg: 'Available at TH' + state.th + ' but not built (' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + ' allowed)' });
       if (r.countCap && r.have > (r.countCap || 0) && r.countAfterMerges === undefined) out.push({ id: r.id, name: r.name, sev: 'warn', kind: 'count', msg: 'You have ' + r.have + ' but the database allows ' + r.countCap + ' at TH' + state.th });
     });
     Object.keys(manual || {}).forEach(function (id) { const e = db.ent(id); out.push({ id: id, name: e ? e.n : '#' + id, sev: 'info', kind: 'manual', msg: 'Level set by hand (L' + manual[id].lvl + '), export value ignored' }); });
@@ -1005,7 +1012,7 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
     return parts.join(' ') || '—';
   }
   function levelsStr(r) {
-    if (!r.entries.length) return r.missing ? '<span class="pill warn">not built</span>' : '';
+    if (!r.entries.length) return r.locked ? '<span class="pill">not unlocked</span>' : r.missing ? '<span class="pill warn">not built</span>' : '';
     const m = {}; r.entries.forEach(function (x) { const k = x.lvl + (x.timer ? '↑' : ''); m[k] = (m[k] || 0) + x.cnt; });
     return Object.keys(m).sort(function (a, b) { return parseInt(a) - parseInt(b); }).map(function (k) {
       const lv = parseInt(k); const run = k.indexOf('↑') > 0;
@@ -1253,10 +1260,10 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
     const isMax = function (r) { return r.cap && !r.missing && r.behind === 0; };
     rows = rows.filter(function (r) {
       switch (ui.status) {
-        case 'notmax': return r.behind > 0 || r.missing || r.running.length || r.cat === 'unknown';
+        case 'notmax': return r.behind > 0 || (r.missing && !r.locked) || r.running.length || r.cat === 'unknown';
         case 'running': return r.running.length > 0;
         case 'maxed': return isMax(r) && !r.running.length;
-        case 'missing': return r.missing || r.unknownCost || r.unv || r.cat === 'unknown';
+        case 'missing': return (r.missing && !r.locked) || r.unknownCost || r.unv || r.cat === 'unknown';
         default: return true;
       }
     });
@@ -1278,7 +1285,7 @@ th .ri { width: 1.25em; height: 1.25em; margin: 0; }
       rows.map(function (r) {
         const cnt = r.countCap !== null && r.countCap !== undefined ? ' <span class="muted tiny">' + r.have + '/' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + '</span>' : '';
         const cost = costStr(r.cost);
-        return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + '</td><td class="n">' + (r.cap || '—') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + cost + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
+        return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + (r.cap ? ' <span class="muted tiny">max ' + r.cap + '</span>' : '') + '</td><td class="n">' + (r.locked || !r.sumMax ? '—' : Math.floor(100 * r.sumL / r.sumMax) + '%') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + cost + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     return html;
   }

@@ -98,7 +98,7 @@
   function parseExport(raw, db) {
     const j = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!j || typeof j !== 'object' || !j.tag) throw new Error('This does not look like a village export (no "tag").');
-    const items = {}; const unknown = {}; let crafting = null; let th = 0, bh = 0, thWeapon = null;
+    const items = {}; const unknown = {}; const lockedEq = []; let crafting = null; let th = 0, bh = 0, thWeapon = null;
     Object.keys(SECTIONS).forEach(function (sec) {
       (j[sec] || []).forEach(function (x) {
         if (x.data === 1000097 && x.types) { crafting = x.types; return; }
@@ -106,6 +106,8 @@
         let e = db.ent(id);
         if (SECTIONS[sec] === 'b' && db.ent(id + ':b')) { id = id + ':b'; e = db.ent(id); }
         if (!e) { unknown[id] = unknown[id] || { id: id, sec: sec, v: SECTIONS[sec], lvl: x.lvl }; }
+        // The export lists every piece of hero equipment, owned or not; pieces you don't have show as level 1. Treat L1 as not unlocked.
+        if (sec === 'equipment' && (x.lvl || 0) <= 1) { lockedEq.push(id); return; }
         if (id === ID.TH) { th = x.lvl; thWeapon = x.weapon || null; }
         if (id === ID.BH) bh = x.lvl;
         const it = items[id] || (items[id] = { id: id, sec: sec, v: SECTIONS[sec], entries: [] });
@@ -113,7 +115,7 @@
       });
     });
     return {
-      tag: j.tag, ts: (j.timestamp || 0) * 1000, th: th, bh: bh, thWeapon: thWeapon, items: items, unknown: Object.values(unknown), crafting: crafting,
+      tag: j.tag, ts: (j.timestamp || 0) * 1000, th: th, bh: bh, thWeapon: thWeapon, items: items, unknown: Object.values(unknown), crafting: crafting, lockedEq: lockedEq,
       boosts: j.boosts || {}, misc: { skins: (j.skins || []).length, sceneries: (j.sceneries || []).length, decos: (j.decos || []).length, obstacles: (j.obstacles || []).reduce(function (s, o) { return s + (o.cnt || 1); }, 0) }
     };
   }
@@ -166,6 +168,11 @@
         const cap = capOf(e, g);
         rows.push({ id: String(e.id), name: e.n, cat: e.c, v: e.v, e: e, entries: [], cap: cap, have: 0, countCap: cc, countAfterMerges: cm, behind: 0, atMax: 0, sumL: 0, sumMax: 0, cost: {}, secs: 0, running: [], missing: true });
       }
+    });
+    // equipment you haven't unlocked (level 1 in the export)
+    (state.lockedEq || []).forEach(function (id) {
+      const e = db.ent(id); if (!e || ids.has(id)) return;
+      rows.push({ id: id, name: e.n, cat: e.c, v: e.v, e: e, entries: [], cap: capOf(e, g), have: 0, countCap: null, behind: 0, atMax: 0, sumL: 0, sumMax: 0, cost: {}, secs: 0, running: [], missing: true, locked: true });
     });
     rows.sort(function (a, b) { return (CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat)) || a.name.localeCompare(b.name); });
     return { gates: g, rows: rows };
@@ -493,7 +500,7 @@
         if (x.timer && state.ts + x.timer * 1000 < now) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'finished', msg: 'Upgrade to ' + (x.lvl + 1) + ' has finished since the export (' + new Date(state.ts + x.timer * 1000).toLocaleString() + ')' });
       });
       if (r.unknownCost && r.behind) out.push({ id: r.id, name: r.name, sev: 'warn', kind: 'gap', msg: 'Some levels you still need have no cost or time, so plan dates are guessed' });
-      if (r.missing) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'not-built', msg: 'Available at TH' + state.th + ' but not built (' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + ' allowed)' });
+      if (r.missing && !r.locked) out.push({ id: r.id, name: r.name, sev: 'info', kind: 'not-built', msg: 'Available at TH' + state.th + ' but not built (' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + ' allowed)' });
       if (r.countCap && r.have > (r.countCap || 0) && r.countAfterMerges === undefined) out.push({ id: r.id, name: r.name, sev: 'warn', kind: 'count', msg: 'You have ' + r.have + ' but the database allows ' + r.countCap + ' at TH' + state.th });
     });
     Object.keys(manual || {}).forEach(function (id) { const e = db.ent(id); out.push({ id: id, name: e ? e.n : '#' + id, sev: 'info', kind: 'manual', msg: 'Level set by hand (L' + manual[id].lvl + '), export value ignored' }); });

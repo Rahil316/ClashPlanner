@@ -70,6 +70,8 @@ The base data is clash-of-clans-data from 5 Nov 2026, before the 16 Nov 2026 Tow
 - Helper IDs: 93000002 = Alchemist, 93000003 = Prospector (the source labels them differently).
 - The November update shortened many TH16–18 times (e.g. Druid 4→5 shows 8.5 days in game vs 12 in data). Prefer in-game timers the user reports over db.json.
 
+- The export lists every piece of hero equipment, owned or not; unowned pieces show as level 1. `parseExport` treats L1 equipment as not unlocked (`state.lockedEq`): it is left out of costs, plans and progress, and shows as "not unlocked" in Upgrades (All).
+
 Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1), 1000047 (Builder Base building, level 1).
 
 ## Constraints
