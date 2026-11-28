@@ -432,7 +432,7 @@
       rows.map(function (r) {
         const cnt = r.countCap !== null && r.countCap !== undefined ? ' <span class="muted tiny">' + r.have + '/' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + '</span>' : '';
         const cost = costStr(r.cost);
-        return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + '</td><td class="n">' + (r.cap || '—') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + esc(cost) + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
+        return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + '</td><td class="n">' + (r.cap || '—') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + cost + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     return html;
   }
