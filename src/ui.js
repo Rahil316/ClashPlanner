@@ -264,13 +264,13 @@
       (pct !== null ? '<div class="track thin" role="progressbar" aria-label="' + esc(t.name) + ' progress" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:' + pct + '%"></div></div>' : '') +
       '</div><div class="r' + (done ? ' due' : '') + '">' + (done ? 'done' : rel(t.end)) + '</div></div>';
   }
+  function durShort(sec) { return sec >= 2 * CP.DAY ? CP.fmtNum(Math.round(sec / CP.DAY)) + 'd' : CP.fmtDur(sec); }
   function progPanel(d, v, vil) {
     const st = d.state; const cur = vil === 'h' ? st.th : st.bh; const max = Math.max(cur, CP.maxHall(d.db, vil));
     const key = APP.cur + ':' + vil; ui.progT = ui.progT || {};
     const target = Math.min(max, ui.progT[key] || cur);
-    const P = CP.progressDetail(st, d.db, v.manual, vil, target);
+    const P = CP.progressDetail(st, d.db, v.manual, vil, target, (+v.settings.unknownDays || 7) * CP.DAY);
     const hall = vil === 'h' ? 'TH' : 'BH';
-    const left = P.cats.reduce(function (s2, c) { return c.cat === 'wall' ? s2 : s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
     let opts = ''; for (let t = Math.max(1, cur - 3); t <= max; t++) opts += '<option value="' + t + '"' + (t === target ? ' selected' : '') + '>' + hall + t + (t === cur ? ' (now)' : '') + '</option>';
     // incomplete data note for targets above the current hall
     let note = '';
@@ -282,12 +282,13 @@
     }
     let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
       '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
-      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go' + (P.wallPct !== null ? ' · walls ' + P.wallPct.toFixed(1) + '%, counted on their own' : '') + '</span></div><div class="pcats">';
+      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">of upgrade time done · ' + durShort(P.tLeft) + ' left, all builder, lab and pet time added up' + (P.guessed ? ' (some times guessed)' : '') + '</span></div>' +
+      (P.byLevel.filter(function (c) { return c.pct < 100; }).length ? '<p class="tiny muted pnote">' + esc(P.byLevel.filter(function (c) { return c.pct < 100; }).map(function (c) { return c.label; }).join(' and ')) + ' take no upgrade time, so they count by levels and stay out of the total.</p>' : '') + '<div class="pcats">';
     P.cats.forEach(function (c) {
       const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
       const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });
       html += '<div class="pcat"><button class="bar pbar" data-act="progCat" data-k="' + k + '" aria-expanded="' + open + '">' + catIcon(c.cat, 'sm') +
-        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
+        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed' + (c.byLevel ? ' · by levels' : (c.tLeft ? ' · ' + durShort(c.tLeft) + ' left' : '')) + '</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
       if (open) {
         html += '<div class="pitems">' + todo.map(function (it) {
           const lvs = Object.keys(it.lv).map(Number).sort(function (a, b) { return b - a; }).map(function (l) { return 'L' + l + (it.lv[l] > 1 ? ' ×' + it.lv[l] : ''); }).join(', ');
@@ -295,6 +296,7 @@
           if (it.locked) parts.push(['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(c.cat) >= 0 ? 'not unlocked' : 'not built');
           else { parts.push(lvs); if (it.need > it.have) parts.push((it.need - it.have) + ' more to build'); }
           parts.push('max ' + it.cap);
+          if (it.tLeft) parts.push(durShort(it.tLeft) + ' left' + (it.guessed ? ' (guessed)' : ''));
           return '<div class="pit"><div><div class="t">' + esc(it.name) + (it.running ? ' <span class="pill">' + jobWord(null, c.cat) + '</span>' : '') + '</div><div class="s">' + esc(parts.join(' · ')) + '</div>' +
             '<div class="track thin"><div class="fill' + (it.pct < 70 ? ' lo' : '') + '" style="width:' + it.pct + '%"></div></div></div><span class="v">' + Math.floor(it.pct) + '%</span></div>';
         }).join('') + (maxed.length ? '<p class="tiny muted pmax">Maxed: ' + esc(maxed.map(function (it) { return it.name; }).join(', ')) + '</p>' : '') + (!todo.length ? '<p class="small muted">All maxed.</p>' : '') + '</div>';

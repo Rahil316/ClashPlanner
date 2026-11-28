@@ -182,9 +182,12 @@
       .sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
   }
 
-  // Progress toward a target Town Hall / Builder Hall (defaults to current).
-  // Counts unbuilt copies and locked troops, spells, heroes and pets at the target as level 0.
-  function progressDetail(state, db, manual, village, target) {
+  // Progress toward a target Town Hall / Builder Hall (defaults to current), measured in upgrade time:
+  //   % = time already spent on levels you have (plus the done part of running upgrades) ÷ time for every level up to the cap.
+  // Unbuilt copies and locked troops, spells, heroes and pets count as nothing done. Categories with no upgrade time
+  // (walls, hero equipment) are measured in levels instead and left out of the total. Missing times use unknownSecs.
+  function progressDetail(state, db, manual, village, target, unknownSecs) {
+    const UNK = unknownSecs || 7 * DAY;
     const vil = village || 'h';
     const g = gates(db, vil === 'h' ? (target || state.th) : state.th, vil === 'b' ? (target || state.bh) : state.bh);
     const skip = { townhall: 1, unknown: 1, squad: 1, helper: 1, crafted: 1 };
@@ -199,14 +202,24 @@
       else if (['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(e.c) >= 0) need = Math.max(have, 1);
       else need = Math.max(have, (cm !== undefined ? cm : cc) || 0);
       if (!need) return;
-      let sumL = 0, atMax = 0, behind = 0; const lv = {};
-      entries.forEach(function (x) { sumL += Math.min(x.lvl, cap) * x.cnt; if (x.lvl >= cap) atMax += x.cnt; behind += Math.max(0, cap - x.lvl) * x.cnt; lv[x.lvl] = (lv[x.lvl] || 0) + x.cnt; });
-      behind += (need - have) * cap;
-      const c = cats[e.c] || (cats[e.c] = { cat: e.c, label: CAT_LABEL[e.c] || e.c, sumL: 0, sumMax: 0, items: [], maxed: 0, total: 0 });
+      let sumL = 0, atMax = 0, behind = 0, tDone = 0, tTot = 0, guessed = false; const lv = {};
+      const first = e.L.length ? e.L[0][0] : 1;
+      const secs = function (L) { const r = lvRow(e, L); if (!r) { if (L < first) return 0; guessed = true; return UNK; } if (r[3] === null || r[3] === undefined) { guessed = true; return UNK; } return r[3]; };
+      let copyTot = 0; for (let L = 1; L <= cap; L++) copyTot += secs(L);
+      entries.forEach(function (x) {
+        sumL += Math.min(x.lvl, cap) * x.cnt; if (x.lvl >= cap) atMax += x.cnt; behind += Math.max(0, cap - x.lvl) * x.cnt; lv[x.lvl] = (lv[x.lvl] || 0) + x.cnt;
+        let done = 0; for (let L = 1; L <= Math.min(x.lvl, cap); L++) done += secs(L);
+        if (x.timer && x.lvl < cap) done += Math.max(0, secs(x.lvl + 1) - x.timer);
+        tDone += done * x.cnt; tTot += copyTot * x.cnt;
+      });
+      behind += (need - have) * cap; tTot += (need - have) * copyTot;
+      const c = cats[e.c] || (cats[e.c] = { cat: e.c, label: CAT_LABEL[e.c] || e.c, sumL: 0, sumMax: 0, tDone: 0, tTot: 0, items: [], maxed: 0, total: 0, guessed: false });
       const it = { id: id, name: e.n, cap: cap, have: have, need: need, lv: lv, sumL: sumL, sumMax: cap * need, behind: behind, atMax: atMax,
+        tDone: tDone, tTot: tTot, tLeft: Math.max(0, tTot - tDone), guessed: guessed,
         running: entries.some(function (x) { return x.timer > 0; }), locked: have === 0 };
-      it.pct = it.sumMax ? Math.round(1000 * sumL / it.sumMax) / 10 : 100;
-      c.items.push(it); c.sumL += sumL; c.sumMax += it.sumMax; c.maxed += atMax; c.total += need;
+      it.pct = it.tTot ? Math.round(1000 * tDone / tTot) / 10 : (it.sumMax ? Math.round(1000 * sumL / it.sumMax) / 10 : 100);
+      if (sumL >= it.sumMax) it.pct = 100;
+      c.items.push(it); c.sumL += sumL; c.sumMax += it.sumMax; c.tDone += tDone; c.tTot += tTot; c.maxed += atMax; c.total += need; c.guessed = c.guessed || guessed;
     };
     const seen = {};
     Object.keys(state.items).concat(Object.keys(manual || {})).forEach(function (id) {
@@ -217,14 +230,14 @@
     });
     db.all().forEach(function (e) { const id = String(e.id); if (!seen[id] && id !== ID.CS) add(e, id, []); });
     const list = Object.values(cats).map(function (c) {
-      c.pct = c.sumMax ? Math.round(1000 * c.sumL / c.sumMax) / 10 : 100;
+      c.byLevel = !c.tTot; c.tLeft = Math.max(0, c.tTot - c.tDone);
+      c.pct = c.tTot ? Math.round(1000 * c.tDone / c.tTot) / 10 : (c.sumMax ? Math.round(1000 * c.sumL / c.sumMax) / 10 : 100);
       c.items.sort(function (a, b) { return a.pct - b.pct || a.name.localeCompare(b.name); });
       return c;
     }).sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
-    // Walls have hundreds of pieces, so they are left out of the total and reported on their own.
-    const tot = list.reduce(function (o, c) { if (c.cat !== 'wall') { o.l += c.sumL; o.m += c.sumMax; } return o; }, { l: 0, m: 0 });
-    const w = list.find(function (c) { return c.cat === 'wall'; });
-    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100, wallPct: w ? w.pct : null };
+    const tot = list.reduce(function (o, c) { if (!c.byLevel && c.cat !== 'wall') { o.d += c.tDone; o.t += c.tTot; o.g = o.g || c.guessed; } return o; }, { d: 0, t: 0, g: false });
+    return { th: g.th, bh: g.bh, cats: list, pct: tot.t ? Math.round(1000 * tot.d / tot.t) / 10 : 100, tDone: tot.d, tTot: tot.t, tLeft: Math.max(0, tot.t - tot.d), guessed: tot.g,
+      byLevel: list.filter(function (c) { return c.byLevel || c.cat === 'wall'; }) };
   }
   function maxHall(db, village) { const e = db.ent(village === 'b' ? ID.BH : ID.TH); return e ? e.L[e.L.length - 1][0] : 0; }
 

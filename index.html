@@ -237,7 +237,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .pbar { width: 100%; background: none; border: 0; padding: 10px 0; text-align: left; grid-template-columns: auto minmax(0, 1fr) auto 14px; grid-template-areas: "i l v c" "i t t c"; row-gap: 6px; }
 .pbar .cico { grid-area: i; align-self: center; } .pbar .pl { grid-area: l; } .pbar .v { grid-area: v; } .pbar .chev { grid-area: c; align-self: center; }
 .pbar .track { grid-area: t; height: 8px; }
-.pbar .pl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pbar .pl { min-width: 0; }
 .pbar .chev { color: var(--muted); transition: transform .15s; font-size: 18px; line-height: 1; text-align: center; }
 .pbar[aria-expanded="true"] .chev { transform: rotate(90deg); }
 .pitems { display: grid; gap: 2px; padding: 0 0 10px 32px; }
@@ -245,6 +245,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .pit .t { font-weight: 600; font-size: 14px; } .pit .s { font-size: 12px; color: var(--muted); }
 .pit .v { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
 .pmax { margin: 6px 0 0; }
+.pnote { margin: -4px 0 10px; }
 
 </style>
 </head>
@@ -437,9 +438,12 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
       .sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
   }
 
-  // Progress toward a target Town Hall / Builder Hall (defaults to current).
-  // Counts unbuilt copies and locked troops, spells, heroes and pets at the target as level 0.
-  function progressDetail(state, db, manual, village, target) {
+  // Progress toward a target Town Hall / Builder Hall (defaults to current), measured in upgrade time:
+  //   % = time already spent on levels you have (plus the done part of running upgrades) ÷ time for every level up to the cap.
+  // Unbuilt copies and locked troops, spells, heroes and pets count as nothing done. Categories with no upgrade time
+  // (walls, hero equipment) are measured in levels instead and left out of the total. Missing times use unknownSecs.
+  function progressDetail(state, db, manual, village, target, unknownSecs) {
+    const UNK = unknownSecs || 7 * DAY;
     const vil = village || 'h';
     const g = gates(db, vil === 'h' ? (target || state.th) : state.th, vil === 'b' ? (target || state.bh) : state.bh);
     const skip = { townhall: 1, unknown: 1, squad: 1, helper: 1, crafted: 1 };
@@ -454,14 +458,24 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
       else if (['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(e.c) >= 0) need = Math.max(have, 1);
       else need = Math.max(have, (cm !== undefined ? cm : cc) || 0);
       if (!need) return;
-      let sumL = 0, atMax = 0, behind = 0; const lv = {};
-      entries.forEach(function (x) { sumL += Math.min(x.lvl, cap) * x.cnt; if (x.lvl >= cap) atMax += x.cnt; behind += Math.max(0, cap - x.lvl) * x.cnt; lv[x.lvl] = (lv[x.lvl] || 0) + x.cnt; });
-      behind += (need - have) * cap;
-      const c = cats[e.c] || (cats[e.c] = { cat: e.c, label: CAT_LABEL[e.c] || e.c, sumL: 0, sumMax: 0, items: [], maxed: 0, total: 0 });
+      let sumL = 0, atMax = 0, behind = 0, tDone = 0, tTot = 0, guessed = false; const lv = {};
+      const first = e.L.length ? e.L[0][0] : 1;
+      const secs = function (L) { const r = lvRow(e, L); if (!r) { if (L < first) return 0; guessed = true; return UNK; } if (r[3] === null || r[3] === undefined) { guessed = true; return UNK; } return r[3]; };
+      let copyTot = 0; for (let L = 1; L <= cap; L++) copyTot += secs(L);
+      entries.forEach(function (x) {
+        sumL += Math.min(x.lvl, cap) * x.cnt; if (x.lvl >= cap) atMax += x.cnt; behind += Math.max(0, cap - x.lvl) * x.cnt; lv[x.lvl] = (lv[x.lvl] || 0) + x.cnt;
+        let done = 0; for (let L = 1; L <= Math.min(x.lvl, cap); L++) done += secs(L);
+        if (x.timer && x.lvl < cap) done += Math.max(0, secs(x.lvl + 1) - x.timer);
+        tDone += done * x.cnt; tTot += copyTot * x.cnt;
+      });
+      behind += (need - have) * cap; tTot += (need - have) * copyTot;
+      const c = cats[e.c] || (cats[e.c] = { cat: e.c, label: CAT_LABEL[e.c] || e.c, sumL: 0, sumMax: 0, tDone: 0, tTot: 0, items: [], maxed: 0, total: 0, guessed: false });
       const it = { id: id, name: e.n, cap: cap, have: have, need: need, lv: lv, sumL: sumL, sumMax: cap * need, behind: behind, atMax: atMax,
+        tDone: tDone, tTot: tTot, tLeft: Math.max(0, tTot - tDone), guessed: guessed,
         running: entries.some(function (x) { return x.timer > 0; }), locked: have === 0 };
-      it.pct = it.sumMax ? Math.round(1000 * sumL / it.sumMax) / 10 : 100;
-      c.items.push(it); c.sumL += sumL; c.sumMax += it.sumMax; c.maxed += atMax; c.total += need;
+      it.pct = it.tTot ? Math.round(1000 * tDone / tTot) / 10 : (it.sumMax ? Math.round(1000 * sumL / it.sumMax) / 10 : 100);
+      if (sumL >= it.sumMax) it.pct = 100;
+      c.items.push(it); c.sumL += sumL; c.sumMax += it.sumMax; c.tDone += tDone; c.tTot += tTot; c.maxed += atMax; c.total += need; c.guessed = c.guessed || guessed;
     };
     const seen = {};
     Object.keys(state.items).concat(Object.keys(manual || {})).forEach(function (id) {
@@ -472,14 +486,14 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
     });
     db.all().forEach(function (e) { const id = String(e.id); if (!seen[id] && id !== ID.CS) add(e, id, []); });
     const list = Object.values(cats).map(function (c) {
-      c.pct = c.sumMax ? Math.round(1000 * c.sumL / c.sumMax) / 10 : 100;
+      c.byLevel = !c.tTot; c.tLeft = Math.max(0, c.tTot - c.tDone);
+      c.pct = c.tTot ? Math.round(1000 * c.tDone / c.tTot) / 10 : (c.sumMax ? Math.round(1000 * c.sumL / c.sumMax) / 10 : 100);
       c.items.sort(function (a, b) { return a.pct - b.pct || a.name.localeCompare(b.name); });
       return c;
     }).sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
-    // Walls have hundreds of pieces, so they are left out of the total and reported on their own.
-    const tot = list.reduce(function (o, c) { if (c.cat !== 'wall') { o.l += c.sumL; o.m += c.sumMax; } return o; }, { l: 0, m: 0 });
-    const w = list.find(function (c) { return c.cat === 'wall'; });
-    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100, wallPct: w ? w.pct : null };
+    const tot = list.reduce(function (o, c) { if (!c.byLevel && c.cat !== 'wall') { o.d += c.tDone; o.t += c.tTot; o.g = o.g || c.guessed; } return o; }, { d: 0, t: 0, g: false });
+    return { th: g.th, bh: g.bh, cats: list, pct: tot.t ? Math.round(1000 * tot.d / tot.t) / 10 : 100, tDone: tot.d, tTot: tot.t, tLeft: Math.max(0, tot.t - tot.d), guessed: tot.g,
+      byLevel: list.filter(function (c) { return c.byLevel || c.cat === 'wall'; }) };
   }
   function maxHall(db, village) { const e = db.ent(village === 'b' ? ID.BH : ID.TH); return e ? e.L[e.L.length - 1][0] : 0; }
 
@@ -1088,13 +1102,13 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
       (pct !== null ? '<div class="track thin" role="progressbar" aria-label="' + esc(t.name) + ' progress" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:' + pct + '%"></div></div>' : '') +
       '</div><div class="r' + (done ? ' due' : '') + '">' + (done ? 'done' : rel(t.end)) + '</div></div>';
   }
+  function durShort(sec) { return sec >= 2 * CP.DAY ? CP.fmtNum(Math.round(sec / CP.DAY)) + 'd' : CP.fmtDur(sec); }
   function progPanel(d, v, vil) {
     const st = d.state; const cur = vil === 'h' ? st.th : st.bh; const max = Math.max(cur, CP.maxHall(d.db, vil));
     const key = APP.cur + ':' + vil; ui.progT = ui.progT || {};
     const target = Math.min(max, ui.progT[key] || cur);
-    const P = CP.progressDetail(st, d.db, v.manual, vil, target);
+    const P = CP.progressDetail(st, d.db, v.manual, vil, target, (+v.settings.unknownDays || 7) * CP.DAY);
     const hall = vil === 'h' ? 'TH' : 'BH';
-    const left = P.cats.reduce(function (s2, c) { return c.cat === 'wall' ? s2 : s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
     let opts = ''; for (let t = Math.max(1, cur - 3); t <= max; t++) opts += '<option value="' + t + '"' + (t === target ? ' selected' : '') + '>' + hall + t + (t === cur ? ' (now)' : '') + '</option>';
     // incomplete data note for targets above the current hall
     let note = '';
@@ -1106,12 +1120,13 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
     }
     let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
       '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
-      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go' + (P.wallPct !== null ? ' · walls ' + P.wallPct.toFixed(1) + '%, counted on their own' : '') + '</span></div><div class="pcats">';
+      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">of upgrade time done · ' + durShort(P.tLeft) + ' left, all builder, lab and pet time added up' + (P.guessed ? ' (some times guessed)' : '') + '</span></div>' +
+      (P.byLevel.filter(function (c) { return c.pct < 100; }).length ? '<p class="tiny muted pnote">' + esc(P.byLevel.filter(function (c) { return c.pct < 100; }).map(function (c) { return c.label; }).join(' and ')) + ' take no upgrade time, so they count by levels and stay out of the total.</p>' : '') + '<div class="pcats">';
     P.cats.forEach(function (c) {
       const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
       const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });
       html += '<div class="pcat"><button class="bar pbar" data-act="progCat" data-k="' + k + '" aria-expanded="' + open + '">' + catIcon(c.cat, 'sm') +
-        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
+        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed' + (c.byLevel ? ' · by levels' : (c.tLeft ? ' · ' + durShort(c.tLeft) + ' left' : '')) + '</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
       if (open) {
         html += '<div class="pitems">' + todo.map(function (it) {
           const lvs = Object.keys(it.lv).map(Number).sort(function (a, b) { return b - a; }).map(function (l) { return 'L' + l + (it.lv[l] > 1 ? ' ×' + it.lv[l] : ''); }).join(', ');
@@ -1119,6 +1134,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
           if (it.locked) parts.push(['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(c.cat) >= 0 ? 'not unlocked' : 'not built');
           else { parts.push(lvs); if (it.need > it.have) parts.push((it.need - it.have) + ' more to build'); }
           parts.push('max ' + it.cap);
+          if (it.tLeft) parts.push(durShort(it.tLeft) + ' left' + (it.guessed ? ' (guessed)' : ''));
           return '<div class="pit"><div><div class="t">' + esc(it.name) + (it.running ? ' <span class="pill">' + jobWord(null, c.cat) + '</span>' : '') + '</div><div class="s">' + esc(parts.join(' · ')) + '</div>' +
             '<div class="track thin"><div class="fill' + (it.pct < 70 ? ' lo' : '') + '" style="width:' + it.pct + '%"></div></div></div><span class="v">' + Math.floor(it.pct) + '%</span></div>';
         }).join('') + (maxed.length ? '<p class="tiny muted pmax">Maxed: ' + esc(maxed.map(function (it) { return it.name; }).join(', ')) + '</p>' : '') + (!todo.length ? '<p class="small muted">All maxed.</p>' : '') + '</div>';
