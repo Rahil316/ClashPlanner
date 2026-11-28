@@ -13,7 +13,8 @@ The owner plays a Town Hall 17 village and tracks a friend's village in the same
 - `index.html` — **generated**. Never edit by hand; run `python3 tools/build.py`.
 - `src/core.js` — pure logic, no DOM; works in Node and the browser (exports `module.exports` or `window.CP`).
 - `src/ui.js` — all rendering and events. HTML is built from strings; every value inserted must go through `esc()`. Event handling is delegated via `data-act`, `data-change`, `data-input`, `data-tab`, `data-setting` attributes (an element with both `data-tab` and `data-act` is handled as `data-act`).
-  Layout: header with the village avatar (opens the side drawer: switch village, add village, go to, backup, theme), page tabs (bottom bar on phones, side rail at ≥900px; Database and Data only in the drawer on phones), and sub-tabs at the top of each page via `subtabs(page, items)`, remembered in `ui.sub[page]`.
+  Layout: header with the village avatar (opens the side drawer: switch village, add village, go to, backup, theme), page tabs (bottom bar on phones, side rail at ≥900px; Database and Data only in the drawer on phones), and sub-tabs at the top of each page via `subtabs(page, items)`, remembered in `ui.sub[page]`. The open page and sub-tab survive refreshes and reopening: URL hash `#tab/sub` plus localStorage key `clashPlanner.view`.
+  Wording: builder jobs are "upgrading"; Laboratory, Pet House and Star Lab jobs are "researching" (`jobWord()`).
 - `src/style.css` — tokens in `:root`, dark theme under `prefers-color-scheme` and `[data-theme="dark"]`. Mobile first: bottom tab bar, side rail at ≥900px.
 - `src/index.tpl.html` — template with `/*CSS*/ /*DB*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
 - `data/db.json` — upgrade database (see below).
@@ -41,6 +42,7 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 - `res`: `G` gold, `E` elixir, `D` dark elixir, `GE` gold or elixir (walls), `BG`/`BE` builder gold/elixir, `GM` gems, `O` ore. Equipment cost is `[shiny, glowy, starry]`.
 - `req`: `t` Town Hall, `l` Laboratory, `h` Hero Hall, `p` Pet House, `s` Blacksmith, `b` Builder Hall, `sl` Star Lab.
 - `null` cost or time means unknown. The scheduler then uses the "Unknown time" setting and marks the task as guessed.
+- `progressDetail(state, db, manual, 'h'|'b', targetHall)` powers Home → Progress: it can target any TH/BH and counts unbuilt copies and locked troops, spells, heroes and pets as level 0.
 - Caps are computed in `capOf()`: buildings by `t`; troops, spells and sieges by `t` and the Lab level allowed at that Town Hall; heroes by Hero Hall; pets by Pet House; Builder Base by BH and Star Lab.
 
 ### User overrides (stored in app state, never in db.json)

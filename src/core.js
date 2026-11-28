@@ -182,6 +182,50 @@
       .sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
   }
 
+  // Progress toward a target Town Hall / Builder Hall (defaults to current).
+  // Counts unbuilt copies and locked troops, spells, heroes and pets at the target as level 0.
+  function progressDetail(state, db, manual, village, target) {
+    const vil = village || 'h';
+    const g = gates(db, vil === 'h' ? (target || state.th) : state.th, vil === 'b' ? (target || state.bh) : state.bh);
+    const skip = { townhall: 1, unknown: 1, squad: 1, helper: 1, crafted: 1 };
+    const cats = {};
+    const add = function (e, id, entries) {
+      if (!e || e.v !== vil || skip[e.c]) return;
+      const cap = capOf(e, g); if (!cap) return;
+      const have = entries.reduce(function (s, x) { return s + x.cnt; }, 0);
+      const cc = countCap(e, g); const cm = e.cntm ? e.cntm[String(vil === 'b' ? g.bh : g.th)] : undefined;
+      let need = have;
+      if (e.c === 'equipment') { if (!have) return; }
+      else if (['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(e.c) >= 0) need = Math.max(have, 1);
+      else need = Math.max(have, (cm !== undefined ? cm : cc) || 0);
+      if (!need) return;
+      let sumL = 0, atMax = 0, behind = 0; const lv = {};
+      entries.forEach(function (x) { sumL += Math.min(x.lvl, cap) * x.cnt; if (x.lvl >= cap) atMax += x.cnt; behind += Math.max(0, cap - x.lvl) * x.cnt; lv[x.lvl] = (lv[x.lvl] || 0) + x.cnt; });
+      behind += (need - have) * cap;
+      const c = cats[e.c] || (cats[e.c] = { cat: e.c, label: CAT_LABEL[e.c] || e.c, sumL: 0, sumMax: 0, items: [], maxed: 0, total: 0 });
+      const it = { id: id, name: e.n, cap: cap, have: have, need: need, lv: lv, sumL: sumL, sumMax: cap * need, behind: behind, atMax: atMax,
+        running: entries.some(function (x) { return x.timer > 0; }), locked: have === 0 };
+      it.pct = it.sumMax ? Math.round(1000 * sumL / it.sumMax) / 10 : 100;
+      c.items.push(it); c.sumL += sumL; c.sumMax += it.sumMax; c.maxed += atMax; c.total += need;
+    };
+    const seen = {};
+    Object.keys(state.items).concat(Object.keys(manual || {})).forEach(function (id) {
+      if (seen[id]) return; seen[id] = 1;
+      const it = state.items[id] || { entries: [] }; let entries = it.entries.slice();
+      if (manual && manual[id] && manual[id].lvl !== undefined && manual[id].lvl !== '') entries = [{ lvl: +manual[id].lvl, cnt: +(manual[id].cnt || 1), timer: 0 }];
+      add(db.ent(id), id, entries);
+    });
+    db.all().forEach(function (e) { const id = String(e.id); if (!seen[id] && id !== ID.CS) add(e, id, []); });
+    const list = Object.values(cats).map(function (c) {
+      c.pct = c.sumMax ? Math.round(1000 * c.sumL / c.sumMax) / 10 : 100;
+      c.items.sort(function (a, b) { return a.pct - b.pct || a.name.localeCompare(b.name); });
+      return c;
+    }).sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
+    const tot = list.reduce(function (o, c) { o.l += c.sumL; o.m += c.sumMax; return o; }, { l: 0, m: 0 });
+    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100 };
+  }
+  function maxHall(db, village) { const e = db.ent(village === 'b' ? ID.BH : ID.TH); return e ? e.L[e.L.length - 1][0] : 0; }
+
   // ---------- Priorities ----------
   const DEFAULT_BUILD_ORDER = ['Laboratory', 'Hero Hall', 'Clan Castle', 'Army Camp', 'Pet House', 'Blacksmith', 'Spell Factory', 'Dark Spell Factory', 'Workshop', 'Barracks', 'Dark Barracks',
     'Giga Bomb', 'Firespitter', 'Multi-Gear Tower', 'Multi-Archer Tower', 'Ricochet Cannon', 'Inferno Tower', 'Eagle Artillery', 'Scattershot', 'Monolith', 'Spell Tower', 'Hidden Tesla', 'Wizard Tower', 'X-Bow', 'Air Defense', 'Bomb Tower', 'Mortar', 'Air Sweeper', 'Archer Tower', 'Cannon', "Builder's Hut",
@@ -515,6 +559,6 @@
     return Math.round(parseFloat(m[1]) * (m[2] === 'K' ? 1e3 : m[2] === 'M' ? 1e6 : m[2] === 'B' ? 1e9 : 1));
   }
 
-  const API = { DAY: DAY, ID: ID, CAT_LABEL: CAT_LABEL, CAT_ORDER: CAT_ORDER, RES_LABEL: RES_LABEL, BOOKS: BOOKS, makeDB: makeDB, gates: gates, capOf: capOf, lvRow: lvRow, parseExport: parseExport, summarize: summarize, progressByCat: progressByCat, defaultPriorities: defaultPriorities, schedule: schedule, countBuilders: countBuilders, diff: diff, bookOptions: bookOptions, wallCalc: wallCalc, storageCap: storageCap, orePlan: orePlan, ics: ics, icsEvents: icsEvents, dbGaps: dbGaps, villageWarnings: villageWarnings, keyMap: keyMap, fmtDur: fmtDur, fmtNum: fmtNum, parseDur: parseDur, parseNum: parseNum };
+  const API = { DAY: DAY, ID: ID, CAT_LABEL: CAT_LABEL, CAT_ORDER: CAT_ORDER, RES_LABEL: RES_LABEL, BOOKS: BOOKS, makeDB: makeDB, gates: gates, capOf: capOf, lvRow: lvRow, parseExport: parseExport, summarize: summarize, progressByCat: progressByCat, progressDetail: progressDetail, maxHall: maxHall, defaultPriorities: defaultPriorities, schedule: schedule, countBuilders: countBuilders, diff: diff, bookOptions: bookOptions, wallCalc: wallCalc, storageCap: storageCap, orePlan: orePlan, ics: ics, icsEvents: icsEvents, dbGaps: dbGaps, villageWarnings: villageWarnings, keyMap: keyMap, fmtDur: fmtDur, fmtNum: fmtNum, parseDur: parseDur, parseNum: parseNum };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CP = API;
 })(typeof window !== 'undefined' ? window : this);

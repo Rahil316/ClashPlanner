@@ -110,6 +110,31 @@
   }
   function icon(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
 
+  const CAT_ICON = {
+    townhall: '<path d="M4 21V10l2-1V5h2v2h2V5h4v2h2V5h2v4l2 1v11"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/>',
+    defense: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M12 8v6M9 11h6"/>',
+    guardian: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><circle cx="12" cy="11" r="2.5"/>',
+    crafted: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    trap: '<circle cx="11" cy="14" r="6"/><path d="M15.5 9.5l2.5-2.5"/><path d="M19 3v2M21 5h-2M20.5 3.5l-1 1"/>',
+    wall: '<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 12h18M9 6v6M15 12v6"/>',
+    army: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
+    resource: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    other: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+    hero: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+    pet: '<circle cx="6.5" cy="10.5" r="1.8"/><circle cx="17.5" cy="10.5" r="1.8"/><circle cx="9.5" cy="6" r="1.8"/><circle cx="14.5" cy="6" r="1.8"/><path d="M12 12c-3 0-5 3-5 5.5 0 1.5 1.5 2.5 3 2 1-.3 1.4-.5 2-.5s1 .2 2 .5c1.5.5 3-.5 3-2 0-2.5-2-5.5-5-5.5z"/>',
+    troop: '<path d="M14.5 3H21v6.5L10 20.5 3.5 14z"/><path d="M7 17l-3 3M14 10l-2.5 2.5"/>',
+    spell: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>',
+    siege: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v6M12 14v6M4 12h6M14 12h6"/>',
+    equipment: '<path d="M14 3l7 7-3 3-7-7z"/><path d="M12.5 8.5L4 17l3 3 8.5-8.5"/>',
+    helper: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>',
+    squad: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 2.5-5 6-5s6 2 6 5M14 15c3.5 0 8 1.5 8 5"/>',
+    unknown: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/>'
+  };
+  // Builder jobs are "upgrading"; Laboratory, Pet House and Star Lab jobs are "researching".
+  const RESEARCH_LANES = { lab: 1, pet: 1, bblab: 1 }, RESEARCH_CATS = { troop: 1, spell: 1, siege: 1, pet: 1 };
+  function jobWord(lane, cat) { return (lane ? RESEARCH_LANES[lane] : RESEARCH_CATS[cat]) ? 'researching' : 'upgrading'; }
+  function catIcon(cat, cls) { return '<span class="cico' + (cls ? ' ' + cls : '') + '" title="' + esc(CP.CAT_LABEL[cat] || cat) + '">' + icon(CAT_ICON[cat] || CAT_ICON.other) + '</span>'; }
+
   // ---------- shell ----------
   function initials(name) { const w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : (w[0] || '')[1] || '')).toUpperCase(); }
   function avatar(vid, size) { const v = APP.villages[vid]; return '<span class="avatar' + (size ? ' ' + size : '') + '" style="background:' + vColor(vid) + '" aria-hidden="true">' + esc(v ? initials(v.name) : '+') + '</span>'; }
@@ -197,18 +222,86 @@
       html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
         (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section>';
     } else if (cur === 'running') {
-      html += '<section class="panel"><header><h2>Running now</h2><span class="sub">' + running.length + ' upgrades</span></header><div class="list">' +
-        (running.length ? running.map(function (t) { return taskLi(t); }).join('') : '<p class="muted">Nothing upgrading in this export.</p>') + '</div></section>';
+      html += runningHtml(d, v, running);
     } else if (cur === 'progress') {
-      const prog = CP.progressByCat(sum, 'h'); const progB = CP.progressByCat(sum, 'b');
-      const bars = function (list) { return '<div class="bars">' + list.map(function (o) { return '<div class="bar"><span>' + esc(o.label) + '</span><div class="track"><div class="fill' + (o.pct < 70 ? ' lo' : '') + '" style="width:' + o.pct + '%"></div></div><span class="v">' + o.pct.toFixed(1) + '%</span></div>'; }).join('') + '</div>'; };
-      html += '<section class="panel"><header><h2>Home village to TH' + st.th + ' max</h2><span class="sub">share of max levels reached</span></header>' + bars(prog) + '</section>';
-      if (progB.length) html += '<section class="panel"><header><h2>Builder Base to BH' + st.bh + ' max</h2></header>' + bars(progB) + '</section>';
+      html += '<div class="grid2">' + progPanel(d, v, 'h') + (st.bh ? progPanel(d, v, 'b') : '') + '</div>';
     } else if (cur === 'changes') {
       const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db); const df2 = CP.diff(a, st, d.db);
       html += '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' + df2.days.toFixed(1) + ' days</span></header>' + diffHtml(df2) + '</section>';
     }
     return html;
+  }
+  const RUN_LANES = [['builder', 'Builders'], ['lab', 'Laboratory'], ['pet', 'Pet House'], ['bb', 'Builder Base builders'], ['bblab', 'Star Laboratory']];
+  function runningHtml(d, v, running) {
+    const st = d.state, now = Date.now();
+    const has = function (id) { return st.items[id] && st.items[id].entries.length; };
+    let html = '';
+    RUN_LANES.forEach(function (L) {
+      const lane = L[0];
+      const list = running.filter(function (t) { return t.lane === lane; });
+      if ((lane === 'bb' || lane === 'bblab') && !st.bh) return;
+      if (lane === 'pet' && !has(CP.ID.PH)) return;
+      if (lane === 'bblab' && !list.length && !has(CP.ID.SL)) return;
+      const busy = list.filter(function (t) { return t.end > now; }).length;
+      let head = '';
+      if (lane === 'builder') {
+        const total = d.sch.builders; const free = Math.max(0, total - busy);
+        const heroes = list.filter(function (t) { return t.cat === 'hero' && t.end > now; }).length;
+        head = busy + ' of ' + total + ' upgrading' + (heroes ? ' · ' + heroes + ' hero' + (heroes > 1 ? 'es' : '') + ' (max ' + v.settings.maxHeroes + ')' : '') + (free ? ' <span class="pill warn">' + free + ' free</span>' : '');
+      } else if (lane === 'bb') head = busy + ' upgrading';
+      else head = busy ? 'researching' : '<span class="pill warn">free</span>';
+      html += '<section class="panel lane-' + lane + '"><header><h2 class="lanehead"><span class="dot"></span>' + L[1] + '</h2><span class="sub">' + head + '</span></header><div class="list">' +
+        (list.length ? list.map(function (t) { return runLi(d, t, now); }).join('') : '<p class="muted small">Nothing ' + jobWord(lane) + ' here' + (lane !== 'builder' && lane !== 'bb' ? '. Start something from the Plan tab.' : '.') + '</p>') + '</div></section>';
+    });
+    return html || '<section class="panel"><p class="muted">Nothing upgrading or researching in this export.</p></section>';
+  }
+  function runLi(d, t, now) {
+    const e = d.db.ent(t.id); const row = e ? CP.lvRow(e, t.to) : null; const total = row && row[3] ? row[3] : 0;
+    const rem = Math.max(0, (t.end - now) / 1000); const done = rem <= 0;
+    const pct = done ? 100 : (total && rem <= total ? Math.round(100 * (1 - rem / total)) : null);
+    return '<div class="li run">' + catIcon(t.cat) + '<div><div class="t">' + esc(t.name) + ' <span class="muted">' + t.from + ' → ' + t.to + '</span></div>' +
+      '<div class="s">' + (done ? 'done, collect it in game' : 'done ' + when(t.end)) + '</div>' +
+      (pct !== null ? '<div class="track thin" role="progressbar" aria-label="' + esc(t.name) + ' progress" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:' + pct + '%"></div></div>' : '') +
+      '</div><div class="r' + (done ? ' due' : '') + '">' + (done ? 'done' : rel(t.end)) + '</div></div>';
+  }
+  function progPanel(d, v, vil) {
+    const st = d.state; const cur = vil === 'h' ? st.th : st.bh; const max = Math.max(cur, CP.maxHall(d.db, vil));
+    const key = APP.cur + ':' + vil; ui.progT = ui.progT || {};
+    const target = Math.min(max, ui.progT[key] || cur);
+    const P = CP.progressDetail(st, d.db, v.manual, vil, target);
+    const hall = vil === 'h' ? 'TH' : 'BH';
+    const left = P.cats.reduce(function (s2, c) { return s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
+    let opts = ''; for (let t = Math.max(1, cur - 3); t <= max; t++) opts += '<option value="' + t + '"' + (t === target ? ' selected' : '') + '>' + hall + t + (t === cur ? ' (now)' : '') + '</option>';
+    // incomplete data note for targets above the current hall
+    let note = '';
+    if (target > cur) {
+      const k = String(target), kp = String(target - 1);
+      const ents = d.db.all().filter(function (e) { return e.v === vil && e.cnt; });
+      const known = ents.filter(function (e) { return e.cnt[k] !== undefined; }).length, prev = ents.filter(function (e) { return e.cnt[kp] !== undefined; }).length;
+      if (known < prev * 0.7) note = '<div class="notice">' + hall + target + ' data is incomplete, so this target is a rough guide. Add what you know in Database.</div>';
+    }
+    let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
+      '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
+      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go</span></div><div class="pcats">';
+    P.cats.forEach(function (c) {
+      const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
+      const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });
+      html += '<div class="pcat"><button class="bar pbar" data-act="progCat" data-k="' + k + '" aria-expanded="' + open + '">' + catIcon(c.cat, 'sm') +
+        '<span class="pl">' + esc(c.label) + ' <span class="tiny muted">' + maxed.length + ' of ' + c.items.length + ' maxed</span></span><div class="track"><div class="fill' + (c.pct < 70 ? ' lo' : '') + '" style="width:' + c.pct + '%"></div></div><span class="v">' + c.pct.toFixed(1) + '%</span><span class="chev" aria-hidden="true">›</span></button>';
+      if (open) {
+        html += '<div class="pitems">' + todo.map(function (it) {
+          const lvs = Object.keys(it.lv).map(Number).sort(function (a, b) { return b - a; }).map(function (l) { return 'L' + l + (it.lv[l] > 1 ? ' ×' + it.lv[l] : ''); }).join(', ');
+          const parts = [];
+          if (it.locked) parts.push(['troop', 'spell', 'siege', 'hero', 'pet'].indexOf(c.cat) >= 0 ? 'not unlocked' : 'not built');
+          else { parts.push(lvs); if (it.need > it.have) parts.push((it.need - it.have) + ' more to build'); }
+          parts.push('max ' + it.cap);
+          return '<div class="pit"><div><div class="t">' + esc(it.name) + (it.running ? ' <span class="pill">' + jobWord(null, c.cat) + '</span>' : '') + '</div><div class="s">' + esc(parts.join(' · ')) + '</div>' +
+            '<div class="track thin"><div class="fill' + (it.pct < 70 ? ' lo' : '') + '" style="width:' + it.pct + '%"></div></div></div><span class="v">' + Math.floor(it.pct) + '%</span></div>';
+        }).join('') + (maxed.length ? '<p class="tiny muted pmax">Maxed: ' + esc(maxed.map(function (it) { return it.name; }).join(', ')) + '</p>' : '') + (!todo.length ? '<p class="small muted">All maxed.</p>' : '') + '</div>';
+      }
+      html += '</div>';
+    });
+    return html + '</div></section>';
   }
   function kpi(k, v, h) { return '<div class="kpi"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span><span class="h">' + esc(h) + '</span></div>'; }
   function taskLi(t) {
@@ -251,7 +344,7 @@
     const keyFn = { name: function (r) { return r.name.toLowerCase(); }, behind: function (r) { return r.behind; }, time: function (r) { return r.secs; }, cost: costNum, pct: function (r) { return r.sumMax ? r.sumL / r.sumMax : 1; }, cat: function (r) { return CP.CAT_ORDER.indexOf(r.cat) * 1000; } }[ui.sortKey];
     if (keyFn) rows = rows.slice().sort(function (a, b) { const x = keyFn(a), y = keyFn(b); return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name)) * ui.sortDir; });
     const sortOpts = [['default', 'Category'], ['name', 'Name'], ['behind', 'Levels behind'], ['time', 'Time left'], ['cost', 'Cost left'], ['pct', '% done']];
-    const statusOpts = [['notmax', 'Not maxed'], ['all', 'All'], ['running', 'Upgrading now'], ['maxed', 'Maxed'], ['missing', 'Needs data']];
+    const statusOpts = [['notmax', 'Not maxed'], ['all', 'All'], ['running', 'Upgrading or researching'], ['maxed', 'Maxed'], ['missing', 'Needs data']];
     const th = function (label, key, cls) { const on = ui.sortKey === key; return '<th' + (cls ? ' class="' + cls + '"' : '') + '><button class="thsort" data-act="sortBy" data-v="' + key + '" aria-label="Sort by ' + esc(label) + '">' + esc(label) + (on ? (ui.sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
     let html = subtabs('items', [['h', 'Home village'], ['b', 'Builder Base']]) + '<section class="panel"><header><h1>Upgrades</h1></header>' +
       '<div class="chips" role="group" aria-label="Category">' + cats.map(function (c) { return '<button class="chip" data-act="itemsCat" data-v="' + c + '" aria-pressed="' + (ui.itemsCat === c) + '">' + esc(c === 'all' ? 'All' : (CP.CAT_LABEL[c] || c)) + '</button>'; }).join('') + '</div>' +
@@ -460,7 +553,7 @@
   }
   function remLi(r) {
     const now = Date.now(); const overdue = !r.done && r.at <= now;
-    const kindPill = r.kind === 'custom' ? '<span class="pill">reminder</span>' : r.kind === 'run' ? '<span class="pill run">upgrading</span>' : '<span class="pill">planned</span>';
+    const kindPill = r.kind === 'custom' ? '<span class="pill">reminder</span>' : r.kind === 'run' ? '<span class="pill run">' + jobWord(r.lane) + '</span>' : '<span class="pill">planned</span>';
     return '<div class="li rem' + (r.done ? ' done' : '') + '"><span class="vbar" style="background:' + (r.vid === 'all' ? 'var(--ink)' : vColor(r.vid)) + '"></span><div><div class="t">' + esc(r.title) + '</div><div class="s"><b>' + esc(r.vname) + '</b> · ' + esc(when(r.at)) + (r.sub ? ' · ' + esc(r.sub) : '') + '</div><div class="row" style="margin-top:4px">' + kindPill +
       '<button class="btn sm" data-act="remDone" data-id="' + esc(r.id) + '">' + (r.done ? 'Undo' : 'Done') + '</button><button class="btn sm" data-act="remIcs" data-id="' + esc(r.id) + '">Add to calendar</button>' + (r.kind === 'custom' ? '<button class="btn sm" data-act="remEdit" data-id="' + esc(r.rid) + '">Edit</button>' : '') + '</div></div><div class="r' + (overdue ? ' due' : '') + '">' + (r.done ? 'done' : rel(r.at).replace('done', 'now')) + '</div></div>';
   }
@@ -704,7 +797,7 @@
     const v = APP.villages[vid]; const ts = (j.timestamp || Math.floor(Date.now() / 1000)) * 1000;
     if (v.snaps.some(function (s) { return s.ts === ts; })) { toast('That export is already saved.'); APP.cur = vid; save(); render(); return; }
     v.snaps.push({ ts: ts, raw: j }); v.snaps.sort(function (a, b) { return a.ts - b.ts; });
-    APP.cur = vid; ui.offer = null; save(); ui.tab = 'home'; ui.sub.home = 'overview'; render(); toast('Imported ' + v.name + ' (' + j.tag + ')');
+    APP.cur = vid; ui.offer = null; save(); ui.tab = 'home'; ui.sub.home = 'overview'; saveView(); render(); toast('Imported ' + v.name + ' (' + j.tag + ')');
   }
   function looksLikeExport(text) { return /^\s*\{[\s\S]*"tag"\s*:\s*"#/.test(text || '') && /"timestamp"/.test(text); }
   function pasteClip(quiet) {
@@ -722,7 +815,7 @@
   }
   function restore(j) {
     if (!j || !j.villages) { toast('That is not a Clash Planner backup.'); return; }
-    APP = j; normalize(); save(); ui.tab = 'home'; render(); toast('Backup restored');
+    APP = j; normalize(); save(); ui.tab = 'home'; saveView(); render(); toast('Backup restored');
   }
 
   // ---------- events ----------
@@ -734,8 +827,9 @@
     const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
     switch (act) {
       case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
-      case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; break; }
+      case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; break; }
       case 'drawer': drawerOpen(true); break;
+      case 'progCat': { const k = b.getAttribute('data-k'); ui.progOpen = ui.progOpen || {}; ui.progOpen[k] = !ui.progOpen[k]; render(); break; }
       case 'drawerClose': drawerOpen(false); break;
       case 'switchV': APP.cur = id; ui.diffA = ui.diffB = null; save(); drawerOpen(false); render(); break;
       case 'goSub': { const tb = b.getAttribute('data-tab'); ui.sub[tb] = b.getAttribute('data-v'); drawerOpen(false); go(tb); break; }
@@ -825,6 +919,7 @@
     if (t.hasAttribute('data-mi')) { v.profile.items[t.getAttribute('data-mi')] = +t.value || 0; save(); return; }
     if (t.hasAttribute('data-vfield')) { const f = t.getAttribute('data-vfield'); if (f === 'name') v.name = t.value.trim() || v.name; else v.profile[f] = t.value; save(); render(); return; }
     switch (k) {
+      case 'progT': ui.progT = ui.progT || {}; ui.progT[APP.cur + ':' + t.getAttribute('data-vil')] = +t.value; render(); break;
       case 'village': APP.cur = t.value; ui.diffA = ui.diffB = null; save(); render(); break;
       case 'status': ui.status = t.value; render(); break;
       case 'remK': ui.remK = t.value; render(); break;
@@ -849,9 +944,20 @@
     }, 250);
   });
   function slug(s) { return String(s || 'village').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-  function go(tab) { drawerOpen(false); ui.tab = tab; if (location.hash.slice(1) !== tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } } render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
-  window.addEventListener('hashchange', function () { const h = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h; }) && h !== ui.tab) { ui.tab = h; render(); } });
-  const h0 = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h0; })) ui.tab = h0;
+  // The open page and sub-tab survive a refresh or reopening the app: kept in the URL hash (#plan/timeline) and in localStorage.
+  const VIEW_KEY = 'clashPlanner.view';
+  function saveView() {
+    const h = '#' + ui.tab + (ui.sub[ui.tab] ? '/' + ui.sub[ui.tab] : '');
+    if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { } }
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ tab: ui.tab, sub: ui.sub })); } catch (e) { }
+  }
+  function readHash() { const p = location.hash.slice(1).split('/'); return TABS.some(function (t) { return t.id === p[0]; }) ? p : null; }
+  function go(tab) { drawerOpen(false); ui.tab = tab; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
+  window.addEventListener('hashchange', function () { const p = readHash(); if (p && (p[0] !== ui.tab || (p[1] && p[1] !== ui.sub[p[0]]))) { ui.tab = p[0]; if (p[1]) ui.sub[p[0]] = p[1]; saveView(); render(); } });
+  (function restoreView() {
+    try { const sv = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); if (sv && TABS.some(function (t) { return t.id === sv.tab; })) { ui.tab = sv.tab; ui.sub = sv.sub || {}; } } catch (e) { }
+    const p = readHash(); if (p) { ui.tab = p[0]; if (p[1]) ui.sub[p[0]] = p[1]; }
+  })();
   function checkClip() {
     if (!CAN_CLIP || document.visibilityState !== 'visible') return;
     const mode = APP.prefs.clipMode || (APP.prefs.autoClip ? 'auto' : 'offer');
