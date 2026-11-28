@@ -469,6 +469,20 @@
     return lines.join('\r\n');
   }
 
+  // generic calendar events: [{start, title, desc, uid}]
+  function icsEvents(events) {
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    const fmt = function (ms) { const d = new Date(ms); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; };
+    const esc = function (s) { return String(s).replace(/[\\,;]/g, function (c) { return '\\' + c; }).replace(/\n/g, '\\n'); };
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Clash Planner//EN', 'CALSCALE:GREGORIAN'];
+    events.forEach(function (ev, i) {
+      lines.push('BEGIN:VEVENT', 'UID:' + (ev.uid || ('cp-' + i + '-' + ev.start)).replace(/[^\w.-]/g, '-') + '@clashplanner', 'DTSTAMP:' + fmt(Date.now()), 'DTSTART:' + fmt(ev.start), 'DTEND:' + fmt(ev.start + 15 * 60000),
+        'SUMMARY:' + esc(ev.title), 'DESCRIPTION:' + esc(ev.desc || ''), 'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(ev.title), 'END:VALARM', 'END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+
   // ---------- Formatting ----------
   function fmtDur(secs) {
     if (secs === null || secs === undefined) return '?';
@@ -501,6 +515,6 @@
     return Math.round(parseFloat(m[1]) * (m[2] === 'K' ? 1e3 : m[2] === 'M' ? 1e6 : m[2] === 'B' ? 1e9 : 1));
   }
 
-  const API = { DAY: DAY, ID: ID, CAT_LABEL: CAT_LABEL, CAT_ORDER: CAT_ORDER, RES_LABEL: RES_LABEL, BOOKS: BOOKS, makeDB: makeDB, gates: gates, capOf: capOf, lvRow: lvRow, parseExport: parseExport, summarize: summarize, progressByCat: progressByCat, defaultPriorities: defaultPriorities, schedule: schedule, countBuilders: countBuilders, diff: diff, bookOptions: bookOptions, wallCalc: wallCalc, storageCap: storageCap, orePlan: orePlan, ics: ics, dbGaps: dbGaps, villageWarnings: villageWarnings, keyMap: keyMap, fmtDur: fmtDur, fmtNum: fmtNum, parseDur: parseDur, parseNum: parseNum };
+  const API = { DAY: DAY, ID: ID, CAT_LABEL: CAT_LABEL, CAT_ORDER: CAT_ORDER, RES_LABEL: RES_LABEL, BOOKS: BOOKS, makeDB: makeDB, gates: gates, capOf: capOf, lvRow: lvRow, parseExport: parseExport, summarize: summarize, progressByCat: progressByCat, defaultPriorities: defaultPriorities, schedule: schedule, countBuilders: countBuilders, diff: diff, bookOptions: bookOptions, wallCalc: wallCalc, storageCap: storageCap, orePlan: orePlan, ics: ics, icsEvents: icsEvents, dbGaps: dbGaps, villageWarnings: villageWarnings, keyMap: keyMap, fmtDur: fmtDur, fmtNum: fmtNum, parseDur: parseDur, parseNum: parseNum };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CP = API;
 })(typeof window !== 'undefined' ? window : this);

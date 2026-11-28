@@ -10,6 +10,7 @@
     { id: 'items', label: 'Upgrades', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
     { id: 'plan', label: 'Plan', icon: '<path d="M4 5h16v14H4zM8 9h8M8 13h5"/>' },
     { id: 'calendar', label: 'Calendar', icon: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>' },
+    { id: 'reminders', label: 'Reminders', icon: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>' },
     { id: 'tools', label: 'Tools', icon: '<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>' },
     { id: 'database', label: 'Database', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>' },
     { id: 'files', label: 'Data', icon: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>' }
@@ -19,7 +20,7 @@
 
   let APP = load() || deepClone(SEED);
   normalize();
-  let ui = { tab: 'home', itemsCat: 'all', status: 'notmax', sortKey: 'default', sortDir: 1, tlType: 'all', tlQ: '', calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false }, hideMaxed: true, itemsV: 'h', q: '', calMonth: null, calSel: null, dbQ: '', dbSel: null, dbView: 'health', mapF: 'all', mapV: 'all', mapQ: '', toolBook: 'building', diffA: null, diffB: null, planLane: 'builder', showAll: false };
+  let ui = { tab: 'home', remV: 'all', remK: 'all', remW: '7', remDone: false, remPlanned: true, itemsCat: 'all', status: 'notmax', sortKey: 'default', sortDir: 1, tlType: 'all', tlQ: '', calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false }, hideMaxed: true, itemsV: 'h', q: '', calMonth: null, calSel: null, dbQ: '', dbSel: null, dbView: 'health', mapF: 'all', mapV: 'all', mapQ: '', toolBook: 'building', diffA: null, diffB: null, planLane: 'builder', showAll: false };
   let saveOK = true;
   let FRAMED = true; try { FRAMED = window.top !== window.self; } catch (e) { }
   const CAN_CLIP = !FRAMED && !!(navigator.clipboard && navigator.clipboard.readText);
@@ -30,11 +31,11 @@
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function save() {
-    cache = null;
+    cache = null; cacheAll = {};
     try { localStorage.setItem(KEY, JSON.stringify(APP)); saveOK = true; } catch (e) { saveOK = false; }
   }
   function normalize() {
-    APP.v = 1; APP.prefs = APP.prefs || {}; APP.villages = APP.villages || {}; APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
+    APP.v = 1; APP.prefs = APP.prefs || {}; APP.prefs.ack = APP.prefs.ack || {}; APP.prefs.notified = APP.prefs.notified || {}; APP.reminders = APP.reminders || []; APP.villages = APP.villages || {}; APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
     ['lv', 'names', 'ents'].forEach(function (k) { APP.ov[k] = APP.ov[k] || {}; });
     Object.values(APP.villages).forEach(function (v) {
       v.snaps = v.snaps || []; v.profile = v.profile || {}; v.settings = Object.assign({}, DEFAULT_SETTINGS, v.settings || {}); v.manual = v.manual || {};
@@ -45,14 +46,20 @@
 
   // ---------- derived ----------
   function V() { return APP.cur ? APP.villages[APP.cur] : null; }
+  let cacheAll = {};
   function derive() {
     if (cache) return cache;
+    cache = deriveFor(APP.cur);
+    return cache;
+  }
+  function deriveFor(vid) {
+    if (cacheAll[vid]) return cacheAll[vid];
     const db = CP.makeDB(BASE, APP.ov);
-    const v = V();
-    if (!v || !v.snaps.length) { cache = { db: db }; return cache; }
+    const v = vid ? APP.villages[vid] : null;
+    if (!v || !v.snaps.length) return (cacheAll[vid] = { db: db, v: v });
     const snap = v.snaps[v.snaps.length - 1];
     let state;
-    try { state = CP.parseExport(snap.raw, db); } catch (e) { cache = { db: db, err: e.message }; return cache; }
+    try { state = CP.parseExport(snap.raw, db); } catch (e) { return (cacheAll[vid] = { db: db, v: v, err: e.message }); }
     const sum = CP.summarize(state, db, v.manual);
     const defs = CP.defaultPriorities(sum);
     const prio = mergePrio(v.prio, defs, sum);
@@ -62,8 +69,7 @@
       costMult: (+s.costPct || 100) / 100, discountUntil: s.discountUntil ? new Date(s.discountUntil).getTime() : 0, bbBuilders: +s.bbBuilders || 2, unknownDays: +s.unknownDays || 7, manual: v.manual
     };
     const sch = CP.schedule(state, db, prio, settings, sum);
-    cache = { db: db, v: v, state: state, sum: sum, prio: prio, defs: defs, settings: settings, sch: sch };
-    return cache;
+    return (cacheAll[vid] = { db: db, v: v, state: state, sum: sum, prio: prio, defs: defs, settings: settings, sch: sch });
   }
   // keep user order, drop maxed/unknown, append new items at the end
   function mergePrio(user, defs, sum) {
@@ -110,7 +116,7 @@
       '<header class="topbar"><div class="brand">Clash <b>Planner</b></div>' +
       (opts ? '<select id="village-select" aria-label="Village" data-change="village">' + opts + '</select>' : '<span class="muted small">No village yet</span>') +
       '<div class="spacer"></div><span class="savestate" title="Your data is kept in this browser. Export a backup from Data.">' + (saveOK ? 'Saved on this device' : 'Not saved here — export a backup') + '</span></header>' +
-      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + '>' + icon(t.icon) + '<span>' + t.label + '</span></button>'; }).join('') + '</nav>' +
+      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '>' + icon(t.icon) + '<span>' + t.label + (n ? ' <b class="badge">' + n + '</b>' : '') + '</span></button>'; }).join('') + '</nav>' +
       '<main class="main" id="main">' + body(d, v) + '</main>';
   }
   function body(d, v) {
@@ -121,6 +127,7 @@
       case 'items': return pItems(d, v);
       case 'plan': return pPlan(d, v);
       case 'calendar': return pCalendar(d, v);
+      case 'reminders': return pReminders(d, v);
       case 'tools': return pTools(d, v);
       case 'database': return pDatabase(d, v);
       case 'files': return pFiles(d, v);
@@ -150,6 +157,8 @@
       (running.length ? running.map(function (t) { return taskLi(t); }).join('') : '<p class="muted">Nothing upgrading in this export.</p>') + '</div></section>';
     html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
       (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section></div>';
+    const dueAll = allReminders().filter(function (r) { return !r.done && r.at <= Date.now() + 86400000; }).slice(0, 5);
+    if (dueAll.length) html += '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' + dueAll.map(remLi).join('') + '</div></section>';
     html += '<section class="panel"><header><h2>Progress to TH' + st.th + ' max</h2><span class="sub">share of max levels reached</span></header><div class="bars">' +
       prog.map(function (o) { return '<div class="bar"><span>' + esc(o.label) + '</span><div class="track"><div class="fill' + (o.pct < 70 ? ' lo' : '') + '" style="width:' + o.pct + '%"></div></div><span class="v">' + o.pct.toFixed(1) + '%</span></div>'; }).join('') + '</div></section>';
     if (v.snaps.length > 1) {
@@ -337,6 +346,98 @@
     const selK = ui.calSel || now.toDateString(); const sel = (byDay[selK] || []).sort(function (a, b) { return a.end - b.end; });
     h += '<section class="panel"><header><h2>' + esc(selK) + '</h2><span class="sub">' + sel.length + ' finishing</span></header><div class="list">' + (sel.length ? sel.map(taskLi).join('') : '<p class="muted">Nothing finishes this day.</p>') + '</div></section>';
     return h;
+  }
+
+  // ---------- Reminders ----------
+  const LANE_FREE = { builder: 'Builder free', lab: 'Lab free', pet: 'Pet House free', bb: 'Builder Base builder free', bblab: 'Star Lab free' };
+  function vColor(vid) { const ids = Object.keys(APP.villages); const i = ids.indexOf(vid); return ['var(--accent)', 'var(--elixir)', 'var(--dark)', 'var(--good)', 'var(--bad)', 'var(--muted)'][i % 6]; }
+  function allReminders() {
+    const out = []; const now = Date.now(); const horizon = now + 14 * 86400000;
+    Object.keys(APP.villages).forEach(function (vid) {
+      const d = deriveFor(vid); if (!d.sch) return; const v = d.v;
+      const planned = d.sch.tasks.filter(function (t) { return !t.running; });
+      d.sch.tasks.forEach(function (t) {
+        if (!t.running && !(ui.remPlanned && t.end <= horizon)) return;
+        const next = planned.find(function (p) { return p.lane === t.lane && Math.abs(p.start - t.end) < 60000; });
+        const id = vid + '|' + t.lane + '|' + t.name + '|' + t.to + '|' + Math.round(t.end / 60000);
+        out.push({ id: id, vid: vid, vname: v.name, kind: t.running ? 'run' : 'plan', lane: t.lane, at: t.end,
+          title: t.name + ' ' + t.from + ' → ' + t.to + ' done', sub: (LANE_FREE[t.lane] || 'Free') + (next ? ' · next: ' + next.name + ' ' + next.from + ' → ' + next.to : ''), done: !!APP.prefs.ack[id] });
+      });
+    });
+    APP.reminders.forEach(function (r) {
+      out.push({ id: 'c|' + r.id, rid: r.id, vid: r.vid, vname: r.vid === 'all' ? 'All villages' : ((APP.villages[r.vid] || {}).name || 'Deleted village'), kind: 'custom', at: r.at, title: r.title, sub: (r.notes || '') + (r.repeat && r.repeat !== 'none' ? (r.notes ? ' · ' : '') + 'repeats ' + r.repeat : ''), done: !!r.done, repeat: r.repeat });
+    });
+    return out.sort(function (a, b) { return a.at - b.at; });
+  }
+  function dueCount() { try { const now = Date.now(); return allReminders().filter(function (r) { return !r.done && r.at <= now; }).length; } catch (e) { return 0; } }
+  function filteredReminders() {
+    const now = Date.now(); const w = ui.remW === 'all' ? Infinity : now + (+ui.remW) * 86400000;
+    return allReminders().filter(function (r) {
+      if (ui.remV !== 'all' && r.vid !== ui.remV && r.vid !== 'all') return false;
+      if (ui.remK === 'custom' && r.kind !== 'custom') return false;
+      if (ui.remK === 'upgrades' && r.kind === 'custom') return false;
+      if (!ui.remDone && r.done) return false;
+      if (r.at > w) return false;
+      return true;
+    });
+  }
+  function pReminders(d, v) {
+    const list = filteredReminders(); const now = Date.now();
+    const sod = new Date(); sod.setHours(0, 0, 0, 0); const t0 = sod.getTime();
+    const groups = [['Due now', function (r) { return r.at <= now; }], ['Later today', function (r) { return r.at < t0 + 86400000; }], ['Tomorrow', function (r) { return r.at < t0 + 2 * 86400000; }], ['This week', function (r) { return r.at < t0 + 7 * 86400000; }], ['Later', function () { return true; }]];
+    const used = new Set();
+    const vchips = [['all', 'All villages']].concat(Object.values(APP.villages).map(function (x) { return [x.id, x.name]; }));
+    let h = '<section class="panel"><header><h1>Reminders</h1><span class="sub">every village together</span></header>' +
+      '<div class="chips" role="group" aria-label="Village">' + vchips.map(function (c) { return '<button class="chip" data-act="remV" data-v="' + esc(c[0]) + '" aria-pressed="' + (ui.remV === c[0]) + '">' + (c[0] !== 'all' ? '<span class="dot" style="background:' + vColor(c[0]) + '"></span> ' : '') + esc(c[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="row small"><label class="row" for="rem-k">Show <select id="rem-k" data-change="remK"><option value="all"' + (ui.remK === 'all' ? ' selected' : '') + '>Everything</option><option value="upgrades"' + (ui.remK === 'upgrades' ? ' selected' : '') + '>Upgrades</option><option value="custom"' + (ui.remK === 'custom' ? ' selected' : '') + '>My reminders</option></select></label>' +
+      '<label class="row" for="rem-w">Within <select id="rem-w" data-change="remW">' + [['1', '24 hours'], ['3', '3 days'], ['7', '7 days'], ['14', '14 days'], ['all', 'any time']].map(function (o) { return '<option value="' + o[0] + '"' + (ui.remW === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' + (ui.remPlanned ? ' checked' : '') + '> Include planned</label>' +
+      '<label class="row" for="rem-done"><input type="checkbox" id="rem-done" data-change="remDone"' + (ui.remDone ? ' checked' : '') + '> Show done</label></div>' +
+      '<div class="row"><button class="btn primary" data-act="remNew">Add reminder</button><button class="btn" data-act="remIcsAll">Add these to my calendar</button>' + notifyBtn() + '</div></section>';
+    if (!list.length) h += '<section class="panel"><p class="muted">No reminders in this window.</p></section>';
+    groups.forEach(function (g) {
+      const items = list.filter(function (r) { return !used.has(r.id) && g[1](r); }); items.forEach(function (r) { used.add(r.id); });
+      if (!items.length) return;
+      h += '<section class="panel"><header><h2>' + g[0] + '</h2><span class="sub">' + items.length + '</span></header><div class="list">' + items.map(remLi).join('') + '</div></section>';
+    });
+    return h;
+  }
+  function remLi(r) {
+    const now = Date.now(); const overdue = !r.done && r.at <= now;
+    const kindPill = r.kind === 'custom' ? '<span class="pill">reminder</span>' : r.kind === 'run' ? '<span class="pill run">upgrading</span>' : '<span class="pill">planned</span>';
+    return '<div class="li rem' + (r.done ? ' done' : '') + '"><span class="vbar" style="background:' + (r.vid === 'all' ? 'var(--ink)' : vColor(r.vid)) + '"></span><div><div class="t">' + esc(r.title) + '</div><div class="s"><b>' + esc(r.vname) + '</b> · ' + esc(when(r.at)) + (r.sub ? ' · ' + esc(r.sub) : '') + '</div><div class="row" style="margin-top:4px">' + kindPill +
+      '<button class="btn sm" data-act="remDone" data-id="' + esc(r.id) + '">' + (r.done ? 'Undo' : 'Done') + '</button><button class="btn sm" data-act="remIcs" data-id="' + esc(r.id) + '">Add to calendar</button>' + (r.kind === 'custom' ? '<button class="btn sm" data-act="remEdit" data-id="' + esc(r.rid) + '">Edit</button>' : '') + '</div></div><div class="r' + (overdue ? ' due' : '') + '">' + (r.done ? 'done' : rel(r.at).replace('done', 'now')) + '</div></div>';
+  }
+  function notifyBtn() {
+    if (FRAMED || typeof Notification === 'undefined') return '';
+    if (Notification.permission === 'granted' && APP.prefs.notify) return '<button class="btn" data-act="notifyOff">Notifications on</button>';
+    return '<button class="btn" data-act="notifyOn">Notify me while the app is open</button>';
+  }
+  function remForm(r) {
+    r = r || { id: '', vid: APP.cur || 'all', title: '', at: Date.now() + 3600000, repeat: 'none', notes: '' };
+    const local = new Date(r.at - new Date(r.at).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const vopts = [['all', 'All villages']].concat(Object.values(APP.villages).map(function (x) { return [x.id, x.name]; }));
+    sheet('<header><h2>' + (r.id ? 'Edit reminder' : 'New reminder') + '</h2><button class="btn sm" data-act="closeSheet">Close</button></header>' +
+      '<div class="fields"><label class="f" style="grid-column:1/-1"><span>What</span><input type="text" id="rf-title" value="' + esc(r.title) + '" placeholder="e.g. Gold Pass ends: dump storages into walls"></label>' +
+      '<label class="f"><span>Village</span><select id="rf-vid">' + vopts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (r.vid === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f"><span>When</span><input type="datetime-local" id="rf-at" value="' + esc(local) + '"></label>' +
+      '<label class="f"><span>Repeat</span><select id="rf-rep">' + [['none', 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly']].map(function (o) { return '<option value="' + o[0] + '"' + (r.repeat === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f" style="grid-column:1/-1"><span>Notes</span><input type="text" id="rf-notes" value="' + esc(r.notes || '') + '"></label></div>' +
+      '<div class="row"><button class="btn primary" data-act="remSave" data-id="' + esc(r.id) + '">Save reminder</button>' + (r.id ? '<button class="btn danger" data-act="remDelete" data-id="' + esc(r.id) + '">Delete</button>' : '') + '</div>');
+    const el = document.getElementById('rf-title'); if (el) el.focus();
+  }
+  function remEvent(r) { return { start: r.at, title: r.vname + ': ' + r.title, desc: r.sub || '', uid: r.id }; }
+  function notifyCheck() {
+    if (FRAMED || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !APP.prefs.notify) return;
+    const now = Date.now(); let changed = false;
+    allReminders().forEach(function (r) {
+      if (r.done || r.at > now || r.at < now - 6 * 3600000 || APP.prefs.notified[r.id]) return;
+      APP.prefs.notified[r.id] = now; changed = true;
+      const opts = { body: r.vname + (r.sub ? ' · ' + r.sub : ''), tag: r.id, icon: 'icon-192.png' };
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(r.title, opts); }).catch(function () { });
+      else { try { new Notification(r.title, opts); } catch (e) { } }
+    });
+    if (changed) { const keys = Object.keys(APP.prefs.notified); if (keys.length > 500) keys.sort(function (a, b) { return APP.prefs.notified[a] - APP.prefs.notified[b]; }).slice(0, keys.length - 500).forEach(function (k) { delete APP.prefs.notified[k]; }); save(); }
   }
 
   // ---------- Tools ----------
@@ -582,6 +683,27 @@
       case 'calSel': ui.calSel = b.getAttribute('data-v'); render(); break;
       case 'ics': { const d = derive(); const t = d.sch.tasks.filter(function (x) { return x.end > Date.now() && ui.calLanes[x.lane]; }).slice(0, 150); saveFile(slug(v.name) + '-upgrades.ics', CP.ics(t, v.name), 'text/calendar'); break; }
       case 'toolBook': ui.toolBook = b.getAttribute('data-v'); render(); break;
+      case 'remV': ui.remV = b.getAttribute('data-v'); render(); break;
+      case 'remNew': remForm(null); break;
+      case 'remEdit': remForm(APP.reminders.find(function (x) { return x.id === id; })); break;
+      case 'remSave': {
+        const title = document.getElementById('rf-title').value.trim(); const atv = document.getElementById('rf-at').value;
+        if (!title || !atv) { toast('Add what and when.'); break; }
+        const rec = { id: id || ('r' + Date.now()), vid: document.getElementById('rf-vid').value, title: title, at: new Date(atv).getTime(), repeat: document.getElementById('rf-rep').value, notes: document.getElementById('rf-notes').value.trim(), done: false };
+        const i2 = APP.reminders.findIndex(function (x) { return x.id === rec.id; }); if (i2 >= 0) APP.reminders[i2] = rec; else APP.reminders.push(rec);
+        save(); closeSheet(); render(); toast('Reminder saved'); break; }
+      case 'remDelete': APP.reminders = APP.reminders.filter(function (x) { return x.id !== id; }); save(); closeSheet(); render(); toast('Reminder deleted'); break;
+      case 'remDone': {
+        if (id.indexOf('c|') === 0) {
+          const r = APP.reminders.find(function (x) { return 'c|' + x.id === id; }); if (!r) break;
+          if (!r.done && r.repeat && r.repeat !== 'none') { const step = r.repeat === 'daily' ? 86400000 : 7 * 86400000; do { r.at += step; } while (r.at <= Date.now()); toast('Next one: ' + when(r.at)); }
+          else r.done = !r.done;
+        } else { if (APP.prefs.ack[id]) delete APP.prefs.ack[id]; else APP.prefs.ack[id] = Date.now(); }
+        save(); render(); break; }
+      case 'remIcs': { const r = allReminders().find(function (x) { return x.id === id; }); if (r) saveFile('reminder.ics', CP.icsEvents([remEvent(r)]), 'text/calendar'); break; }
+      case 'remIcsAll': { const list = filteredReminders().filter(function (r) { return !r.done && r.at > Date.now(); }).slice(0, 200); if (!list.length) { toast('Nothing upcoming to add.'); break; } saveFile('clash-reminders.ics', CP.icsEvents(list.map(remEvent)), 'text/calendar'); break; }
+      case 'notifyOn': Notification.requestPermission().then(function (p) { if (p === 'granted') { APP.prefs.notify = true; save(); render(); toast('You\'ll get a notification when something is due while the app is open.'); notifyCheck(); } else toast('Notifications are blocked. Allow them in your browser settings.'); }); break;
+      case 'notifyOff': APP.prefs.notify = false; save(); render(); break;
       case 'dbView': closeSheet(); ui.dbView = b.getAttribute('data-v'); ui.tab = 'database'; render(); break;
       case 'mapF': ui.mapF = b.getAttribute('data-v'); render(); break;
       case 'mapV': ui.mapV = b.getAttribute('data-v'); render(); break;
@@ -627,6 +749,10 @@
     switch (k) {
       case 'village': APP.cur = t.value; ui.diffA = ui.diffB = null; save(); render(); break;
       case 'status': ui.status = t.value; render(); break;
+      case 'remK': ui.remK = t.value; render(); break;
+      case 'remW': ui.remW = t.value; render(); break;
+      case 'remDone': ui.remDone = t.checked; render(); break;
+      case 'remPlanned': ui.remPlanned = t.checked; render(); break;
       case 'autoClip': APP.prefs = APP.prefs || {}; APP.prefs.autoClip = t.checked; save(); if (t.checked) pasteClip(true); break;
       case 'sortKey': ui.sortKey = t.value; ui.sortDir = (t.value === 'name' || t.value === 'pct' || t.value === 'default') ? 1 : -1; render(); break;
       case 'calBB': ui.calBB = t.checked; render(); break;
@@ -652,6 +778,7 @@
   function autoClipCheck() { if (APP.prefs && APP.prefs.autoClip && document.visibilityState === 'visible') pasteClip(true); }
   window.addEventListener('focus', autoClipCheck);
   document.addEventListener('visibilitychange', autoClipCheck);
-  setInterval(function () { if (!document.getElementById('sheet') && ['home', 'calendar'].indexOf(ui.tab) >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
+  setInterval(function () { notifyCheck(); if (!document.getElementById('sheet') && ['home', 'calendar', 'reminders'].indexOf(ui.tab) >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
   render();
+  setTimeout(notifyCheck, 2000);
 })();

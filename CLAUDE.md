@@ -48,7 +48,11 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 
 ### App state (localStorage key `clashPlanner.v1`, also the backup file format)
 
-`{ v: 1, cur, prefs, villages: { id: { id, name, tag, snaps: [{ts, raw}], profile, settings, manual, prio } }, ov }`. `raw` is the untouched export JSON. Villages are matched by `tag` on import; duplicate timestamps are skipped.
+`{ v: 1, cur, prefs, reminders, villages: { id: { id, name, tag, snaps: [{ts, raw}], profile, settings, manual, prio } }, ov }`. `raw` is the untouched export JSON. Villages are matched by `tag` on import; duplicate timestamps are skipped.
+
+- `prefs`: `autoClip` (check clipboard on focus), `notify` (in-app notifications on), `ack` (`{reminderId: ts}` for dismissed upgrade reminders), `notified` (`{reminderId: ts}`, capped at 500).
+- `reminders`: custom reminders `[{id, vid | 'all', title, at (ms), repeat: 'none'|'daily'|'weekly', notes, done}]`. Marking a repeating reminder done moves `at` to the next future occurrence.
+- Upgrade reminders are not stored: `allReminders()` in `ui.js` derives them for every village from each schedule (running upgrades, plus planned ones in the next 14 days). Their id is `vid|lane|name|toLevel|endMinute`, so a new export with different timers creates new ids.
 
 ## Known data facts and corrections
 
@@ -66,6 +70,7 @@ Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1), 1000047
 
 ## Constraints
 
+- Notifications only fire while the app is open (checked every minute and on load, via the service worker's `showNotification` when available). Reliable alerts with the app closed go through the calendar export (`.ics` with an alarm at the finish time). Real push would need a server or a service such as ntfy; not built.
 - No backend, no external requests except Google Fonts. The official Clash of Clans API needs an IP-restricted developer key and lacks building and timer data, so the export stays the source of truth.
 - Do not automate the game client or read game memory or traffic: it is against Supercell's terms. The clipboard import only reads text the user copied.
 - Keep personal exports out of the repo. `tests/example-export.json` has its tag replaced; do the same for any new fixture.
