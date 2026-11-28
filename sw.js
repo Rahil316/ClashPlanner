@@ -1,5 +1,5 @@
 /* Clash Planner service worker: offline support and updates. Bump VERSION on every release. */
-const VERSION = 'cp-2026-11-28-1509';
+const VERSION = 'cp-2026-11-28-1515';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

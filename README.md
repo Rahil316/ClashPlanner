@@ -30,7 +30,9 @@ On iPhone, open it in Safari and use Share → **Add to Home Screen**.
 
 In Clash of Clans: **Settings → More Settings → copy village data**. Then in the app tap **Paste export**, or paste it into **Data → Import a village export**.
 
-Under **Data** you can also turn on **Check the clipboard when I open the app** to import new exports automatically.
+When you open the app (installed or as a file), it checks the clipboard. If it finds an export newer than the one stored for that village, or a new village, it offers to import it. Under **Data → Settings** you can make it import automatically or turn the check off.
+
+Tap the village avatar at the top left to switch villages, add one, back up, or change the theme. Each page has tabs along the top.
 
 ## Your data
 

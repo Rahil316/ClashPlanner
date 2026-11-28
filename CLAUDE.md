@@ -12,7 +12,8 @@ The owner plays a Town Hall 17 village and tracks a friend's village in the same
 
 - `index.html` — **generated**. Never edit by hand; run `python3 tools/build.py`.
 - `src/core.js` — pure logic, no DOM; works in Node and the browser (exports `module.exports` or `window.CP`).
-- `src/ui.js` — all rendering and events. HTML is built from strings; every value inserted must go through `esc()`. Event handling is delegated via `data-act`, `data-change`, `data-input`, `data-tab`, `data-setting` attributes.
+- `src/ui.js` — all rendering and events. HTML is built from strings; every value inserted must go through `esc()`. Event handling is delegated via `data-act`, `data-change`, `data-input`, `data-tab`, `data-setting` attributes (an element with both `data-tab` and `data-act` is handled as `data-act`).
+  Layout: header with the village avatar (opens the side drawer: switch village, add village, go to, backup, theme), page tabs (bottom bar on phones, side rail at ≥900px; Database and Data only in the drawer on phones), and sub-tabs at the top of each page via `subtabs(page, items)`, remembered in `ui.sub[page]`.
 - `src/style.css` — tokens in `:root`, dark theme under `prefers-color-scheme` and `[data-theme="dark"]`. Mobile first: bottom tab bar, side rail at ≥900px.
 - `src/index.tpl.html` — template with `/*CSS*/ /*DB*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
 - `data/db.json` — upgrade database (see below).
@@ -50,7 +51,7 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 
 `{ v: 1, cur, prefs, reminders, villages: { id: { id, name, tag, snaps: [{ts, raw}], profile, settings, manual, prio } }, ov }`. `raw` is the untouched export JSON. Villages are matched by `tag` on import; duplicate timestamps are skipped.
 
-- `prefs`: `autoClip` (check clipboard on focus), `notify` (in-app notifications on), `ack` (`{reminderId: ts}` for dismissed upgrade reminders), `notified` (`{reminderId: ts}`, capped at 500).
+- `prefs`: `clipMode` (`offer` default: on open/focus, a newer export on the clipboard shows an Import banner; `auto` imports it; `off`), `clipSkip` (`tag|ts` of the export the user said "Not now" to), `theme` (`system`|`light`|`dark`), `notify` (in-app notifications on), `ack` (`{reminderId: ts}` for dismissed upgrade reminders), `notified` (`{reminderId: ts}`, capped at 500).
 - `reminders`: custom reminders `[{id, vid | 'all', title, at (ms), repeat: 'none'|'daily'|'weekly', notes, done}]`. Marking a repeating reminder done moves `at` to the next future occurrence.
 - Upgrade reminders are not stored: `allReminders()` in `ui.js` derives them for every village from each schedule (running upgrades, plus planned ones in the next 14 days). Their id is `vid|lane|name|toLevel|endMinute`, so a new export with different timers creates new ids.
 

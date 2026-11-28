@@ -187,6 +187,34 @@ details > summary { cursor: pointer; font-weight: 600; }
 .li .r.due { color: var(--bad); font-weight: 600; }
 @media (max-width: 420px) { .nav button { min-width: 46px; font-size: 10px; } }
 
+/* header avatar, drawer, top tabs, clipboard offer */
+.avatar-btn { background: none; border: 0; padding: 0; border-radius: 50%; flex: none; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .02em; flex: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+.topbar .title { min-width: 0; display: grid; line-height: 1.15; }
+.topbar .tname { font-family: var(--font-display); font-weight: 700; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .tsub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 25; display: flex; }
+.drawer { width: min(340px, 88vw); height: 100%; overflow-y: auto; background: var(--surface); padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); display: grid; gap: 12px; align-content: start; box-shadow: 4px 0 24px rgba(0,0,0,.25); }
+@media (prefers-reduced-motion: no-preference) { .drawer { animation: slidein .18s ease-out; } @keyframes slidein { from { transform: translateX(-24px); opacity: .6; } to { transform: none; opacity: 1; } } }
+.drawer > header { display: flex; justify-content: space-between; align-items: center; }
+.drawer h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; }
+.vlist { display: grid; gap: 6px; }
+.vrow { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.vrow.cur { border-color: var(--accent); }
+.vrow .t { display: block; font-weight: 600; }
+.vrow .s { display: block; font-size: 12px; color: var(--muted); }
+.dnav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dnav button { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; text-align: left; }
+.dnav button svg { width: 18px; height: 18px; flex: none; }
+.dnav button[aria-current="page"] { border-color: var(--accent); font-weight: 600; }
+.main { padding-top: 0; }
+.subtabs { position: sticky; top: 0; z-index: 4; display: flex; gap: 2px; overflow-x: auto; margin: 0 -16px; padding: 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); min-height: 44px; flex: none; }
+.subtabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 10px 9px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.subtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.offer { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 14px; }
+.lanechips { margin-top: 2px; }
+@media (max-width: 899px) { .nav button.more { display: none; } }
+
 </style>
 </head>
 <body>
@@ -731,15 +759,15 @@ details > summary { cursor: pointer; font-weight: 600; }
     { id: 'calendar', label: 'Calendar', icon: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>' },
     { id: 'reminders', label: 'Reminders', icon: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>' },
     { id: 'tools', label: 'Tools', icon: '<path d="M14 7l3-3 3 3-3 3M4 20l9-9M7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>' },
-    { id: 'database', label: 'Database', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>' },
-    { id: 'files', label: 'Data', icon: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>' }
+    { id: 'database', more: 1, label: 'Database', icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>' },
+    { id: 'files', more: 1, label: 'Data', icon: '<path d="M12 3v12M7 10l5 5 5-5M4 19h16"/>' }
   ];
   const LANE_LABEL = { builder: 'Builders', lab: 'Laboratory', pet: 'Pet House', bb: 'Builder Base', bblab: 'Star Lab' };
   const DEFAULT_SETTINGS = { builders: 0, maxHeroes: 2, builderPct: 100, labPct: 100, petPct: 100, costPct: 100, discountUntil: '', bbBuilders: 2, unknownDays: 7, wallPct: 100 };
 
   let APP = load() || deepClone(SEED);
   normalize();
-  let ui = { tab: 'home', remV: 'all', remK: 'all', remW: '7', remDone: false, remPlanned: true, itemsCat: 'all', status: 'notmax', sortKey: 'default', sortDir: 1, tlType: 'all', tlQ: '', calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false }, hideMaxed: true, itemsV: 'h', q: '', calMonth: null, calSel: null, dbQ: '', dbSel: null, dbView: 'health', mapF: 'all', mapV: 'all', mapQ: '', toolBook: 'building', diffA: null, diffB: null, planLane: 'builder', showAll: false };
+  let ui = { sub: {}, drawer: false, offer: null, tab: 'home', remV: 'all', remK: 'all', remW: '7', remDone: false, remPlanned: true, itemsCat: 'all', status: 'notmax', sortKey: 'default', sortDir: 1, tlType: 'all', tlQ: '', calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false }, hideMaxed: true, itemsV: 'h', q: '', calMonth: null, calSel: null, dbQ: '', dbSel: null, dbView: 'health', mapF: 'all', mapV: 'all', mapQ: '', toolBook: 'building', diffA: null, diffB: null, planLane: 'builder', showAll: false };
   let saveOK = true;
   let FRAMED = true; try { FRAMED = window.top !== window.self; } catch (e) { }
   const CAN_CLIP = !FRAMED && !!(navigator.clipboard && navigator.clipboard.readText);
@@ -760,6 +788,8 @@ details > summary { cursor: pointer; font-weight: 600; }
       v.snaps = v.snaps || []; v.profile = v.profile || {}; v.settings = Object.assign({}, DEFAULT_SETTINGS, v.settings || {}); v.manual = v.manual || {};
       v.profile.ore = v.profile.ore || { income: [33000, 2000, 150] }; v.profile.items = v.profile.items || {};
     });
+    if (APP.prefs.autoClip && !APP.prefs.clipMode) APP.prefs.clipMode = 'auto';
+    delete APP.prefs.autoClip;
     if (!APP.cur || !APP.villages[APP.cur]) APP.cur = Object.keys(APP.villages)[0] || null;
   }
 
@@ -828,15 +858,49 @@ details > summary { cursor: pointer; font-weight: 600; }
   function icon(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
 
   // ---------- shell ----------
+  function initials(name) { const w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w[1] ? w[1][0] : (w[0] || '')[1] || '')).toUpperCase(); }
+  function avatar(vid, size) { const v = APP.villages[vid]; return '<span class="avatar' + (size ? ' ' + size : '') + '" style="background:' + vColor(vid) + '" aria-hidden="true">' + esc(v ? initials(v.name) : '+') + '</span>'; }
+  function sub(page, items) { const cur = ui.sub[page]; return items.some(function (x) { return x[0] === cur; }) ? cur : items[0][0]; }
+  function subtabs(page, items) {
+    const cur = sub(page, items);
+    return '<div class="subtabs" role="tablist" aria-label="Sections of this page">' + items.map(function (x) { return '<button role="tab" aria-selected="' + (cur === x[0]) + '" data-act="sub" data-page="' + page + '" data-v="' + x[0] + '">' + esc(x[1]) + (x[2] ? ' <b class="badge">' + x[2] + '</b>' : '') + '</button>'; }).join('') + '</div>';
+  }
   function render() {
     const d = derive(); const v = V();
-    const opts = Object.values(APP.villages).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === APP.cur ? ' selected' : '') + ' title="' + esc(x.tag) + '">' + esc(x.name) + '</option>'; }).join('');
+    applyTheme();
+    const st = d.state;
     document.getElementById('app').innerHTML =
-      '<header class="topbar"><div class="brand">Clash <b>Planner</b></div>' +
-      (opts ? '<select id="village-select" aria-label="Village" data-change="village">' + opts + '</select>' : '<span class="muted small">No village yet</span>') +
-      '<div class="spacer"></div><span class="savestate" title="Your data is kept in this browser. Export a backup from Data.">' + (saveOK ? 'Saved on this device' : 'Not saved here — export a backup') + '</span></header>' +
-      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '>' + icon(t.icon) + '<span>' + t.label + (n ? ' <b class="badge">' + n + '</b>' : '') + '</span></button>'; }).join('') + '</nav>' +
-      '<main class="main" id="main">' + body(d, v) + '</main>';
+      '<header class="topbar"><button class="avatar-btn" data-act="drawer" aria-label="Villages and menu">' + (v ? avatar(v.id) : '<span class="avatar" style="background:var(--muted)">+</span>') + '</button>' +
+      '<div class="title">' + (v ? '<div class="tname">' + esc(v.name) + '</div><div class="tsub">' + (st ? 'TH' + st.th + ' · ' : '') + esc(v.tag) + '</div>' : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') + '</div>' +
+      '<div class="spacer"></div>' + (CAN_CLIP ? '<button class="btn sm" data-act="pasteClip" aria-label="Paste village export from clipboard">Paste</button>' : '') +
+      '<span class="savestate" title="Your data is kept on this device. Save a backup from the menu.">' + (saveOK ? 'Saved' : 'Not saved') + '</span></header>' +
+      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button class="' + (t.more ? 'more' : '') + '" data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '>' + icon(t.icon) + '<span>' + t.label + (n ? ' <b class="badge">' + n + '</b>' : '') + '</span></button>'; }).join('') + '</nav>' +
+      '<main class="main" id="main">' + offerBar() + body(d, v) + '</main>';
+    if (ui.drawer) drawerOpen(true);
+  }
+  function offerBar() {
+    const o = ui.offer; if (!o) return '';
+    return '<div class="offer" role="status"><div><b>' + (o.vname ? 'Newer export for ' + esc(o.vname) : 'New village ' + esc(o.tag)) + '</b> is on your clipboard <span class="muted small">(exported ' + esc(when(o.ts)) + ')</span></div><div class="row"><button class="btn sm primary" data-act="offerYes">Import</button><button class="btn sm" data-act="offerNo">Not now</button></div></div>';
+  }
+  function applyTheme() { const t = APP.prefs.theme; const r = document.documentElement; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else if (r.getAttribute('data-cp-theme')) r.removeAttribute('data-theme'); r.setAttribute('data-cp-theme', t || 'system'); }
+  function drawerHtml() {
+    const vs = Object.values(APP.villages);
+    const age = function (v) { if (!v.snaps.length) return 'no export'; const a = (Date.now() - v.snaps[v.snaps.length - 1].ts) / 1000; return 'export ' + CP.fmtDur(a) + ' ago'; };
+    const th = function (v) { try { return 'TH' + CP.parseExport(v.snaps[v.snaps.length - 1].raw, CP.makeDB(BASE, APP.ov)).th; } catch (e) { return ''; } };
+    return '<div class="drawer" role="dialog" aria-modal="true" aria-label="Villages and menu"><header><h2>Villages</h2><button class="btn sm" data-act="drawerClose" aria-label="Close menu">Close</button></header>' +
+      '<div class="vlist">' + vs.map(function (v) { return '<button class="vrow' + (v.id === APP.cur ? ' cur' : '') + '" data-act="switchV" data-id="' + esc(v.id) + '">' + avatar(v.id) + '<span><span class="t">' + esc(v.name) + '</span><span class="s">' + esc([th(v), v.tag, age(v)].filter(Boolean).join(' · ')) + '</span></span>' + (v.id === APP.cur ? '<span class="pill max">current</span>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="row"><button class="btn primary" data-act="goSub" data-tab="files" data-v="import">Add village from export</button>' + (APP.cur ? '<button class="btn" data-act="goSub" data-tab="files" data-v="village">Rename or edit</button>' : '') + '</div>' +
+      '<h3>Go to</h3><div class="dnav">' + TABS.map(function (t) { return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + '>' + icon(t.icon) + '<span>' + t.label + '</span></button>'; }).join('') + '</div>' +
+      '<h3>Backup</h3><div class="row"><button class="btn" data-act="exportApp">Save backup file</button><button class="btn" data-act="goSub" data-tab="files" data-v="backup">Restore</button></div>' +
+      '<h3>Theme</h3><div class="chips" role="group" aria-label="Theme">' + [['system', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (x) { return '<button class="chip" data-act="theme" data-v="' + x[0] + '" aria-pressed="' + ((APP.prefs.theme || 'system') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="tiny muted">Data ' + esc(BASE.version) + ' · everything stays on this device</p></div>';
+  }
+  function drawerOpen(on) {
+    const ex = document.getElementById('drawer-bg'); if (ex) ex.remove();
+    ui.drawer = !!on; if (!on) return;
+    const bg = document.createElement('div'); bg.className = 'drawer-bg'; bg.id = 'drawer-bg'; bg.innerHTML = drawerHtml();
+    bg.addEventListener('click', function (ev) { if (ev.target === bg) drawerOpen(false); });
+    document.body.appendChild(bg);
   }
   function body(d, v) {
     if (!v && ui.tab !== 'database') return pFiles(d, v);
@@ -857,30 +921,37 @@ details > summary { cursor: pointer; font-weight: 600; }
   // ---------- Home ----------
   function pHome(d, v) {
     const st = d.state, sum = d.sum, sch = d.sch;
-    const prog = CP.progressByCat(sum, 'h');
     const running = sch.tasks.filter(function (t) { return t.running; }).sort(function (a, b) { return a.end - b.end; });
-    const next = nextFree(d);
     const unk = st.unknown.filter(function (u) { return !(APP.ov.names[u.id]); });
-    const heroesBehind = sum.rows.filter(function (r) { return r.cat === 'hero' && r.v === 'h'; }).reduce(function (s, r) { return s + r.behind; }, 0);
-    const lanes = ['builder', 'lab', 'pet'].map(function (l) { return { l: l, end: sch.laneEnd[l] }; });
-    const age = (Date.now() - st.ts) / 1000;
-    let html = '<section class="panel"><header><div><h1>' + esc(v.name) + '</h1><div class="sub">' + esc(st.tag) + ' · Town Hall ' + st.th + (st.bh ? ' · Builder Hall ' + st.bh : '') + ' · export from ' + when(st.ts) + (age > 86400 ? ' <span class="pill warn">' + CP.fmtDur(age) + ' old</span>' : '') + '</div></div>' +
-      '<div class="row">' + (CAN_CLIP ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>' : '') + '<button class="btn sm" data-tab="files">Import new export</button></div></header>' +
-      '<div class="kpis">' +
-      kpi('Max TH' + st.th + ' (builders)', sch.laneEnd.builder ? day(sch.laneEnd.builder) : '—', sch.builders + ' builders · ' + (v.settings.maxHeroes) + ' heroes at once') +
-      kpi('Lab done', sch.laneEnd.lab ? day(sch.laneEnd.lab) : '—', 'every queued research') +
-      kpi('Pets done', sch.laneEnd.pet ? day(sch.laneEnd.pet) : '—', 'Pet House queue') +
-      kpi('Hero levels left', heroesBehind, 'to TH' + st.th + ' caps') + '</div></section>';
+    const tabs = [['overview', 'Overview'], ['running', 'Running', running.length], ['progress', 'Progress']];
+    if (v.snaps.length > 1) tabs.push(['changes', 'Changes']);
+    const cur = sub('home', tabs);
+    let html = subtabs('home', tabs);
     if (unk.length) html += '<div class="notice">This export has ' + unk.length + ' ID' + (unk.length > 1 ? 's' : '') + ' the database doesn\'t know (' + unk.map(function (u) { return esc(u.id); }).join(', ') + '). <a href="#database" data-act="dbView" data-v="health">Name them in Database</a> so they show up properly.</div>';
-    html += '<div class="grid2"><section class="panel"><header><h2>Running now</h2><span class="sub">' + running.length + ' upgrades</span></header><div class="list">' +
-      (running.length ? running.map(function (t) { return taskLi(t); }).join('') : '<p class="muted">Nothing upgrading in this export.</p>') + '</div></section>';
-    html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
-      (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section></div>';
-    const dueAll = allReminders().filter(function (r) { return !r.done && r.at <= Date.now() + 86400000; }).slice(0, 5);
-    if (dueAll.length) html += '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' + dueAll.map(remLi).join('') + '</div></section>';
-    html += '<section class="panel"><header><h2>Progress to TH' + st.th + ' max</h2><span class="sub">share of max levels reached</span></header><div class="bars">' +
-      prog.map(function (o) { return '<div class="bar"><span>' + esc(o.label) + '</span><div class="track"><div class="fill' + (o.pct < 70 ? ' lo' : '') + '" style="width:' + o.pct + '%"></div></div><span class="v">' + o.pct.toFixed(1) + '%</span></div>'; }).join('') + '</div></section>';
-    if (v.snaps.length > 1) {
+    if (cur === 'overview') {
+      const next = nextFree(d);
+      const heroesBehind = sum.rows.filter(function (r) { return r.cat === 'hero' && r.v === 'h'; }).reduce(function (s2, r) { return s2 + r.behind; }, 0);
+      const age = (Date.now() - st.ts) / 1000;
+      html += '<section class="panel"><header><div><h1>' + esc(v.name) + '</h1><div class="sub">' + esc(st.tag) + ' · Town Hall ' + st.th + (st.bh ? ' · Builder Hall ' + st.bh : '') + ' · export from ' + when(st.ts) + (age > 86400 ? ' <span class="pill warn">' + CP.fmtDur(age) + ' old</span>' : '') + '</div></div>' +
+        '<div class="row">' + (CAN_CLIP ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>' : '') + '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new export</button></div></header>' +
+        '<div class="kpis">' +
+        kpi('Max TH' + st.th + ' (builders)', sch.laneEnd.builder ? day(sch.laneEnd.builder) : '—', sch.builders + ' builders · ' + (v.settings.maxHeroes) + ' heroes at once') +
+        kpi('Lab done', sch.laneEnd.lab ? day(sch.laneEnd.lab) : '—', 'every queued research') +
+        kpi('Pets done', sch.laneEnd.pet ? day(sch.laneEnd.pet) : '—', 'Pet House queue') +
+        kpi('Hero levels left', heroesBehind, 'to TH' + st.th + ' caps') + '</div></section>';
+      const dueAll = allReminders().filter(function (r) { return !r.done && r.at <= Date.now() + 86400000; }).slice(0, 5);
+      if (dueAll.length) html += '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' + dueAll.map(remLi).join('') + '</div></section>';
+      html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
+        (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section>';
+    } else if (cur === 'running') {
+      html += '<section class="panel"><header><h2>Running now</h2><span class="sub">' + running.length + ' upgrades</span></header><div class="list">' +
+        (running.length ? running.map(function (t) { return taskLi(t); }).join('') : '<p class="muted">Nothing upgrading in this export.</p>') + '</div></section>';
+    } else if (cur === 'progress') {
+      const prog = CP.progressByCat(sum, 'h'); const progB = CP.progressByCat(sum, 'b');
+      const bars = function (list) { return '<div class="bars">' + list.map(function (o) { return '<div class="bar"><span>' + esc(o.label) + '</span><div class="track"><div class="fill' + (o.pct < 70 ? ' lo' : '') + '" style="width:' + o.pct + '%"></div></div><span class="v">' + o.pct.toFixed(1) + '%</span></div>'; }).join('') + '</div>'; };
+      html += '<section class="panel"><header><h2>Home village to TH' + st.th + ' max</h2><span class="sub">share of max levels reached</span></header>' + bars(prog) + '</section>';
+      if (progB.length) html += '<section class="panel"><header><h2>Builder Base to BH' + st.bh + ' max</h2></header>' + bars(progB) + '</section>';
+    } else if (cur === 'changes') {
       const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db); const df2 = CP.diff(a, st, d.db);
       html += '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' + df2.days.toFixed(1) + ' days</span></header>' + diffHtml(df2) + '</section>';
     }
@@ -908,6 +979,7 @@ details > summary { cursor: pointer; font-weight: 600; }
 
   // ---------- Items ----------
   function pItems(d, v) {
+    ui.itemsV = sub('items', [['h'], ['b']]) === 'b' ? 'b' : 'h';
     const cats = ['all'].concat(CP.CAT_ORDER.filter(function (c) { return d.sum.rows.some(function (r) { return r.cat === c && r.v === ui.itemsV; }); }));
     let rows = d.sum.rows.filter(function (r) { return r.v === ui.itemsV; });
     if (ui.itemsCat !== 'all') rows = rows.filter(function (r) { return r.cat === ui.itemsCat; });
@@ -928,7 +1000,7 @@ details > summary { cursor: pointer; font-weight: 600; }
     const sortOpts = [['default', 'Category'], ['name', 'Name'], ['behind', 'Levels behind'], ['time', 'Time left'], ['cost', 'Cost left'], ['pct', '% done']];
     const statusOpts = [['notmax', 'Not maxed'], ['all', 'All'], ['running', 'Upgrading now'], ['maxed', 'Maxed'], ['missing', 'Needs data']];
     const th = function (label, key, cls) { const on = ui.sortKey === key; return '<th' + (cls ? ' class="' + cls + '"' : '') + '><button class="thsort" data-act="sortBy" data-v="' + key + '" aria-label="Sort by ' + esc(label) + '">' + esc(label) + (on ? (ui.sortDir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
-    let html = '<section class="panel"><header><h1>Upgrades</h1><div class="row"><div class="chips" role="group" aria-label="Village"><button class="chip" data-act="itemsV" data-v="h" aria-pressed="' + (ui.itemsV === 'h') + '">Home village</button><button class="chip" data-act="itemsV" data-v="b" aria-pressed="' + (ui.itemsV === 'b') + '">Builder Base</button></div></div></header>' +
+    let html = subtabs('items', [['h', 'Home village'], ['b', 'Builder Base']]) + '<section class="panel"><header><h1>Upgrades</h1></header>' +
       '<div class="chips" role="group" aria-label="Category">' + cats.map(function (c) { return '<button class="chip" data-act="itemsCat" data-v="' + c + '" aria-pressed="' + (ui.itemsCat === c) + '">' + esc(c === 'all' ? 'All' : (CP.CAT_LABEL[c] || c)) + '</button>'; }).join('') + '</div>' +
       '<div class="row"><input type="text" id="items-q" placeholder="Search" value="' + esc(ui.q) + '" data-input="itemsQ" aria-label="Search upgrades">' +
       '<label class="row small" for="items-status">Show <select id="items-status" data-change="status">' + statusOpts.map(function (o) { return '<option value="' + o[0] + '"' + (ui.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
@@ -969,9 +1041,14 @@ details > summary { cursor: pointer; font-weight: 600; }
   // ---------- Plan ----------
   function pPlan(d, v) {
     const s = v.settings;
-    const lanes = [['builder', 'Builders (heroes + buildings)'], ['lab', 'Laboratory'], ['pet', 'Pet House'], ['bb', 'Builder Base'], ['bblab', 'Star Lab'], ['ore', 'Hero equipment (Ore)']];
-    let html = '<section class="panel"><header><h1>Plan</h1><span class="sub">Order decides what starts next. Dates use game timers from the Database.</span></header>' +
-      '<details><summary>Rules and boosts</summary><div class="fields" style="margin-top:10px">' +
+    const lanes = [['builder', 'Builders'], ['lab', 'Laboratory'], ['pet', 'Pet House'], ['bb', 'Builder Base'], ['bblab', 'Star Lab'], ['ore', 'Ore']];
+    const cur = sub('plan', [['queue'], ['timeline'], ['rules']]);
+    let html = subtabs('plan', [['queue', 'Queue order'], ['timeline', 'Timeline'], ['rules', 'Rules & dates']]);
+    if (cur !== 'rules') html += '<div class="chips lanechips" role="group" aria-label="Queue">' + lanes.map(function (l) { return '<button class="chip" data-act="planLane" data-v="' + l[0] + '" aria-pressed="' + (ui.planLane === l[0]) + '">' + esc(l[1]) + (l[0] !== 'ore' && d.sch.laneEnd[l[0]] ? ' <span class="muted tiny">' + esc(day(d.sch.laneEnd[l[0]])) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    if (cur === 'queue') html += queueHtml(d, ui.planLane);
+    else if (cur === 'timeline') html += scheduleHtml(d, ui.planLane);
+    else html += '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">game timers from the Database</span></header><div class="kpis">' + ['builder', 'lab', 'pet', 'bb', 'bblab'].map(function (l) { return kpi(LANE_LABEL[l], d.sch.laneEnd[l] ? day(d.sch.laneEnd[l]) : '—', 'queue finishes'); }).join('') + '</div></section>' +
+      '<section class="panel"><header><h2>Rules and boosts</h2></header><div class="fields">' +
       fld('Builders', 'builders', s.builders || d.sch.builders, 'number', 'Home builders, incl. B.O.B') +
       fld('Heroes upgrading at once', 'maxHeroes', s.maxHeroes, 'number', '2 keeps 4 free for war') +
       fld('Builder time %', 'builderPct', s.builderPct, 'number', '80 = Gold Pass 20%') +
@@ -979,10 +1056,7 @@ details > summary { cursor: pointer; font-weight: 600; }
       fld('Cost %', 'costPct', s.costPct, 'number', 'For upgrades started before the date below') +
       fld('Discount until', 'discountUntil', s.discountUntil, 'datetime-local') +
       fld('Builder Base builders', 'bbBuilders', s.bbBuilders, 'number') + fld('Unknown time (days)', 'unknownDays', s.unknownDays, 'number', 'Used when a time is missing') +
-      '</div></details>' +
-      '<div class="kpis">' + ['builder', 'lab', 'pet', 'bb', 'bblab'].map(function (l) { return kpi(LANE_LABEL[l], d.sch.laneEnd[l] ? day(d.sch.laneEnd[l]) : '—', 'queue finishes'); }).join('') + '</div>' +
-      '<div class="chips" role="group" aria-label="Queue">' + lanes.map(function (l) { return '<button class="chip" data-act="planLane" data-v="' + l[0] + '" aria-pressed="' + (ui.planLane === l[0]) + '">' + esc(l[1]) + '</button>'; }).join('') + '</div></section>';
-    html += '<div class="grid2">' + queueHtml(d, ui.planLane) + scheduleHtml(d, ui.planLane) + '</div>';
+      '</div></section>';
     return html;
   }
   function fld(label, key, val, type, hint) {
@@ -1052,9 +1126,18 @@ details > summary { cursor: pointer; font-weight: 600; }
     const first = new Date(y, m, 1); const startDow = (first.getDay() + 6) % 7; const start = new Date(y, m, 1 - startDow);
     const tasks = d.sch.tasks.filter(function (t) { return ui.calLanes[t.lane]; });
     const byDay = {}; tasks.forEach(function (t) { const k = new Date(t.end).toDateString(); (byDay[k] = byDay[k] || []).push(t); });
-    let h = '<section class="panel"><header><h1>' + esc(mf.format(first)) + '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button></div></header>' +
-      '<div class="row small">' + [['builder', 'Builders'], ['lab', 'Lab'], ['pet', 'Pets'], ['bb', 'Builder Base'], ['bblab', 'Star Lab']].map(function (o) { return '<label class="row lane-' + o[0] + '" for="cal-' + o[0] + '"><input type="checkbox" id="cal-' + o[0] + '" data-calLane="' + o[0] + '"' + (ui.calLanes[o[0]] ? ' checked' : '') + '><span class="dot"></span>' + o[1] + '</label>'; }).join('') + '<button class="btn sm" data-act="ics">Export to phone calendar</button></div>' +
-      '<div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
+    const ccur = sub('calendar', [['month'], ['agenda']]);
+    const lanesRow = '<div class="row small">' + [['builder', 'Builders'], ['lab', 'Lab'], ['pet', 'Pets'], ['bb', 'Builder Base'], ['bblab', 'Star Lab']].map(function (o) { return '<label class="row lane-' + o[0] + '" for="cal-' + o[0] + '"><input type="checkbox" id="cal-' + o[0] + '" data-calLane="' + o[0] + '"' + (ui.calLanes[o[0]] ? ' checked' : '') + '><span class="dot"></span>' + o[1] + '</label>'; }).join('') + '<button class="btn sm" data-act="ics">Export to phone calendar</button></div>';
+    if (ccur === 'agenda') {
+      const nowMs = Date.now(); const upcoming = tasks.filter(function (t) { return t.end >= nowMs - 3600000 && t.end <= nowMs + 60 * 86400000; }).sort(function (a, b) { return a.end - b.end; });
+      let ag = subtabs('calendar', [['month', 'Month'], ['agenda', 'Agenda']]) + '<section class="panel"><header><h1>Next 60 days</h1><span class="sub">' + upcoming.length + ' finishes</span></header>' + lanesRow + '</section>';
+      let dk = ''; let open = false;
+      upcoming.forEach(function (t) { const k = new Date(t.end).toDateString(); if (k !== dk) { if (open) ag += '</div></section>'; dk = k; open = true; ag += '<section class="panel"><header><h2>' + esc(day(t.end)) + '</h2><span class="sub">' + esc(new Date(t.end).toLocaleDateString(undefined, { weekday: 'long' })) + '</span></header><div class="list">'; } ag += taskLi(t); });
+      if (open) ag += '</div></section>'; if (!upcoming.length) ag += '<section class="panel"><p class="muted">Nothing finishes in the next 60 days.</p></section>';
+      return ag;
+    }
+    let h = subtabs('calendar', [['month', 'Month'], ['agenda', 'Agenda']]) + '<section class="panel"><header><h1>' + esc(mf.format(first)) + '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button></div></header>' +
+      lanesRow + '<div class="cal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
     for (let i = 0; i < 42; i++) {
       const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i); const k = dt.toDateString(); const evs = byDay[k] || [];
       h += '<button class="d' + (dt.getMonth() !== m ? ' out' : '') + (k === now.toDateString() ? ' today' : '') + (ui.calSel === k ? ' sel' : '') + '" data-act="calSel" data-v="' + esc(k) + '" aria-label="' + esc(dt.toDateString() + ', ' + evs.length + ' finishes') + '"><span class="dn">' + dt.getDate() + '</span><span class="evs">' +
@@ -1106,9 +1189,10 @@ details > summary { cursor: pointer; font-weight: 600; }
     const groups = [['Due now', function (r) { return r.at <= now; }], ['Later today', function (r) { return r.at < t0 + 86400000; }], ['Tomorrow', function (r) { return r.at < t0 + 2 * 86400000; }], ['This week', function (r) { return r.at < t0 + 7 * 86400000; }], ['Later', function () { return true; }]];
     const used = new Set();
     const vchips = [['all', 'All villages']].concat(Object.values(APP.villages).map(function (x) { return [x.id, x.name]; }));
-    let h = '<section class="panel"><header><h1>Reminders</h1><span class="sub">every village together</span></header>' +
+    ui.remK = sub('reminders', [['all'], ['upgrades'], ['custom']]);
+    let h = subtabs('reminders', [['all', 'All'], ['upgrades', 'Upgrades'], ['custom', 'My reminders']]) + '<section class="panel"><header><h1>Reminders</h1><span class="sub">every village together</span></header>' +
       '<div class="chips" role="group" aria-label="Village">' + vchips.map(function (c) { return '<button class="chip" data-act="remV" data-v="' + esc(c[0]) + '" aria-pressed="' + (ui.remV === c[0]) + '">' + (c[0] !== 'all' ? '<span class="dot" style="background:' + vColor(c[0]) + '"></span> ' : '') + esc(c[1]) + '</button>'; }).join('') + '</div>' +
-      '<div class="row small"><label class="row" for="rem-k">Show <select id="rem-k" data-change="remK"><option value="all"' + (ui.remK === 'all' ? ' selected' : '') + '>Everything</option><option value="upgrades"' + (ui.remK === 'upgrades' ? ' selected' : '') + '>Upgrades</option><option value="custom"' + (ui.remK === 'custom' ? ' selected' : '') + '>My reminders</option></select></label>' +
+      '<div class="row small">' +
       '<label class="row" for="rem-w">Within <select id="rem-w" data-change="remW">' + [['1', '24 hours'], ['3', '3 days'], ['7', '7 days'], ['14', '14 days'], ['all', 'any time']].map(function (o) { return '<option value="' + o[0] + '"' + (ui.remW === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' + (ui.remPlanned ? ' checked' : '') + '> Include planned</label>' +
       '<label class="row" for="rem-done"><input type="checkbox" id="rem-done" data-change="remDone"' + (ui.remDone ? ' checked' : '') + '> Show done</label></div>' +
@@ -1161,18 +1245,21 @@ details > summary { cursor: pointer; font-weight: 600; }
 
   // ---------- Tools ----------
   function pTools(d, v) {
-    let h = '<div class="grid2">';
+    const TT = [['books', 'Books'], ['walls', 'Walls'], ['items', 'Magic items'], ['helpers', 'Helpers'], ['crafted', 'Crafted']];
+    if (v.snaps.length > 1) TT.splice(2, 0, ['report', 'Progress report']);
+    const tcur = sub('tools', TT);
+    let h = subtabs('tools', TT) + '<div class="grid2">';
     // books
     const opts = CP.bookOptions(ui.toolBook, d.sum, d.settings);
-    h += '<section class="panel"><header><h2>Where to use a book</h2></header><div class="chips">' + Object.keys(CP.BOOKS).map(function (k) { return '<button class="chip" data-act="toolBook" data-v="' + k + '" aria-pressed="' + (ui.toolBook === k) + '">' + esc(CP.BOOKS[k].label) + '</button>'; }).join('') + '</div>' +
+    if (tcur === 'books') h += '<section class="panel"><header><h2>Where to use a book</h2></header><div class="chips">' + Object.keys(CP.BOOKS).map(function (k) { return '<button class="chip" data-act="toolBook" data-v="' + k + '" aria-pressed="' + (ui.toolBook === k) + '">' + esc(CP.BOOKS[k].label) + '</button>'; }).join('') + '</div>' +
       '<p class="small muted">A book finishes the time left. Biggest saving first. Running = use now; next = start it, then book it; later = a longer step further up the levels.</p><div class="list">' +
       (opts.length ? opts.map(function (o) { return '<div class="li"><span class="pill ' + (o.running ? 'run' : '') + '">' + (o.running ? 'running' : o.later ? 'later' : 'next') + '</span><div><div class="t">' + esc(o.name) + ' ' + o.from + ' → ' + o.to + '</div></div><div class="r">' + CP.fmtDur(o.secs) + '</div></div>'; }).join('') : '<p class="muted">Nothing left to use it on.</p>') + '</div></section>';
     // walls
     const s = v.settings; const w = CP.wallCalc(d.sum, d.db, { wallDiscount: (+s.wallPct || 100) / 100 });
-    if (w) h += '<section class="panel"><header><h2>Wall calculator</h2><span class="sub">to L' + w.cap + '</span></header><div class="fields">' + fld('Cost %', 'wallPct', s.wallPct, 'number', '75 = 25% off') + '</div>' +
+    if (w && tcur === 'walls') h += '<section class="panel"><header><h2>Wall calculator</h2><span class="sub">to L' + w.cap + '</span></header><div class="fields">' + fld('Cost %', 'wallPct', s.wallPct, 'number', '75 = 25% off') + '</div>' +
       '<div class="kpis">' + kpi('Gold/Elixir left', CP.fmtNum(w.total), w.per.map(function (p) { return p.cnt + '×L' + p.lvl; }).join(', ')) + kpi('Refills (both)', w.fillsBoth || '—', 'one refill = ' + CP.fmtNum(w.gold) + ' + ' + CP.fmtNum(w.elixir)) + kpi('Refills (one)', w.fillsGold || '—', 'Gold or Elixir only') + kpi('Wall Rings', w.rings ? CP.fmtNum(w.rings) : '—', 'if you used rings for everything') + '</div></section>';
     // progress report
-    if (v.snaps.length > 1) {
+    if (v.snaps.length > 1 && tcur === 'report') {
       const n = v.snaps.length; const ia = ui.diffA === null ? n - 2 : ui.diffA, ib = ui.diffB === null ? n - 1 : ui.diffB;
       const so = function (sel) { return v.snaps.map(function (sn, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(when(sn.ts)) + '</option>'; }).join(''); };
       let df2 = null; try { df2 = CP.diff(CP.parseExport(v.snaps[ia].raw, d.db), CP.parseExport(v.snaps[ib].raw, d.db), d.db); } catch (e) { }
@@ -1180,25 +1267,27 @@ details > summary { cursor: pointer; font-weight: 600; }
     }
     // crafted + helpers
     const st = d.state;
-    if (st.crafting) {
+    if (tcur === 'crafted' && !st.crafting) h += '<section class="panel"><p class="muted">No Crafting Station in this export.</p></section>';
+    if (st.crafting && tcur === 'crafted') {
       h += '<section class="panel"><header><h2>Crafted defenses</h2><span class="sub">module levels</span></header><div class="tablewrap"><table><thead><tr><th>Defense</th><th>Modules</th></tr></thead><tbody>' + st.crafting.map(function (t) {
         const e = d.db.ent(t.data); const nm = e ? e.n : '#' + t.data;
         return '<tr><td>' + esc(nm) + '</td><td>' + t.modules.map(function (m) { const me = e && e.mods ? e.mods.find(function (x) { return x.id === m.data; }) : null; return '<span class="pill">' + esc(me ? me.n : '#' + m.data) + ' ' + m.lvl + '/' + (me ? me.L.length : '?') + '</span>'; }).join(' ') + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     }
     const helpers = d.sum.rows.filter(function (r) { return r.cat === 'helper'; });
-    if (helpers.length) h += '<section class="panel"><header><h2>Helpers</h2></header><div class="list">' + helpers.map(function (r) { return '<div class="li"><span class="pill ' + (r.behind ? '' : 'max') + '">L' + (r.entries[0] ? r.entries[0].lvl : 0) + '/' + r.cap + '</span><div class="t">' + esc(r.name) + '</div><div class="r small">' + (r.behind ? costStr(r.cost) : 'max') + '</div></div>'; }).join('') + '</div></section>';
+    if (helpers.length && tcur === 'helpers') h += '<section class="panel"><header><h2>Helpers</h2></header><div class="list">' + helpers.map(function (r) { return '<div class="li"><span class="pill ' + (r.behind ? '' : 'max') + '">L' + (r.entries[0] ? r.entries[0].lvl : 0) + '/' + r.cap + '</span><div class="t">' + esc(r.name) + '</div><div class="r small">' + (r.behind ? costStr(r.cost) : 'max') + '</div></div>'; }).join('') + '</div></section>';
     // magic items inventory
     const inv = v.profile.items; const mi = ['Book of Building', 'Book of Fighting', 'Book of Spells', 'Book of Heroes', 'Book of Everything', 'Hammer of Building', 'Hammer of Fighting', 'Hammer of Spells', 'Hammer of Heroes', 'Builder Potion', 'Research Potion', 'Pet Potion', 'Hero Potion', 'Wall Ring'];
-    h += '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><div class="fields">' + mi.map(function (n) { const k = n.replace(/\W/g, ''); return '<label class="f"><span>' + esc(n) + '</span><input type="number" min="0" id="mi-' + k + '" data-mi="' + esc(n) + '" value="' + esc(inv[n] || '') + '"></label>'; }).join('') + '</div></section>';
+    if (tcur === 'items') h += '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><div class="fields">' + mi.map(function (n) { const k = n.replace(/\W/g, ''); return '<label class="f"><span>' + esc(n) + '</span><input type="number" min="0" id="mi-' + k + '" data-mi="' + esc(n) + '" value="' + esc(inv[n] || '') + '"></label>'; }).join('') + '</div></section>';
     return h + '</div>';
   }
 
   // ---------- Database ----------
   function pDatabase(d, v) {
     const views = [['health', 'Data health'], ['map', 'Key map'], ['edit', 'Edit entries']];
-    let h = '<section class="panel"><header><h1>Database</h1><span class="sub">' + esc(BASE.source) + ' · version ' + esc(BASE.version) + '</span></header>' +
-      '<div class="chips" role="group" aria-label="Database view">' + views.map(function (x) { return '<button class="chip" data-act="dbView" data-v="' + x[0] + '" aria-pressed="' + (ui.dbView === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></section>';
+    if (ui.dbView && !ui.sub.database) ui.sub.database = ui.dbView;
+    ui.dbView = sub('database', views);
+    let h = subtabs('database', views) + '<section class="panel"><header><h1>Database</h1><span class="sub">' + esc(BASE.source) + ' · version ' + esc(BASE.version) + '</span></header></section>';
     if (ui.dbView === 'map') return h + pKeyMap(d, v);
     if (ui.dbView === 'edit') return h + pDbEdit(d, v);
     return h + pHealth(d, v);
@@ -1294,18 +1383,26 @@ details > summary { cursor: pointer; font-weight: 600; }
 
   // ---------- Data ----------
   function pFiles(d, v) {
-    let h = '<section class="panel"><header><h1>Import a village export</h1></header>' +
+    const FT = v ? [['import', 'Import'], ['village', 'This village'], ['backup', 'Backup'], ['settings', 'Settings']] : [['import', 'Import'], ['backup', 'Backup'], ['settings', 'Settings']];
+    const fcur = sub('files', FT);
+    let h = subtabs('files', FT);
+    if (fcur === 'import') h += '<section class="panel"><header><h1>Import a village export</h1></header>' +
       '<p class="small">In Clash of Clans, open Settings → More Settings → copy your village data, then paste it here or pick the saved file. The app reads the tag inside the export: a tag you already have is added to that village\'s history, a new tag makes a new village.</p>' +
       '<textarea id="imp-text" placeholder=\'{"tag":"#...","timestamp":...}\' aria-label="Paste village export"></textarea>' +
-      (CAN_CLIP ? '<div class="row"><button class="btn primary" data-act="pasteClip">Paste export from clipboard</button><label class="row small" for="auto-clip"><input type="checkbox" id="auto-clip" data-change="autoClip"' + (APP.prefs && APP.prefs.autoClip ? ' checked' : '') + '> Check the clipboard when I open the app</label></div>' : '') +
+      (CAN_CLIP ? '<div class="row"><button class="btn primary" data-act="pasteClip">Paste export from clipboard</button></div>' : '') +
       '<div class="row"><button class="btn' + (CAN_CLIP ? '' : ' primary') + '" data-act="importExport">Import pasted export</button><label class="btn">Pick a file<input type="file" id="imp-file" accept=".json,.txt,application/json,text/plain" data-change="importFile" hidden></label></div></section>';
-    if (v) {
+    if (v && fcur === 'village') {
       h += '<section class="panel"><header><h2>This village</h2><span class="sub">' + esc(v.tag) + ' · ' + v.snaps.length + ' export' + (v.snaps.length > 1 ? 's' : '') + '</span></header><div class="fields"><label class="f"><span>Name</span><input type="text" id="v-name" data-vfield="name" value="' + esc(v.name) + '"></label></div>' +
         '<label class="f"><span>Notes (things the export doesn\'t carry: war plans, goals, reminders)</span><textarea id="v-notes" data-vfield="notes" style="min-height:70px;font-family:inherit;font-size:14px">' + esc(v.profile.notes || '') + '</textarea></label>' +
         '<details><summary>Export history</summary><div class="list">' + v.snaps.map(function (sn, i) { return '<div class="li"><span class="pill">' + (i + 1) + '</span><div class="t">' + esc(when(sn.ts)) + '</div><button class="btn sm danger" data-act="delSnap" data-i="' + i + '">Delete</button></div>'; }).join('') + '</div></details>' +
         '<div class="row"><button class="btn danger" data-act="delVillage">Delete this village</button></div></section>';
     }
-    h += '<section class="panel"><header><h2>Backup your app data</h2></header><p class="small">Everything (villages, history, plans, database edits) is kept in this browser only. Save a backup file to keep it safe or move it to another device.</p>' +
+    if (fcur === 'settings') {
+      const cm = APP.prefs.clipMode || 'offer';
+      h += '<section class="panel"><header><h2>When the app opens</h2></header>' + (CAN_CLIP ? '<p class="small">The app can look at your clipboard for a village export that is newer than the one it has.</p><div class="chips" role="group" aria-label="Clipboard check">' + [['offer', 'Offer to import'], ['auto', 'Import automatically'], ['off', 'Don\'t check']].map(function (x) { return '<button class="chip" data-act="clipMode" data-v="' + x[0] + '" aria-pressed="' + (cm === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '<p class="small muted">Clipboard checks work in the installed app and the standalone file, not inside Claude.</p>') + '</section>' +
+        '<section class="panel"><header><h2>Theme</h2></header><div class="chips" role="group" aria-label="Theme">' + [['system', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (x) { return '<button class="chip" data-act="theme" data-v="' + x[0] + '" aria-pressed="' + ((APP.prefs.theme || 'system') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></section>';
+    }
+    if (fcur === 'backup') h += '<section class="panel"><header><h2>Backup your app data</h2></header><p class="small">Everything (villages, history, plans, database edits) is kept in this browser only. Save a backup file to keep it safe or move it to another device.</p>' +
       '<div class="row"><button class="btn primary" data-act="exportApp">Save backup file</button><button class="btn" data-act="copyApp">Copy backup text</button><label class="btn">Restore from file<input type="file" id="restore-file" accept=".json,application/json,text/plain" data-change="restoreFile" hidden></label><button class="btn" data-act="restoreText">Restore pasted backup</button></div>' +
       '<textarea id="restore-text" placeholder="Paste a backup here to restore it" aria-label="Paste backup"></textarea>' +
       '<div class="row"><button class="btn danger" data-act="resetAll">' + (Object.keys(SEED.villages || {}).length ? 'Start over with example data' : 'Clear all data') + '</button></div></section>';
@@ -1354,7 +1451,7 @@ details > summary { cursor: pointer; font-weight: 600; }
     const v = APP.villages[vid]; const ts = (j.timestamp || Math.floor(Date.now() / 1000)) * 1000;
     if (v.snaps.some(function (s) { return s.ts === ts; })) { toast('That export is already saved.'); APP.cur = vid; save(); render(); return; }
     v.snaps.push({ ts: ts, raw: j }); v.snaps.sort(function (a, b) { return a.ts - b.ts; });
-    APP.cur = vid; save(); ui.tab = 'home'; render(); toast('Imported ' + v.name + ' (' + j.tag + ')');
+    APP.cur = vid; ui.offer = null; save(); ui.tab = 'home'; ui.sub.home = 'overview'; render(); toast('Imported ' + v.name + ' (' + j.tag + ')');
   }
   function looksLikeExport(text) { return /^\s*\{[\s\S]*"tag"\s*:\s*"#/.test(text || '') && /"timestamp"/.test(text); }
   function pasteClip(quiet) {
@@ -1378,12 +1475,21 @@ details > summary { cursor: pointer; font-weight: 600; }
   // ---------- events ----------
   document.addEventListener('click', function (ev) {
     const tabBtn = ev.target.closest('[data-tab]');
-    if (tabBtn) { ev.preventDefault(); go(tabBtn.getAttribute('data-tab')); return; }
+    if (tabBtn && !tabBtn.hasAttribute('data-act')) { ev.preventDefault(); go(tabBtn.getAttribute('data-tab')); return; }
     const b = ev.target.closest('[data-act]'); if (!b) return;
     const act = b.getAttribute('data-act'); const v = V();
     const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
     switch (act) {
       case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
+      case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; break; }
+      case 'drawer': drawerOpen(true); break;
+      case 'drawerClose': drawerOpen(false); break;
+      case 'switchV': APP.cur = id; ui.diffA = ui.diffB = null; save(); drawerOpen(false); render(); break;
+      case 'goSub': { const tb = b.getAttribute('data-tab'); ui.sub[tb] = b.getAttribute('data-v'); drawerOpen(false); go(tb); break; }
+      case 'theme': APP.prefs.theme = b.getAttribute('data-v'); save(); render(); break;
+      case 'clipMode': APP.prefs.clipMode = b.getAttribute('data-v'); delete APP.prefs.autoClip; save(); render(); if (APP.prefs.clipMode !== 'off') checkClip(); break;
+      case 'offerYes': { const o = ui.offer; ui.offer = null; if (o) importExportText(o.text); break; }
+      case 'offerNo': if (ui.offer) APP.prefs.clipSkip = ui.offer.key; ui.offer = null; save(); render(); break;
       case 'itemsCat': ui.itemsCat = b.getAttribute('data-v'); render(); break;
       case 'sortBy': { const k = b.getAttribute('data-v'); if (ui.sortKey === k) ui.sortDir = -ui.sortDir; else { ui.sortKey = k; ui.sortDir = (k === 'name' || k === 'pct') ? 1 : -1; } render(); break; }
       case 'sortDir': ui.sortDir = -ui.sortDir; render(); break;
@@ -1423,7 +1529,7 @@ details > summary { cursor: pointer; font-weight: 600; }
       case 'remIcsAll': { const list = filteredReminders().filter(function (r) { return !r.done && r.at > Date.now(); }).slice(0, 200); if (!list.length) { toast('Nothing upcoming to add.'); break; } saveFile('clash-reminders.ics', CP.icsEvents(list.map(remEvent)), 'text/calendar'); break; }
       case 'notifyOn': Notification.requestPermission().then(function (p) { if (p === 'granted') { APP.prefs.notify = true; save(); render(); toast('You\'ll get a notification when something is due while the app is open.'); notifyCheck(); } else toast('Notifications are blocked. Allow them in your browser settings.'); }); break;
       case 'notifyOff': APP.prefs.notify = false; save(); render(); break;
-      case 'dbView': closeSheet(); ui.dbView = b.getAttribute('data-v'); ui.tab = 'database'; render(); break;
+      case 'dbView': closeSheet(); ui.dbView = b.getAttribute('data-v'); ui.sub.database = ui.dbView; go('database'); break;
       case 'mapF': ui.mapF = b.getAttribute('data-v'); render(); break;
       case 'mapV': ui.mapV = b.getAttribute('data-v'); render(); break;
       case 'unName': delete APP.ov.names[id]; save(); render(); toast('Name removed'); break;
@@ -1472,7 +1578,6 @@ details > summary { cursor: pointer; font-weight: 600; }
       case 'remW': ui.remW = t.value; render(); break;
       case 'remDone': ui.remDone = t.checked; render(); break;
       case 'remPlanned': ui.remPlanned = t.checked; render(); break;
-      case 'autoClip': APP.prefs = APP.prefs || {}; APP.prefs.autoClip = t.checked; save(); if (t.checked) pasteClip(true); break;
       case 'sortKey': ui.sortKey = t.value; ui.sortDir = (t.value === 'name' || t.value === 'pct' || t.value === 'default') ? 1 : -1; render(); break;
       case 'calBB': ui.calBB = t.checked; render(); break;
       case 'prioTarget': { const lane = t.getAttribute('data-lane'), i = +t.getAttribute('data-i'); editPrio(function (p) { p[lane][i].target = +t.value; }); break; }
@@ -1491,15 +1596,33 @@ details > summary { cursor: pointer; font-weight: 600; }
     }, 250);
   });
   function slug(s) { return String(s || 'village').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-  function go(tab) { ui.tab = tab; if (location.hash.slice(1) !== tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } } render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
+  function go(tab) { drawerOpen(false); ui.tab = tab; if (location.hash.slice(1) !== tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } } render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
   window.addEventListener('hashchange', function () { const h = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h; }) && h !== ui.tab) { ui.tab = h; render(); } });
   const h0 = location.hash.slice(1); if (TABS.some(function (t) { return t.id === h0; })) ui.tab = h0;
-  function autoClipCheck() { if (APP.prefs && APP.prefs.autoClip && document.visibilityState === 'visible') pasteClip(true); }
-  window.addEventListener('focus', autoClipCheck);
-  document.addEventListener('visibilitychange', autoClipCheck);
+  function checkClip() {
+    if (!CAN_CLIP || document.visibilityState !== 'visible') return;
+    const mode = APP.prefs.clipMode || (APP.prefs.autoClip ? 'auto' : 'offer');
+    if (mode === 'off') return;
+    navigator.clipboard.readText().then(function (text) {
+      if (!looksLikeExport(text)) return;
+      let j; try { j = JSON.parse(text); } catch (e) { return; }
+      const ts = (j.timestamp || 0) * 1000; const key = j.tag + '|' + ts;
+      const vid = Object.keys(APP.villages).find(function (k) { return APP.villages[k].tag === j.tag; });
+      const vv = vid ? APP.villages[vid] : null;
+      const latest = vv && vv.snaps.length ? vv.snaps[vv.snaps.length - 1].ts : 0;
+      if (vv && ts <= latest) return;
+      if (mode === 'auto') { importExportText(text); return; }
+      if (APP.prefs.clipSkip === key || (ui.offer && ui.offer.key === key)) return;
+      ui.offer = { text: text, tag: j.tag, ts: ts, vname: vv ? vv.name : null, key: key }; render();
+    }, function () { });
+  }
+  window.addEventListener('focus', checkClip);
+  document.addEventListener('visibilitychange', checkClip);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { if (document.getElementById('sheet')) closeSheet(); else if (ui.drawer) drawerOpen(false); } });
   setInterval(function () { notifyCheck(); if (!document.getElementById('sheet') && ['home', 'calendar', 'reminders'].indexOf(ui.tab) >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
   render();
   setTimeout(notifyCheck, 2000);
+  setTimeout(checkClip, 700);
 })();
 
 </script>
