@@ -197,3 +197,6 @@ details > summary { cursor: pointer; font-weight: 600; }
 .offer { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 14px; }
 .lanechips { margin-top: 2px; }
 @media (max-width: 899px) { .nav button.more { display: none; } }
+
+.nav .nico { position: relative; display: inline-grid; place-items: center; }
+.nav .nico .badge { position: absolute; top: -6px; left: calc(100% - 7px); box-shadow: 0 0 0 2px var(--surface); }

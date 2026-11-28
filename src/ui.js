@@ -127,7 +127,7 @@
       '<div class="title">' + (v ? '<div class="tname">' + esc(v.name) + '</div><div class="tsub">' + (st ? 'TH' + st.th + ' · ' : '') + esc(v.tag) + '</div>' : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') + '</div>' +
       '<div class="spacer"></div>' + (CAN_CLIP ? '<button class="btn sm" data-act="pasteClip" aria-label="Paste village export from clipboard">Paste</button>' : '') +
       '<span class="savestate" title="Your data is kept on this device. Save a backup from the menu.">' + (saveOK ? 'Saved' : 'Not saved') + '</span></header>' +
-      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button class="' + (t.more ? 'more' : '') + '" data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '>' + icon(t.icon) + '<span>' + t.label + (n ? ' <b class="badge">' + n + '</b>' : '') + '</span></button>'; }).join('') + '</nav>' +
+      '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button class="' + (t.more ? 'more' : '') + '" data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '><span class="nico">' + icon(t.icon) + (n ? '<b class="badge" aria-hidden="true">' + (n > 99 ? '99+' : n) + '</b>' : '') + '</span><span>' + t.label + '</span></button>'; }).join('') + '</nav>' +
       '<main class="main" id="main">' + offerBar() + body(d, v) + '</main>';
     if (ui.drawer) drawerOpen(true);
   }
