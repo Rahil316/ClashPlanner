@@ -143,7 +143,17 @@
     const cur = sub(page, items);
     return '<div class="subtabs" role="tablist" aria-label="Sections of this page">' + items.map(function (x) { return '<button role="tab" aria-selected="' + (cur === x[0]) + '" data-act="sub" data-page="' + page + '" data-v="' + x[0] + '">' + esc(x[1]) + (x[2] ? ' <b class="badge">' + x[2] + '</b>' : '') + '</button>'; }).join('') + '</div>';
   }
+  // Re-rendering replaces the whole page, so keep scroll positions (page, tab bars, chip rows, tables, drawer) across it.
+  const KEEP_SCROLL = ['#main', '.subtabs', '.chips', '.tablewrap', '.nav', '.drawer'];
+  function grabScroll() { const o = {}; KEEP_SCROLL.forEach(function (q) { o[q] = Array.prototype.map.call(document.querySelectorAll(q), function (el) { return [el.scrollLeft, el.scrollTop]; }); }); return o; }
+  function putScroll(o) { KEEP_SCROLL.forEach(function (q) { const a = o[q] || []; document.querySelectorAll(q).forEach(function (el, i) { if (a[i]) { el.scrollLeft = a[i][0]; el.scrollTop = a[i][1]; } }); }); }
+  function showSelectedTab() { document.querySelectorAll('.subtabs').forEach(function (bar) { const b = bar.querySelector('[aria-selected="true"]'); if (!b) return; const br = bar.getBoundingClientRect(), bb = b.getBoundingClientRect(); const l = bb.left - br.left + bar.scrollLeft, r = l + bb.width; if (l < bar.scrollLeft) bar.scrollLeft = l - 12; else if (r > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = r - bar.clientWidth + 12; }); }
   function render() {
+    const keep = grabScroll();
+    renderNow();
+    putScroll(keep);
+  }
+  function renderNow() {
     const d = derive(); const v = V();
     applyTheme();
     const st = d.state;
@@ -832,7 +842,7 @@
     const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
     switch (act) {
       case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
-      case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; break; }
+      case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; showSelectedTab(); break; }
       case 'drawer': drawerOpen(true); break;
       case 'progCat': { const k = b.getAttribute('data-k'); ui.progOpen = ui.progOpen || {}; ui.progOpen[k] = !ui.progOpen[k]; render(); break; }
       case 'drawerClose': drawerOpen(false); break;
