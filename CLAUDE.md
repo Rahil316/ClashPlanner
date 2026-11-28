@@ -76,6 +76,7 @@ Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1), 1000047
 
 ## Constraints
 
+- Storage: everything lives in localStorage (~5 MB); each export is ~11 KB and all are kept. When a save fails, `storageBar()` shows a warning with Save backup and "Thin old exports" (keeps the last 60 days plus one export per week, and always the first and latest).
 - Notifications only fire while the app is open (checked every minute and on load, via the service worker's `showNotification` when available). Reliable alerts with the app closed go through the calendar export (`.ics` with an alarm at the finish time). Real push would need a server or a service such as ntfy; not built.
 - No backend, no external requests except Google Fonts. The official Clash of Clans API needs an IP-restricted developer key and lacks building and timer data, so the export stays the source of truth.
 - Do not automate the game client or read game memory or traffic: it is against Supercell's terms. The clipboard import only reads text the user copied.

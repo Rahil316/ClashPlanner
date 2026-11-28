@@ -39,7 +39,7 @@
     remDone: 'Marked done', remDelete: 'Reminder deleted', remSave: 'Reminder saved', delSnap: 'Export deleted', delVillage: 'Village deleted',
     resetAll: 'All data cleared', resetPrio: 'Order reset', import: 'Export imported', restore: 'Backup restored', moveUp: 'Order changed', moveDown: 'Order changed',
     moveTop: 'Order changed', prioDel: 'Removed from plan', prioAdd: 'Added to plan', setting: 'Setting changed',
-    pasteClip: 'Export imported', offerYes: 'Export imported', importText: 'Export imported', unName: 'Name removed', addLevel: 'Level added', resetDb: 'Database edits cleared',
+    thinSnaps: 'Old exports thinned', pasteClip: 'Export imported', offerYes: 'Export imported', importText: 'Export imported', unName: 'Name removed', addLevel: 'Level added', resetDb: 'Database edits cleared',
     saveName: 'Name saved', saveManual: 'Level saved', clearManual: 'Level cleared', remSnooze: 'Reminder moved'
   };
   let UNDO = [], REDO = [], curAct = '', lastJSON = null, lastSig = null, lastPush = { label: '', t: 0 }, freshUndo = null, restoring = false;
@@ -61,7 +61,7 @@
       }
     }
     lastJSON = json;
-    try { localStorage.setItem(KEY, json); saveOK = true; } catch (e) { saveOK = false; }
+    try { localStorage.setItem(KEY, json); saveOK = true; } catch (e) { saveOK = false; freshUndo = null; }
   }
   function applyState(json) {
     const keep = {}; Object.keys(SKIP_PREFS).forEach(function (k) { if (k !== 'cur' && APP.prefs && APP.prefs[k] !== undefined) keep[k] = APP.prefs[k]; }); const cur0 = APP.cur;
@@ -222,8 +222,26 @@
       '<div class="spacer"></div>' + (CAN_CLIP ? '<button class="btn sm" data-act="pasteClip" aria-label="Paste village export from clipboard">Paste</button>' : '') +
       '<span class="savestate" title="Your data is kept on this device. Save a backup from the menu.">' + (saveOK ? 'Saved' : 'Not saved') + '</span></header>' +
       '<nav class="nav" aria-label="Sections">' + TABS.map(function (t) { const n = t.id === 'reminders' ? dueCount() : 0; return '<button class="' + (t.more ? 'more' : '') + '" data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + (n ? ' aria-label="' + t.label + ', ' + n + ' due"' : '') + '><span class="nico">' + icon(t.icon) + (n ? '<b class="badge" aria-hidden="true">' + (n > 99 ? '99+' : n) + '</b>' : '') + '</span><span>' + t.label + '</span></button>'; }).join('') + '</nav>' +
-      '<main class="main" id="main">' + offerBar() + body(d, v) + '</main>';
+      '<main class="main" id="main">' + storageBar() + offerBar() + body(d, v) + '</main>';
     if (ui.drawer) drawerOpen(true);
+  }
+  // Saving fails once browser storage is full (each export is ~11 KB and all are kept). Say so plainly and offer a fix.
+  function storageBar() {
+    if (saveOK) return '';
+    return '<div class="notice bad" role="alert"><b>Your last change was not saved: this browser\'s storage is full.</b> Save a backup file now, then thin out old exports (keeps everything from the last 60 days and one export a week before that).' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="exportApp">Save backup file</button><button class="btn sm" data-act="thinSnaps">Thin old exports</button></div></div>';
+  }
+  function thinSnaps() {
+    const cutoff = Date.now() - 60 * 86400000; let removed = 0;
+    Object.values(APP.villages).forEach(function (v) {
+      const keep = []; const weeks = {};
+      v.snaps.forEach(function (sn, i) {
+        if (sn.ts >= cutoff || i === v.snaps.length - 1 || i === 0) { keep.push(sn); return; }
+        const wk = Math.floor(sn.ts / (7 * 86400000)); if (weeks[wk]) { removed++; return; } weeks[wk] = 1; keep.push(sn);
+      });
+      v.snaps = keep;
+    });
+    return removed;
   }
   function offerBar() {
     const o = ui.offer; if (!o) return '';
@@ -909,6 +927,7 @@
     const act = b.getAttribute('data-act'); const v = V(); curAct = act;
     const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
     switch (act) {
+      case 'thinSnaps': { const n = thinSnaps(); save(); render(); toast(n ? 'Removed ' + n + ' old export' + (n > 1 ? 's' : '') : 'Nothing old enough to remove. Delete a village or exports in Data.'); break; }
       case 'undo': drawerOpen(false); document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); undo(); break;
       case 'redo': drawerOpen(false); document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); redo(); break;
       case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
