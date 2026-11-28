@@ -1,5 +1,5 @@
 /* Clash Planner service worker: offline support and updates. Bump VERSION on every release. */
-const VERSION = "cp-2026-11-28-2353";
+const VERSION = "0.1.5";
 const CORE = [
   "./",
   "./index.html",

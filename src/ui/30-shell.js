@@ -125,28 +125,30 @@ function renderNow() {
     '<nav class="nav" aria-label="Sections">' +
     TABS.filter(function (t) {
       return !t.menu;
-    }).map(function (t) {
-      const n = t.id === "reminders" ? dueCount() : 0;
-      return (
-        '<button class="' +
-        (t.more ? "more" : "") +
-        '" data-tab="' +
-        t.id +
-        '"' +
-        (ui.tab === t.id ? ' aria-current="page"' : "") +
-        (n ? ' aria-label="' + t.label + ", " + n + ' due"' : "") +
-        '><span class="nico">' +
-        icon(t.icon) +
-        (n
-          ? '<b class="badge" aria-hidden="true">' +
-            (n > 99 ? "99+" : n) +
-            "</b>"
-          : "") +
-        "</span><span>" +
-        t.label +
-        "</span></button>"
-      );
-    }).join("") +
+    })
+      .map(function (t) {
+        const n = t.id === "reminders" ? dueCount() : 0;
+        return (
+          '<button class="' +
+          (t.more ? "more" : "") +
+          '" data-tab="' +
+          t.id +
+          '"' +
+          (ui.tab === t.id ? ' aria-current="page"' : "") +
+          (n ? ' aria-label="' + t.label + ", " + n + ' due"' : "") +
+          '><span class="nico">' +
+          icon(t.icon) +
+          (n
+            ? '<b class="badge" aria-hidden="true">' +
+              (n > 99 ? "99+" : n) +
+              "</b>"
+            : "") +
+          "</span><span>" +
+          t.label +
+          "</span></button>"
+        );
+      })
+      .join("") +
     "</nav>" +
     '<main class="main" id="main">' +
     storageBar() +
@@ -225,15 +227,15 @@ function drawerHtml() {
     }
   };
   return (
-    '<div class="drawer" role="dialog" aria-modal="true" aria-label="Villages and menu"><header><h2>Villages</h2><button class="btn sm primary" data-act="goSub" data-tab="files" data-v="import">Add village</button>' +
+    '<div class="drawer"><header><h2>Villages</h2><div class="hact">' +
     (CAN_CLIP
-      ? '<button class="btn sm icon" data-act="pasteClip" aria-label="Paste village export from clipboard" title="Paste village export from clipboard">' +
+      ? '<button class="btn sm" data-act="pasteClip" title="Paste village export from clipboard">' +
         icon(
           '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"/>',
         ) +
-        "</button>"
+        "<span>Paste</span></button>"
       : "") +
-    '<button class="btn sm close" data-act="drawerClose" aria-label="Close menu">Close</button></header>' +
+    '<button class="btn sm primary" data-act="goSub" data-tab="files" data-v="import">Add village</button></div></header>' +
     (ui.ask
       ? '<p class="small muted">Which village do you want to open?</p>'
       : "") +
@@ -261,7 +263,9 @@ function drawerHtml() {
           '</span><span class="s">' +
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
           "</span></span>" +
-          (v.id === APP.cur ? '<span class="pill max">current</span>' : "") +
+          (v.id === APP.cur
+            ? '<span class="pill cur vcur">current</span>'
+            : "") +
           "</button></div>"
         );
       })
@@ -296,9 +300,13 @@ function drawerHtml() {
           : "") +
         "</div>"
       : "") +
-    '<p class="tiny muted">Data ' +
-    esc(BASE.version) +
-    " · everything stays on this device</p></div>"
+    '<p class="tiny muted"><a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">About</a> · ' +
+    esc(verLabel()) +
+    " · everything stays on this device</p></div>" +
+    // Close floats outside the menu, on the dimmed page to its right.
+    '<button class="drawer-close" data-act="drawerClose" aria-label="Close menu">' +
+    icon('<path d="M6 6l12 12M18 6L6 18"/>') +
+    "</button>"
   );
 }
 function drawerOpen(on) {
@@ -312,6 +320,9 @@ function drawerOpen(on) {
   const bg = document.createElement("div");
   bg.className = "drawer-bg";
   bg.id = "drawer-bg";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-modal", "true");
+  bg.setAttribute("aria-label", "Villages and menu");
   bg.innerHTML = drawerHtml();
   bg.addEventListener("click", function (ev) {
     if (ev.target === bg) drawerOpen(false);

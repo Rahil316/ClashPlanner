@@ -81,7 +81,8 @@ Build and test:
 
 ```sh
 node tests/test_core.js          # core logic smoke test
-python3 tools/build.py --bump    # rebuild index.html and bump the service worker version
+python3 tools/build.py --bump        # rebuild and bump the patch version (0.1.4 -> 0.1.5)
+python3 tools/build.py --bump:0.2.0  # rebuild with an exact version
 ```
 
 Commit `index.html` and `sw.js` together; installed apps pick up the new version the next time they open.

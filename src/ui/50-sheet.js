@@ -32,21 +32,46 @@ function toastAct(msg, act, label) {
   t.className = "toast" + (act ? " has-act" : "");
   t.setAttribute("role", "status");
   const sp = document.createElement("span");
+  sp.className = "tmsg";
   sp.textContent = msg;
   t.appendChild(sp);
   if (act) {
     const b = document.createElement("button");
+    b.className = "tact";
     b.setAttribute("data-act", act);
     b.textContent = label;
     t.appendChild(b);
   }
+  const x = document.createElement("button");
+  x.className = "tx";
+  x.setAttribute("aria-label", "Dismiss");
+  x.innerHTML = icon('<path d="M6 6l12 12M18 6L6 18"/>');
+  x.onclick = function () {
+    t.remove();
+  };
+  t.appendChild(x);
   document.body.appendChild(t);
-  setTimeout(
-    function () {
+  // Stays while hovered or focused (time to reach Undo), then goes after a short delay.
+  let timer = 0;
+  const arm = function (ms) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
       t.remove();
-    },
-    act ? 7000 : 2600,
-  );
+    }, ms);
+  };
+  t.addEventListener("mouseenter", function () {
+    clearTimeout(timer);
+  });
+  t.addEventListener("focusin", function () {
+    clearTimeout(timer);
+  });
+  t.addEventListener("mouseleave", function () {
+    if (!t.contains(document.activeElement)) arm(2000);
+  });
+  t.addEventListener("focusout", function (ev) {
+    if (!t.contains(ev.relatedTarget)) arm(2000);
+  });
+  arm(act ? 7000 : 2600);
 }
 function confirmBox(msg, onYes) {
   sheet(

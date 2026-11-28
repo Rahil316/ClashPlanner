@@ -39,6 +39,8 @@ function checkClip() {
   );
 }
 window.addEventListener("focus", checkClip);
+// iOS Safari applies :active (the avatar press effect) only when a touch listener exists.
+document.addEventListener("touchstart", function () {}, { passive: true });
 document.addEventListener("visibilitychange", checkClip);
 document.addEventListener("keydown", function (ev) {
   if (
@@ -54,7 +56,9 @@ document.addEventListener("keydown", function (ev) {
 });
 document.addEventListener("keydown", function (ev) {
   if (ev.key === "Escape") {
-    if (document.getElementById("sheet")) closeSheet();
+    const tt = document.querySelector(".toast");
+    if (tt) tt.remove();
+    else if (document.getElementById("sheet")) closeSheet();
     else if (ui.drawer) drawerOpen(false);
   }
 });

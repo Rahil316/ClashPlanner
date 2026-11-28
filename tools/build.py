@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Build the single-file app (index.html at the repo root) from src/ and data/.
 
-Usage:  python3 tools/build.py            # writes ./index.html
-        python3 tools/build.py --bump     # also bumps VERSION in sw.js so installed apps update
+Usage:  python3 tools/build.py                # writes ./index.html
+        python3 tools/build.py --bump         # also bumps the last number of VERSION in sw.js (0.1.4 -> 0.1.5)
+        python3 tools/build.py --bump:0.2.0   # also sets VERSION in sw.js to exactly this version
+
+VERSION in sw.js is the app version: it names the service worker cache (a new one makes installed apps update) and
+is shown in Settings -> About.
 """
-import glob, json, os, re, sys, datetime
+import glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(p): return open(os.path.join(ROOT, p), encoding='utf-8').read()
@@ -31,6 +35,29 @@ head = ('<link rel="manifest" href="manifest.json">\n<meta name="theme-color" co
 sw_reg = ("<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) "
           "{ navigator.serviceWorker.register('sw.js').catch(function () {}); }</script>\n</body>")
 
+# Either quote style (sw.js is formatted by Prettier). Fail loudly rather than silently not bumping.
+VERSION_RE = r"const VERSION = (['\"])([^'\"]*)\1;"
+SEMVER = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$')
+bump = [a for a in sys.argv[1:] if a == '--bump' or a.startswith('--bump:') or a.startswith('--bump=')]
+if len(bump) > 1: sys.exit('pass --bump once')
+m = re.search(VERSION_RE, rd('sw.js'))
+if not m: sys.exit('sw.js: VERSION line not found')
+APP_VERSION = m.group(2)
+if bump:
+    arg = bump[0][len('--bump'):].lstrip(':=')
+    if arg:
+        new = arg
+        if not SEMVER.match(new): sys.exit('--bump:%s is not a version like 1.2.3 (or 1.2.3-rc.1)' % new)
+    else:
+        cur = re.match(r'^(\d+)\.(\d+)\.(\d+)$', APP_VERSION)
+        if not cur: sys.exit('sw.js VERSION "%s" is not a plain x.y.z version; set one with --bump:x.y.z' % APP_VERSION)
+        new = '%s.%s.%d' % (cur.group(1), cur.group(2), int(cur.group(3)) + 1)
+    p = os.path.join(ROOT, 'sw.js'); s = open(p, encoding='utf-8').read()
+    s, n = re.subn(VERSION_RE, 'const VERSION = "' + new + '";', s)
+    if n != 1: sys.exit('sw.js: VERSION line not found, version not bumped')
+    open(p, 'w', encoding='utf-8').write(s); print('sw.js VERSION', APP_VERSION, '->', new)
+    APP_VERSION = new
+
 t = rd('src/index.tpl.html')
 t = t.replace('<title>Clash Planner</title>', '<title>Clash Planner</title>\n' + head)
 t = t.replace('</body>', sw_reg)
@@ -38,14 +65,8 @@ t = t.replace('/*CSS*/', rd('src/style.css'))
 t = t.replace('/*DB*/', js_json(rd('data/db.json')))
 t = t.replace('/*EQ*/', js_json(rd('data/equipment.json')))
 t = t.replace('/*SEED*/', js_json(json.dumps(seed, separators=(',', ':'))))
-t = t.replace('/*CORE*/', joined('core', CORE_HEAD, CORE_TAIL)).replace('/*UI*/', joined('ui', UI_HEAD, UI_TAIL))
+ui = joined('ui', UI_HEAD, UI_TAIL)
+if ui.count('__CP_VERSION__') != 1: sys.exit('src/ui: expected one __CP_VERSION__ placeholder')
+t = t.replace('/*CORE*/', joined('core', CORE_HEAD, CORE_TAIL)).replace('/*UI*/', ui.replace('__CP_VERSION__', APP_VERSION))
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(t)
-print('index.html', len(t) // 1024, 'KB')
-
-if '--bump' in sys.argv:
-    p = os.path.join(ROOT, 'sw.js'); s = open(p, encoding='utf-8').read()
-    v = 'cp-' + datetime.datetime.now().strftime('%Y-%m-%d-%H%M')
-    # either quote style (sw.js is formatted by Prettier); fail loudly rather than silently not bumping
-    s, n = re.subn(r"const VERSION = (['\"])[^'\"]*\1;", 'const VERSION = "' + v + '";', s)
-    if n != 1: sys.exit('sw.js: VERSION line not found, cache not bumped')
-    open(p, 'w', encoding='utf-8').write(s); print('sw.js VERSION', v)
+print('index.html', len(t) // 1024, 'KB', '·', APP_VERSION)

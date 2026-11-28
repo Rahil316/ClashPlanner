@@ -122,10 +122,7 @@ document.addEventListener("click", function (ev) {
       break;
     case "startMode":
       APP.prefs.startMode = b.getAttribute("data-v");
-      if (
-        APP.prefs.startMode === "pick" &&
-        !APP.villages[APP.prefs.startVid]
-      )
+      if (APP.prefs.startMode === "pick" && !APP.villages[APP.prefs.startVid])
         APP.prefs.startVid = APP.cur;
       save();
       render();

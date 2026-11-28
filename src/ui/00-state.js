@@ -4,6 +4,10 @@ const SEED = JSON.parse(document.getElementById("seed-json").textContent);
 // Hero equipment rankings and how each piece is obtained (data/equipment.json, curated and sourced).
 const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const KEY = "clashPlanner.v1";
+// Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
+const APP_VERSION = "__CP_VERSION__";
+const APP_STAGE = "beta";
+const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
   {
     id: "home",

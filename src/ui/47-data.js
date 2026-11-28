@@ -57,6 +57,7 @@ function pSettings(d, v) {
   const ST = [
     ["general", "General"],
     ["backup", "Backup"],
+    ["about", "About"],
   ];
   const scur = sub("settings", ST);
   const cm = APP.prefs.clipMode || "offer";
@@ -107,6 +108,7 @@ function pSettings(d, v) {
         })
         .join("") +
       "</div></section>";
+  if (scur === "about") h += aboutHtml();
   if (scur === "backup")
     h +=
       '<section class="panel"><header><h2>Backup your app data</h2></header><p class="small">Everything (villages, history, plans, database edits) is kept in this browser only. Save a backup file to keep it safe or move it to another device.</p>' +
@@ -169,5 +171,79 @@ function startPanel() {
         ".</p>"
       : "") +
     "</section>"
+  );
+}
+// "0.1.4 beta"
+function verLabel() {
+  return APP_VERSION + (APP_STAGE ? " " + APP_STAGE : "");
+}
+function extLink(url, text) {
+  if (!/^https:\/\//.test(url || "")) return esc(text);
+  return (
+    '<a href="' +
+    esc(url) +
+    '" target="_blank" rel="noopener noreferrer">' +
+    esc(text) +
+    "</a>"
+  );
+}
+function aboutHtml() {
+  const notes = (BASE.notes || [])
+    .map(function (n) {
+      return "<li>" + esc(n) + "</li>";
+    })
+    .join("");
+  const eqSrc = (EQ.sources || [])
+    .map(function (x) {
+      return (
+        "<li>" +
+        extLink(x.url, x.title) +
+        (x.date ? ' <span class="muted">(' + esc(x.date) + ")</span>" : "") +
+        "</li>"
+      );
+    })
+    .join("");
+  return (
+    '<section class="panel"><header><h2>Clash Planner</h2><span class="sub">Version ' +
+    esc(verLabel()) +
+    "</span></header>" +
+    '<p class="small">An upgrade planner for Clash of Clans. Paste your village export to see what is left to max, plan your builders, Laboratory, Pet House and Ore, and get reminders when upgrades finish.</p>' +
+    '<div class="row">' +
+    extLink(REPO_URL, "Source code") +
+    " · " +
+    extLink(REPO_URL + "/issues", "Report a problem") +
+    "</div></section>" +
+    '<section class="panel"><header><h2>Your data</h2></header>' +
+    '<p class="small">Everything stays in this browser on this device. There is no account and no server: the app sends nothing anywhere and only loads its fonts from Google Fonts. Browsers can clear site data, so keep a backup.</p>' +
+    '<div class="row"><button class="btn" data-act="goSub" data-tab="settings" data-v="backup">Go to Backup</button></div></section>' +
+    '<section class="panel"><header><h2>Where the numbers come from</h2></header>' +
+    '<p class="small">Upgrade costs and times: ' +
+    extLink(
+      "https://github.com/chiefpansancolt/clash-of-clans-data",
+      "clash-of-clans-data",
+    ) +
+    ", database " +
+    esc(BASE.version) +
+    ", with hand corrections. Recent game updates can change times; your in-game timers win, and you can fix any level in Database.</p>" +
+    (notes
+      ? '<details><summary>Corrections</summary><ul class="small">' +
+        notes +
+        "</ul></details>"
+      : "") +
+    '<p class="small">Hero equipment rankings are community opinion, not game data' +
+    (EQ.asOf ? " (as of " + esc(EQ.asOf) + ")" : "") +
+    ".</p>" +
+    (eqSrc
+      ? '<details><summary>Equipment sources</summary><ul class="small">' +
+        eqSrc +
+        "</ul></details>"
+      : "") +
+    "</section>" +
+    '<section class="panel"><p class="small muted">This material is unofficial and is not endorsed by Supercell. For more information see ' +
+    extLink(
+      "https://www.supercell.com/fan-content-policy",
+      "Supercell\u2019s Fan Content Policy",
+    ) +
+    ". Icons are drawn for this app; no game art is used.</p></section>"
   );
 }

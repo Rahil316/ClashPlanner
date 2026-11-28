@@ -149,6 +149,29 @@ button {
   outline-offset: 2px;
 }
 
+/* Avatar buttons (header, village cards): no grey tap box from mobile browsers; press in slightly instead. */
+.avatar-btn,
+.vrow .vedit {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.avatar-btn .avatar,
+.vrow .vedit .avatar {
+  transition: transform 0.12s ease-out;
+}
+
+.avatar-btn:active .avatar,
+.vrow .vedit:active .avatar {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-btn .avatar,
+  .vrow .vedit .avatar {
+    transition: none;
+  }
+}
+
 .app {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -445,6 +468,15 @@ label.f > span {
   background: color-mix(in srgb, var(--good) 15%, transparent);
   border-color: color-mix(in srgb, var(--good) 40%, transparent);
   color: var(--good);
+}
+
+/* "current": same accent as the current card's border; opaque so the border doesn't run through it.
+   Text mixed toward --ink so it stays readable on light surfaces. */
+.pill.cur {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ink));
+  font-weight: 600;
 }
 
 .pill.run {
@@ -803,18 +835,33 @@ tr.ov td {
   padding: 6px 0;
 }
 
+/* Centred with left/right + auto margins (not left:50% + translate, which caps the width at half the screen):
+   one line when it fits, wraps only past min(560px, screen - 32px). */
 .toast {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: 84px;
-  transform: translateX(-50%);
+  margin-inline: auto;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: var(--ink);
   color: var(--bg);
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 10px;
   font-size: 14px;
+  line-height: 1.3;
   z-index: 30;
-  max-width: 90vw;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.toast .tmsg {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 details > summary {
@@ -966,7 +1013,8 @@ details > summary {
 }
 
 .drawer {
-  width: min(340px, 88vw);
+  /* leave room on the right for the floating close button */
+  width: min(340px, calc(100vw - 56px));
   height: 100%;
   overflow-y: auto;
   background: var(--surface);
@@ -998,27 +1046,46 @@ details > summary {
 
 .drawer > header {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-.drawer > header h2 {
-  margin-right: 4px;
-}
-
-.drawer > header .close {
+.drawer > header .hact {
   margin-left: auto;
+  display: flex;
+  gap: 8px;
 }
 
-.drawer > header .btn.icon {
-  display: inline-grid;
-  place-items: center;
-  align-self: stretch;
+.drawer > header .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.drawer > header .btn.icon svg {
+.drawer > header .btn svg {
   width: 16px;
   height: 16px;
+}
+
+.drawer-close {
+  align-self: flex-start;
+  margin: max(16px, env(safe-area-inset-top)) 0 0 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.drawer-close svg {
+  width: 18px;
+  height: 18px;
 }
 
 .drawer h3 {
@@ -1031,10 +1098,12 @@ details > summary {
 
 .vlist {
   display: grid;
-  gap: 6px;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 .vrow {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 10px;
@@ -1057,7 +1126,7 @@ details > summary {
 
 .vrow .pen {
   position: absolute;
-  left: -4px;
+  right: -4px;
   bottom: -4px;
   width: 18px;
   height: 18px;
@@ -1074,6 +1143,14 @@ details > summary {
   height: 11px;
 }
 
+.vrow .vcur {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .vrow .vedit:hover .pen {
   border-color: var(--accent);
   color: var(--accent);
@@ -1081,8 +1158,7 @@ details > summary {
 
 .vrow .vmain {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
+  grid-template-columns: 1fr;
   align-items: center;
   text-align: left;
   background: none;
@@ -1109,8 +1185,8 @@ details > summary {
 }
 
 .dnav {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
@@ -1121,7 +1197,7 @@ details > summary {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 12px;
   font-size: 14px;
   text-align: left;
 }
@@ -1493,14 +1569,8 @@ label.f.inline select {
   margin: 18px 0 2px;
 }
 
-.toast.has-act {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 6px 6px 14px;
-}
-
-.toast button {
+.toast .tact {
+  flex: none;
   background: var(--accent);
   border: 0;
   color: var(--accent-ink);
@@ -1508,6 +1578,29 @@ label.f.inline select {
   padding: 6px 10px;
   border-radius: 6px;
   font-size: 14px;
+}
+
+.toast .tx {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  opacity: 0.7;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.toast .tx:hover {
+  opacity: 1;
+}
+
+.toast .tx svg {
+  width: 16px;
+  height: 16px;
 }
 
 .toast button:focus-visible {
@@ -4657,6 +4750,10 @@ const SEED = JSON.parse(document.getElementById("seed-json").textContent);
 // Hero equipment rankings and how each piece is obtained (data/equipment.json, curated and sourced).
 const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const KEY = "clashPlanner.v1";
+// Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
+const APP_VERSION = "0.1.5";
+const APP_STAGE = "beta";
+const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
   {
     id: "home",
@@ -5411,28 +5508,30 @@ function renderNow() {
     '<nav class="nav" aria-label="Sections">' +
     TABS.filter(function (t) {
       return !t.menu;
-    }).map(function (t) {
-      const n = t.id === "reminders" ? dueCount() : 0;
-      return (
-        '<button class="' +
-        (t.more ? "more" : "") +
-        '" data-tab="' +
-        t.id +
-        '"' +
-        (ui.tab === t.id ? ' aria-current="page"' : "") +
-        (n ? ' aria-label="' + t.label + ", " + n + ' due"' : "") +
-        '><span class="nico">' +
-        icon(t.icon) +
-        (n
-          ? '<b class="badge" aria-hidden="true">' +
-            (n > 99 ? "99+" : n) +
-            "</b>"
-          : "") +
-        "</span><span>" +
-        t.label +
-        "</span></button>"
-      );
-    }).join("") +
+    })
+      .map(function (t) {
+        const n = t.id === "reminders" ? dueCount() : 0;
+        return (
+          '<button class="' +
+          (t.more ? "more" : "") +
+          '" data-tab="' +
+          t.id +
+          '"' +
+          (ui.tab === t.id ? ' aria-current="page"' : "") +
+          (n ? ' aria-label="' + t.label + ", " + n + ' due"' : "") +
+          '><span class="nico">' +
+          icon(t.icon) +
+          (n
+            ? '<b class="badge" aria-hidden="true">' +
+              (n > 99 ? "99+" : n) +
+              "</b>"
+            : "") +
+          "</span><span>" +
+          t.label +
+          "</span></button>"
+        );
+      })
+      .join("") +
     "</nav>" +
     '<main class="main" id="main">' +
     storageBar() +
@@ -5511,15 +5610,15 @@ function drawerHtml() {
     }
   };
   return (
-    '<div class="drawer" role="dialog" aria-modal="true" aria-label="Villages and menu"><header><h2>Villages</h2><button class="btn sm primary" data-act="goSub" data-tab="files" data-v="import">Add village</button>' +
+    '<div class="drawer"><header><h2>Villages</h2><div class="hact">' +
     (CAN_CLIP
-      ? '<button class="btn sm icon" data-act="pasteClip" aria-label="Paste village export from clipboard" title="Paste village export from clipboard">' +
+      ? '<button class="btn sm" data-act="pasteClip" title="Paste village export from clipboard">' +
         icon(
           '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2"/>',
         ) +
-        "</button>"
+        "<span>Paste</span></button>"
       : "") +
-    '<button class="btn sm close" data-act="drawerClose" aria-label="Close menu">Close</button></header>' +
+    '<button class="btn sm primary" data-act="goSub" data-tab="files" data-v="import">Add village</button></div></header>' +
     (ui.ask
       ? '<p class="small muted">Which village do you want to open?</p>'
       : "") +
@@ -5547,7 +5646,9 @@ function drawerHtml() {
           '</span><span class="s">' +
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
           "</span></span>" +
-          (v.id === APP.cur ? '<span class="pill max">current</span>' : "") +
+          (v.id === APP.cur
+            ? '<span class="pill cur vcur">current</span>'
+            : "") +
           "</button></div>"
         );
       })
@@ -5582,9 +5683,13 @@ function drawerHtml() {
           : "") +
         "</div>"
       : "") +
-    '<p class="tiny muted">Data ' +
-    esc(BASE.version) +
-    " · everything stays on this device</p></div>"
+    '<p class="tiny muted"><a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">About</a> · ' +
+    esc(verLabel()) +
+    " · everything stays on this device</p></div>" +
+    // Close floats outside the menu, on the dimmed page to its right.
+    '<button class="drawer-close" data-act="drawerClose" aria-label="Close menu">' +
+    icon('<path d="M6 6l12 12M18 6L6 18"/>') +
+    "</button>"
   );
 }
 function drawerOpen(on) {
@@ -5598,6 +5703,9 @@ function drawerOpen(on) {
   const bg = document.createElement("div");
   bg.className = "drawer-bg";
   bg.id = "drawer-bg";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-modal", "true");
+  bg.setAttribute("aria-label", "Villages and menu");
   bg.innerHTML = drawerHtml();
   bg.addEventListener("click", function (ev) {
     if (ev.target === bg) drawerOpen(false);
@@ -9274,6 +9382,7 @@ function pSettings(d, v) {
   const ST = [
     ["general", "General"],
     ["backup", "Backup"],
+    ["about", "About"],
   ];
   const scur = sub("settings", ST);
   const cm = APP.prefs.clipMode || "offer";
@@ -9324,6 +9433,7 @@ function pSettings(d, v) {
         })
         .join("") +
       "</div></section>";
+  if (scur === "about") h += aboutHtml();
   if (scur === "backup")
     h +=
       '<section class="panel"><header><h2>Backup your app data</h2></header><p class="small">Everything (villages, history, plans, database edits) is kept in this browser only. Save a backup file to keep it safe or move it to another device.</p>' +
@@ -9386,6 +9496,80 @@ function startPanel() {
         ".</p>"
       : "") +
     "</section>"
+  );
+}
+// "0.1.4 beta"
+function verLabel() {
+  return APP_VERSION + (APP_STAGE ? " " + APP_STAGE : "");
+}
+function extLink(url, text) {
+  if (!/^https:\/\//.test(url || "")) return esc(text);
+  return (
+    '<a href="' +
+    esc(url) +
+    '" target="_blank" rel="noopener noreferrer">' +
+    esc(text) +
+    "</a>"
+  );
+}
+function aboutHtml() {
+  const notes = (BASE.notes || [])
+    .map(function (n) {
+      return "<li>" + esc(n) + "</li>";
+    })
+    .join("");
+  const eqSrc = (EQ.sources || [])
+    .map(function (x) {
+      return (
+        "<li>" +
+        extLink(x.url, x.title) +
+        (x.date ? ' <span class="muted">(' + esc(x.date) + ")</span>" : "") +
+        "</li>"
+      );
+    })
+    .join("");
+  return (
+    '<section class="panel"><header><h2>Clash Planner</h2><span class="sub">Version ' +
+    esc(verLabel()) +
+    "</span></header>" +
+    '<p class="small">An upgrade planner for Clash of Clans. Paste your village export to see what is left to max, plan your builders, Laboratory, Pet House and Ore, and get reminders when upgrades finish.</p>' +
+    '<div class="row">' +
+    extLink(REPO_URL, "Source code") +
+    " · " +
+    extLink(REPO_URL + "/issues", "Report a problem") +
+    "</div></section>" +
+    '<section class="panel"><header><h2>Your data</h2></header>' +
+    '<p class="small">Everything stays in this browser on this device. There is no account and no server: the app sends nothing anywhere and only loads its fonts from Google Fonts. Browsers can clear site data, so keep a backup.</p>' +
+    '<div class="row"><button class="btn" data-act="goSub" data-tab="settings" data-v="backup">Go to Backup</button></div></section>' +
+    '<section class="panel"><header><h2>Where the numbers come from</h2></header>' +
+    '<p class="small">Upgrade costs and times: ' +
+    extLink(
+      "https://github.com/chiefpansancolt/clash-of-clans-data",
+      "clash-of-clans-data",
+    ) +
+    ", database " +
+    esc(BASE.version) +
+    ", with hand corrections. Recent game updates can change times; your in-game timers win, and you can fix any level in Database.</p>" +
+    (notes
+      ? '<details><summary>Corrections</summary><ul class="small">' +
+        notes +
+        "</ul></details>"
+      : "") +
+    '<p class="small">Hero equipment rankings are community opinion, not game data' +
+    (EQ.asOf ? " (as of " + esc(EQ.asOf) + ")" : "") +
+    ".</p>" +
+    (eqSrc
+      ? '<details><summary>Equipment sources</summary><ul class="small">' +
+        eqSrc +
+        "</ul></details>"
+      : "") +
+    "</section>" +
+    '<section class="panel"><p class="small muted">This material is unofficial and is not endorsed by Supercell. For more information see ' +
+    extLink(
+      "https://www.supercell.com/fan-content-policy",
+      "Supercell\u2019s Fan Content Policy",
+    ) +
+    ". Icons are drawn for this app; no game art is used.</p></section>"
   );
 }
 // ---------- Equipment (Tools) ----------
@@ -9657,21 +9841,46 @@ function toastAct(msg, act, label) {
   t.className = "toast" + (act ? " has-act" : "");
   t.setAttribute("role", "status");
   const sp = document.createElement("span");
+  sp.className = "tmsg";
   sp.textContent = msg;
   t.appendChild(sp);
   if (act) {
     const b = document.createElement("button");
+    b.className = "tact";
     b.setAttribute("data-act", act);
     b.textContent = label;
     t.appendChild(b);
   }
+  const x = document.createElement("button");
+  x.className = "tx";
+  x.setAttribute("aria-label", "Dismiss");
+  x.innerHTML = icon('<path d="M6 6l12 12M18 6L6 18"/>');
+  x.onclick = function () {
+    t.remove();
+  };
+  t.appendChild(x);
   document.body.appendChild(t);
-  setTimeout(
-    function () {
+  // Stays while hovered or focused (time to reach Undo), then goes after a short delay.
+  let timer = 0;
+  const arm = function (ms) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
       t.remove();
-    },
-    act ? 7000 : 2600,
-  );
+    }, ms);
+  };
+  t.addEventListener("mouseenter", function () {
+    clearTimeout(timer);
+  });
+  t.addEventListener("focusin", function () {
+    clearTimeout(timer);
+  });
+  t.addEventListener("mouseleave", function () {
+    if (!t.contains(document.activeElement)) arm(2000);
+  });
+  t.addEventListener("focusout", function (ev) {
+    if (!t.contains(ev.relatedTarget)) arm(2000);
+  });
+  arm(act ? 7000 : 2600);
 }
 function confirmBox(msg, onYes) {
   sheet(
@@ -10001,10 +10210,7 @@ document.addEventListener("click", function (ev) {
       break;
     case "startMode":
       APP.prefs.startMode = b.getAttribute("data-v");
-      if (
-        APP.prefs.startMode === "pick" &&
-        !APP.villages[APP.prefs.startVid]
-      )
+      if (APP.prefs.startMode === "pick" && !APP.villages[APP.prefs.startVid])
         APP.prefs.startVid = APP.cur;
       save();
       render();
@@ -10808,6 +11014,8 @@ function checkClip() {
   );
 }
 window.addEventListener("focus", checkClip);
+// iOS Safari applies :active (the avatar press effect) only when a touch listener exists.
+document.addEventListener("touchstart", function () {}, { passive: true });
 document.addEventListener("visibilitychange", checkClip);
 document.addEventListener("keydown", function (ev) {
   if (
@@ -10823,7 +11031,9 @@ document.addEventListener("keydown", function (ev) {
 });
 document.addEventListener("keydown", function (ev) {
   if (ev.key === "Escape") {
-    if (document.getElementById("sheet")) closeSheet();
+    const tt = document.querySelector(".toast");
+    if (tt) tt.remove();
+    else if (document.getElementById("sheet")) closeSheet();
     else if (ui.drawer) drawerOpen(false);
   }
 });
