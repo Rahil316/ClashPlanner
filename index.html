@@ -1096,9 +1096,10 @@ details > summary {
   margin-top: 6px;
 }
 
+/* space under the Villages header only; cards stay close together */
 .vlist {
   display: grid;
-  gap: 12px;
+  gap: 6px;
   margin-top: 8px;
 }
 
@@ -1353,7 +1354,57 @@ details > summary {
 }
 
 @media (max-width: 899px) {
-  .nav button.more {
+  .nav button.more,
+  .nav button.top {
+    display: none;
+  }
+}
+
+/* Calendar and Reminders: icon buttons on the right of the header on phones */
+.topbar .tacts {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.topbar .ibtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.topbar .ibtn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.topbar .ibtn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.topbar .ibtn[aria-current="page"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.topbar .ibtn .badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 3px);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+@media (min-width: 900px) {
+  .topbar .tacts {
     display: none;
   }
 }
@@ -4766,13 +4817,16 @@ const TABS = [
     icon: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   },
   { id: "plan", label: "Plan", icon: '<path d="M4 5h16v14H4zM8 9h8M8 13h5"/>' },
+  // top: icon button on the right of the header on phones (not in the bottom bar); in the side rail on wide screens.
   {
     id: "calendar",
+    top: 1,
     label: "Calendar",
     icon: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',
   },
   {
     id: "reminders",
+    top: 1,
     label: "Reminders",
     icon: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
   },
@@ -5504,6 +5558,7 @@ function renderNow() {
         "</div>"
       : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') +
     "</div>" +
+    topActs() +
     "</header>" +
     '<nav class="nav" aria-label="Sections">' +
     TABS.filter(function (t) {
@@ -5513,7 +5568,7 @@ function renderNow() {
         const n = t.id === "reminders" ? dueCount() : 0;
         return (
           '<button class="' +
-          (t.more ? "more" : "") +
+          (t.more ? "more" : t.top ? "top" : "") +
           '" data-tab="' +
           t.id +
           '"' +
@@ -5539,6 +5594,39 @@ function renderNow() {
     body(d, v) +
     "</main>";
   if (ui.drawer) drawerOpen(true);
+}
+// Calendar and Reminders as icon buttons on the right of the header (phones only; the side rail has them on wide screens).
+function topActs() {
+  return (
+    '<div class="tacts">' +
+    TABS.filter(function (t) {
+      return t.top;
+    })
+      .map(function (t) {
+        const n = t.id === "reminders" ? dueCount() : 0;
+        return (
+          '<button class="ibtn" data-tab="' +
+          t.id +
+          '"' +
+          (ui.tab === t.id ? ' aria-current="page"' : "") +
+          ' aria-label="' +
+          t.label +
+          (n ? ", " + n + " due" : "") +
+          '" title="' +
+          t.label +
+          '">' +
+          icon(t.icon) +
+          (n
+            ? '<b class="badge" aria-hidden="true">' +
+              (n > 99 ? "99+" : n) +
+              "</b>"
+            : "") +
+          "</button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
 }
 // Saving fails once browser storage is full (each export is ~11 KB and all are kept). Say so plainly and offer a fix.
 function storageBar() {

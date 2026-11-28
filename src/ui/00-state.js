@@ -20,13 +20,16 @@ const TABS = [
     icon: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   },
   { id: "plan", label: "Plan", icon: '<path d="M4 5h16v14H4zM8 9h8M8 13h5"/>' },
+  // top: icon button on the right of the header on phones (not in the bottom bar); in the side rail on wide screens.
   {
     id: "calendar",
+    top: 1,
     label: "Calendar",
     icon: '<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',
   },
   {
     id: "reminders",
+    top: 1,
     label: "Reminders",
     icon: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
   },

@@ -121,6 +121,7 @@ function renderNow() {
         "</div>"
       : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') +
     "</div>" +
+    topActs() +
     "</header>" +
     '<nav class="nav" aria-label="Sections">' +
     TABS.filter(function (t) {
@@ -130,7 +131,7 @@ function renderNow() {
         const n = t.id === "reminders" ? dueCount() : 0;
         return (
           '<button class="' +
-          (t.more ? "more" : "") +
+          (t.more ? "more" : t.top ? "top" : "") +
           '" data-tab="' +
           t.id +
           '"' +
@@ -156,6 +157,39 @@ function renderNow() {
     body(d, v) +
     "</main>";
   if (ui.drawer) drawerOpen(true);
+}
+// Calendar and Reminders as icon buttons on the right of the header (phones only; the side rail has them on wide screens).
+function topActs() {
+  return (
+    '<div class="tacts">' +
+    TABS.filter(function (t) {
+      return t.top;
+    })
+      .map(function (t) {
+        const n = t.id === "reminders" ? dueCount() : 0;
+        return (
+          '<button class="ibtn" data-tab="' +
+          t.id +
+          '"' +
+          (ui.tab === t.id ? ' aria-current="page"' : "") +
+          ' aria-label="' +
+          t.label +
+          (n ? ", " + n + " due" : "") +
+          '" title="' +
+          t.label +
+          '">' +
+          icon(t.icon) +
+          (n
+            ? '<b class="badge" aria-hidden="true">' +
+              (n > 99 ? "99+" : n) +
+              "</b>"
+            : "") +
+          "</button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
 }
 // Saving fails once browser storage is full (each export is ~11 KB and all are kept). Say so plainly and offer a fix.
 function storageBar() {
