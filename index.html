@@ -476,8 +476,10 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
       c.items.sort(function (a, b) { return a.pct - b.pct || a.name.localeCompare(b.name); });
       return c;
     }).sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
-    const tot = list.reduce(function (o, c) { o.l += c.sumL; o.m += c.sumMax; return o; }, { l: 0, m: 0 });
-    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100 };
+    // Walls have hundreds of pieces, so they are left out of the total and reported on their own.
+    const tot = list.reduce(function (o, c) { if (c.cat !== 'wall') { o.l += c.sumL; o.m += c.sumMax; } return o; }, { l: 0, m: 0 });
+    const w = list.find(function (c) { return c.cat === 'wall'; });
+    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100, wallPct: w ? w.pct : null };
   }
   function maxHall(db, village) { const e = db.ent(village === 'b' ? ID.BH : ID.TH); return e ? e.L[e.L.length - 1][0] : 0; }
 
@@ -1092,7 +1094,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
     const target = Math.min(max, ui.progT[key] || cur);
     const P = CP.progressDetail(st, d.db, v.manual, vil, target);
     const hall = vil === 'h' ? 'TH' : 'BH';
-    const left = P.cats.reduce(function (s2, c) { return s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
+    const left = P.cats.reduce(function (s2, c) { return c.cat === 'wall' ? s2 : s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
     let opts = ''; for (let t = Math.max(1, cur - 3); t <= max; t++) opts += '<option value="' + t + '"' + (t === target ? ' selected' : '') + '>' + hall + t + (t === cur ? ' (now)' : '') + '</option>';
     // incomplete data note for targets above the current hall
     let note = '';
@@ -1104,7 +1106,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
     }
     let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
       '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
-      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go</span></div><div class="pcats">';
+      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go' + (P.wallPct !== null ? ' · walls ' + P.wallPct.toFixed(1) + '%, counted on their own' : '') + '</span></div><div class="pcats">';
     P.cats.forEach(function (c) {
       const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
       const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });

@@ -270,7 +270,7 @@
     const target = Math.min(max, ui.progT[key] || cur);
     const P = CP.progressDetail(st, d.db, v.manual, vil, target);
     const hall = vil === 'h' ? 'TH' : 'BH';
-    const left = P.cats.reduce(function (s2, c) { return s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
+    const left = P.cats.reduce(function (s2, c) { return c.cat === 'wall' ? s2 : s2 + c.items.reduce(function (a, it) { return a + it.behind; }, 0); }, 0);
     let opts = ''; for (let t = Math.max(1, cur - 3); t <= max; t++) opts += '<option value="' + t + '"' + (t === target ? ' selected' : '') + '>' + hall + t + (t === cur ? ' (now)' : '') + '</option>';
     // incomplete data note for targets above the current hall
     let note = '';
@@ -282,7 +282,7 @@
     }
     let html = '<section class="panel"><header><div><h2>' + (vil === 'h' ? 'Home village' : 'Builder Base') + '</h2><div class="sub">' + (target === cur ? 'max for your ' + hall + cur : 'what ' + hall + target + ' max needs') + '</div></div>' +
       '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' + vil + '" aria-label="Target ' + (vil === 'h' ? 'Town Hall' : 'Builder Hall') + '">' + opts + '</select></label></header>' + note +
-      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go</span></div><div class="pcats">';
+      '<div class="progtop"><span class="big">' + P.pct.toFixed(1) + '%</span><span class="sub">' + CP.fmtNum(left) + ' levels to go' + (P.wallPct !== null ? ' · walls ' + P.wallPct.toFixed(1) + '%, counted on their own' : '') + '</span></div><div class="pcats">';
     P.cats.forEach(function (c) {
       const k = vil + ':' + c.cat; const open = !!(ui.progOpen && ui.progOpen[k]);
       const todo = c.items.filter(function (it) { return it.pct < 100; }); const maxed = c.items.filter(function (it) { return it.pct >= 100; });

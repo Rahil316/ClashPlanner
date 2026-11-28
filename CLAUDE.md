@@ -42,7 +42,7 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 - `res`: `G` gold, `E` elixir, `D` dark elixir, `GE` gold or elixir (walls), `BG`/`BE` builder gold/elixir, `GM` gems, `O` ore. Equipment cost is `[shiny, glowy, starry]`.
 - `req`: `t` Town Hall, `l` Laboratory, `h` Hero Hall, `p` Pet House, `s` Blacksmith, `b` Builder Hall, `sl` Star Lab.
 - `null` cost or time means unknown. The scheduler then uses the "Unknown time" setting and marks the task as guessed.
-- `progressDetail(state, db, manual, 'h'|'b', targetHall)` powers Home → Progress: it can target any TH/BH and counts unbuilt copies and locked troops, spells, heroes and pets as level 0.
+- `progressDetail(state, db, manual, 'h'|'b', targetHall)` powers Home → Progress: it can target any TH/BH and counts unbuilt copies and locked troops, spells, heroes and pets as level 0. The headline % leaves walls out (they'd be ~60% of the weight); walls show as their own category.
 - Caps are computed in `capOf()`: buildings by `t`; troops, spells and sieges by `t` and the Lab level allowed at that Town Hall; heroes by Hero Hall; pets by Pet House; Builder Base by BH and Star Lab.
 
 ### User overrides (stored in app state, never in db.json)

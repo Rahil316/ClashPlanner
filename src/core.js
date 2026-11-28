@@ -221,8 +221,10 @@
       c.items.sort(function (a, b) { return a.pct - b.pct || a.name.localeCompare(b.name); });
       return c;
     }).sort(function (a, b) { return CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat); });
-    const tot = list.reduce(function (o, c) { o.l += c.sumL; o.m += c.sumMax; return o; }, { l: 0, m: 0 });
-    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100 };
+    // Walls have hundreds of pieces, so they are left out of the total and reported on their own.
+    const tot = list.reduce(function (o, c) { if (c.cat !== 'wall') { o.l += c.sumL; o.m += c.sumMax; } return o; }, { l: 0, m: 0 });
+    const w = list.find(function (c) { return c.cat === 'wall'; });
+    return { th: g.th, bh: g.bh, cats: list, pct: tot.m ? Math.round(1000 * tot.l / tot.m) / 10 : 100, wallPct: w ? w.pct : null };
   }
   function maxHall(db, village) { const e = db.ent(village === 'b' ? ID.BH : ID.TH); return e ? e.L[e.L.length - 1][0] : 0; }
 
