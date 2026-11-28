@@ -84,3 +84,5 @@ python3 tools/build_db.py /tmp/ccd/data data/db.json
 Upgrade data: [clash-of-clans-data](https://github.com/chiefpansancolt/clash-of-clans-data) by chiefpansancolt. Some corrections from Supercell's release notes and community references noted in the app.
 
 This is a fan-made tool. It is not affiliated with, endorsed, sponsored or approved by Supercell. Clash of Clans is a trademark of Supercell.
+
+Made a mistake? Every change shows an **Undo** button for a few seconds, and the menu (village avatar) keeps Undo and Redo for the rest of the session.

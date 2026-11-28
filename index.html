@@ -247,6 +247,9 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .pmax { margin: 6px 0 0; }
 .pnote { margin: -4px 0 10px; }
 .psep { margin: 18px 0 2px; }
+.toast.has-act { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 14px; }
+.toast button { background: var(--accent); border: 0; color: var(--accent-ink); font-weight: 700; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+.toast button:focus-visible { outline: 2px solid currentColor; }
 
 </style>
 </head>
@@ -869,9 +872,52 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
   function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-  function save() {
+  // ---------- undo / redo ----------
+  // Every save that changes your data (not just display prefs) keeps the previous state, so any action can be undone.
+  // Kept for this session (sessionStorage), up to UNDO_MAX steps. Typing in one field counts as one step.
+  const UNDO_KEY = 'clashPlanner.undo', UNDO_MAX = 25;
+  const SKIP_PREFS = { theme: 1, clipMode: 1, clipSkip: 1, notify: 1, notified: 1, autoClip: 1, cur: 1 };
+  const ACT_LABEL = {
+    remDone: 'Marked done', remDelete: 'Reminder deleted', remSave: 'Reminder saved', delSnap: 'Export deleted', delVillage: 'Village deleted',
+    resetAll: 'All data cleared', resetPrio: 'Order reset', import: 'Export imported', restore: 'Backup restored', moveUp: 'Order changed', moveDown: 'Order changed',
+    moveTop: 'Order changed', prioDel: 'Removed from plan', prioAdd: 'Added to plan', setting: 'Setting changed',
+    pasteClip: 'Export imported', offerYes: 'Export imported', importText: 'Export imported', unName: 'Name removed', addLevel: 'Level added', resetDb: 'Database edits cleared',
+    saveName: 'Name saved', saveManual: 'Level saved', clearManual: 'Level cleared', remSnooze: 'Reminder moved'
+  };
+  let UNDO = [], REDO = [], curAct = '', lastJSON = null, lastSig = null, lastPush = { label: '', t: 0 }, freshUndo = null, restoring = false;
+  try { const u = JSON.parse(sessionStorage.getItem(UNDO_KEY) || 'null'); if (u) { UNDO = u.undo || []; REDO = u.redo || []; } } catch (e) { }
+  function sig(json) { return JSON.stringify(JSON.parse(json), function (k, val) { return SKIP_PREFS[k] ? undefined : val; }); }
+  function keepUndo() { try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ undo: UNDO, redo: REDO })); } catch (e) { UNDO = UNDO.slice(-5); try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ undo: UNDO, redo: [] })); } catch (e2) { } } }
+  function save(label) {
     cache = null; cacheAll = {};
-    try { localStorage.setItem(KEY, JSON.stringify(APP)); saveOK = true; } catch (e) { saveOK = false; }
+    const json = JSON.stringify(APP);
+    if (lastJSON === null) { lastJSON = json; lastSig = sig(json); }
+    if (!restoring && json !== lastJSON) {
+      const sg = sig(json);
+      if (sg !== lastSig) {
+        const lb = label || ACT_LABEL[curAct] || 'Change saved'; const now = Date.now();
+        const merge = lb === lastPush.label && now - lastPush.t < 2500 && curAct.indexOf('input:') === 0;
+        if (!merge) { UNDO.push({ json: lastJSON, label: lb }); if (UNDO.length > UNDO_MAX) UNDO.shift(); REDO = []; keepUndo(); }
+        lastPush = { label: lb, t: now }; lastSig = sg;
+        freshUndo = lb; setTimeout(function () { if (freshUndo) toast(freshUndo); }, 0);
+      }
+    }
+    lastJSON = json;
+    try { localStorage.setItem(KEY, json); saveOK = true; } catch (e) { saveOK = false; }
+  }
+  function applyState(json) {
+    const keep = {}; Object.keys(SKIP_PREFS).forEach(function (k) { if (k !== 'cur' && APP.prefs && APP.prefs[k] !== undefined) keep[k] = APP.prefs[k]; }); const cur0 = APP.cur;
+    APP = JSON.parse(json); normalize(); Object.assign(APP.prefs, keep); if (APP.villages[cur0]) APP.cur = cur0;
+    restoring = true; save(); restoring = false; lastSig = sig(lastJSON);
+    ui.offer = null; render();
+  }
+  function undo() {
+    const u = UNDO.pop(); if (!u) { toast('Nothing to undo'); return; }
+    REDO.push({ json: lastJSON, label: u.label }); keepUndo(); applyState(u.json); toastAct('Undone: ' + u.label, 'redo', 'Redo');
+  }
+  function redo() {
+    const r = REDO.pop(); if (!r) { toast('Nothing to redo'); return; }
+    UNDO.push({ json: lastJSON, label: r.label }); keepUndo(); applyState(r.json); toastAct('Redone: ' + r.label, 'undo', 'Undo');
   }
   function normalize() {
     APP.v = 1; APP.prefs = APP.prefs || {}; APP.prefs.ack = APP.prefs.ack || {}; APP.prefs.notified = APP.prefs.notified || {}; APP.reminders = APP.reminders || []; APP.villages = APP.villages || {}; APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
@@ -1018,6 +1064,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
       '<div class="vlist">' + vs.map(function (v) { return '<button class="vrow' + (v.id === APP.cur ? ' cur' : '') + '" data-act="switchV" data-id="' + esc(v.id) + '">' + avatar(v.id) + '<span><span class="t">' + esc(v.name) + '</span><span class="s">' + esc([th(v), v.tag, age(v)].filter(Boolean).join(' · ')) + '</span></span>' + (v.id === APP.cur ? '<span class="pill max">current</span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="row"><button class="btn primary" data-act="goSub" data-tab="files" data-v="import">Add village from export</button>' + (APP.cur ? '<button class="btn" data-act="goSub" data-tab="files" data-v="village">Rename or edit</button>' : '') + '</div>' +
       '<h3>Go to</h3><div class="dnav">' + TABS.map(function (t) { return '<button data-tab="' + t.id + '"' + (ui.tab === t.id ? ' aria-current="page"' : '') + '>' + icon(t.icon) + '<span>' + t.label + '</span></button>'; }).join('') + '</div>' +
+      (UNDO.length || REDO.length ? '<h3>Undo</h3><div class="row">' + (UNDO.length ? '<button class="btn" data-act="undo">Undo: ' + esc(UNDO[UNDO.length - 1].label) + '</button>' : '') + (REDO.length ? '<button class="btn" data-act="redo">Redo: ' + esc(REDO[REDO.length - 1].label) + '</button>' : '') + '</div>' : '') +
       '<h3>Backup</h3><div class="row"><button class="btn" data-act="exportApp">Save backup file</button><button class="btn" data-act="goSub" data-tab="files" data-v="backup">Restore</button></div>' +
       '<h3>Theme</h3><div class="chips" role="group" aria-label="Theme">' + [['system', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (x) { return '<button class="chip" data-act="theme" data-v="' + x[0] + '" aria-pressed="' + ((APP.prefs.theme || 'system') === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<p class="tiny muted">Data ' + esc(BASE.version) + ' · everything stays on this device</p></div>';
@@ -1612,7 +1659,15 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
   // ---------- sheet / toast ----------
   function sheet(html) { closeSheet(); const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet'; bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' + html + '</div>'; bg.addEventListener('click', function (ev) { if (ev.target === bg) closeSheet(); }); document.body.appendChild(bg); }
   function closeSheet() { const s = document.getElementById('sheet'); if (s) s.remove(); }
-  function toast(msg) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+  // A toast right after a data change carries an Undo button.
+  function toast(msg) { if (freshUndo) { freshUndo = null; toastAct(msg, 'undo', 'Undo'); return; } toastAct(msg); }
+  function toastAct(msg, act, label) {
+    document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
+    const t = document.createElement('div'); t.className = 'toast' + (act ? ' has-act' : ''); t.setAttribute('role', 'status');
+    const sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+    if (act) { const b = document.createElement('button'); b.setAttribute('data-act', act); b.textContent = label; t.appendChild(b); }
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, act ? 7000 : 2600);
+  }
   function confirmBox(msg, onYes) { sheet('<header><h2>Are you sure?</h2></header><p>' + esc(msg) + '</p><div class="row"><button class="btn danger" id="yes-btn">Yes</button><button class="btn" data-act="closeSheet">Cancel</button></div>'); document.getElementById('yes-btn').onclick = function () { closeSheet(); onYes(); }; }
 
   async function saveFile(name, text, mime) {
@@ -1677,9 +1732,11 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
     const tabBtn = ev.target.closest('[data-tab]');
     if (tabBtn && !tabBtn.hasAttribute('data-act')) { ev.preventDefault(); go(tabBtn.getAttribute('data-tab')); return; }
     const b = ev.target.closest('[data-act]'); if (!b) return;
-    const act = b.getAttribute('data-act'); const v = V();
+    const act = b.getAttribute('data-act'); const v = V(); curAct = act;
     const lane = b.getAttribute('data-lane'); const i = +b.getAttribute('data-i'); const id = b.getAttribute('data-id');
     switch (act) {
+      case 'undo': drawerOpen(false); document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); undo(); break;
+      case 'redo': drawerOpen(false); document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); redo(); break;
       case 'itemsV': ui.itemsV = b.getAttribute('data-v'); ui.itemsCat = 'all'; render(); break;
       case 'sub': { const pg = b.getAttribute('data-page'); ui.sub[pg] = b.getAttribute('data-v'); if (pg === 'items') ui.itemsCat = 'all'; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; showSelectedTab(); break; }
       case 'drawer': drawerOpen(true); break;
@@ -1767,6 +1824,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
   }
   document.addEventListener('change', function (ev) {
     const t = ev.target; const k = t.getAttribute('data-change'); const v = V();
+    curAct = t.hasAttribute('data-setting') ? 'setting' : 'input:' + (k || t.getAttribute('data-vfield') || t.getAttribute('data-mi') || t.getAttribute('data-ore') || 'field');
     if (t.hasAttribute('data-callane')) { ui.calLanes[t.getAttribute('data-callane')] = t.checked; render(); return; }
     if (t.hasAttribute('data-setting')) { v.settings[t.getAttribute('data-setting')] = t.value; save(); render(); return; }
     if (t.hasAttribute('data-ore')) { v.profile.ore.income[+t.getAttribute('data-ore')] = +t.value || 0; save(); render(); return; }
@@ -1807,7 +1865,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
   }
   function readHash() { const p = location.hash.slice(1).split('/'); return TABS.some(function (t) { return t.id === p[0]; }) ? p : null; }
   function go(tab) { drawerOpen(false); ui.tab = tab; saveView(); render(); const m = document.getElementById('main'); if (m) m.scrollTop = 0; }
-  window.addEventListener('hashchange', function () { const p = readHash(); if (p && (p[0] !== ui.tab || (p[1] && p[1] !== ui.sub[p[0]]))) { ui.tab = p[0]; if (p[1]) ui.sub[p[0]] = p[1]; saveView(); render(); } });
+  window.addEventListener('hashchange', function () { drawerOpen(false); const p = readHash(); if (p && (p[0] !== ui.tab || (p[1] && p[1] !== ui.sub[p[0]]))) { ui.tab = p[0]; if (p[1]) ui.sub[p[0]] = p[1]; saveView(); render(); } });
   (function restoreView() {
     try { const sv = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); if (sv && TABS.some(function (t) { return t.id === sv.tab; })) { ui.tab = sv.tab; ui.sub = sv.sub || {}; } } catch (e) { }
     const p = readHash(); if (p) { ui.tab = p[0]; if (p[1]) ui.sub[p[0]] = p[1]; }
@@ -1831,8 +1889,12 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
   }
   window.addEventListener('focus', checkClip);
   document.addEventListener('visibilitychange', checkClip);
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y') && !/INPUT|TEXTAREA|SELECT/.test((ev.target.tagName || ''))) { ev.preventDefault(); if (ev.key === 'y' || ev.shiftKey) redo(); else undo(); return; }
+  });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { if (document.getElementById('sheet')) closeSheet(); else if (ui.drawer) drawerOpen(false); } });
   setInterval(function () { notifyCheck(); if (!document.getElementById('sheet') && ['home', 'calendar', 'reminders'].indexOf(ui.tab) >= 0 && document.activeElement && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
+  lastJSON = JSON.stringify(APP); lastSig = sig(lastJSON);
   render();
   setTimeout(notifyCheck, 2000);
   setTimeout(checkClip, 700);

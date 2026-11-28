@@ -230,3 +230,6 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .pmax { margin: 6px 0 0; }
 .pnote { margin: -4px 0 10px; }
 .psep { margin: 18px 0 2px; }
+.toast.has-act { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 14px; }
+.toast button { background: var(--accent); border: 0; color: var(--accent-ink); font-weight: 700; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+.toast button:focus-visible { outline: 2px solid currentColor; }
