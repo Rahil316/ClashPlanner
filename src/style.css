@@ -233,3 +233,7 @@ label.f.inline { display: flex; align-items: center; gap: 6px; } label.f.inline 
 .toast.has-act { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 14px; }
 .toast button { background: var(--accent); border: 0; color: var(--accent-ink); font-weight: 700; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
 .toast button:focus-visible { outline: 2px solid currentColor; }
+.ri { width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-left: 2px; flex: none; }
+th .ri { width: 1.25em; height: 1.25em; margin: 0; }
+.amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amt + .amt { margin-left: 6px; }

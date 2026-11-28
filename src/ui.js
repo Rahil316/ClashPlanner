@@ -138,9 +138,25 @@
   function when(ms) { return dtf.format(new Date(ms)); }
   function day(ms) { return df.format(new Date(ms)); }
   function rel(ms) { const s = (ms - Date.now()) / 1000; if (s <= 0) return 'done'; return 'in ' + CP.fmtDur(s); }
+  // Resource icons: short numbers + a small picture where space matters. Each icon has an accessible name.
+  const COIN = function (f, s2) { return '<circle cx="8" cy="8" r="6.4" fill="' + f + '" stroke="' + s2 + '" stroke-width="1.2"/><circle cx="8" cy="8" r="3.4" fill="none" stroke="' + s2 + '" stroke-width="1" opacity=".55"/>'; };
+  const DROP = function (f, s2) { return '<path d="M8 1.4C10.6 5 13.1 7.6 13.1 10.3A5.1 5.1 0 0 1 2.9 10.3C2.9 7.6 5.4 5 8 1.4Z" fill="' + f + '" stroke="' + s2 + '" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.9 10.4a2.2 2.2 0 0 0 1.7 2.1" stroke="#fff" stroke-width="1.1" fill="none" opacity=".65" stroke-linecap="round"/>'; };
+  const GEM = function (f, s2) { return '<path d="M4.2 2.6h7.6l3 3.9L8 14.4 1.2 6.5z" fill="' + f + '" stroke="' + s2 + '" stroke-width="1.1" stroke-linejoin="round"/><path d="M1.2 6.5h13.6M5.6 2.6 8 14.4l2.4-11.8" stroke="' + s2 + '" stroke-width=".8" fill="none" opacity=".8"/>'; };
+  const RES_ICON = {
+    G: COIN('#f6c443', '#9c7210'), E: DROP('#d85ce3', '#86298f'), D: DROP('#3b2a43', '#8a7496'),
+    GE: '<path d="M8 1.6a6.4 6.4 0 0 0 0 12.8z" fill="#f6c443" stroke="#9c7210" stroke-width="1.1"/><path d="M8 1.6a6.4 6.4 0 0 1 0 12.8z" fill="#d85ce3" stroke="#86298f" stroke-width="1.1"/>',
+    BG: COIN('#e6d69a', '#7d6a2c'), BE: DROP('#b7a0ff', '#5f47c0'), GM: GEM('#3fcf70', '#15813c'),
+    shiny: '<path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" fill="#b6cde0" stroke="#5d7891" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 1.5v13M2.4 4.7l11.2 6.6" stroke="#5d7891" stroke-width=".7" opacity=".6"/>',
+    glowy: '<path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" fill="#a37cf6" stroke="#5a32b3" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 1.5v13M2.4 4.7l11.2 6.6" stroke="#5a32b3" stroke-width=".7" opacity=".6"/>',
+    starry: '<path d="M8 1.3l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.6l-4.2 2.3 1-4.6L1.3 6.1 6 5.6z" fill="#f8cf4a" stroke="#a5760b" stroke-width="1.1" stroke-linejoin="round"/>'
+  };
+  RES_ICON.O = RES_ICON.shiny;
+  const ORE_NAME = { shiny: 'Shiny Ore', glowy: 'Glowy Ore', starry: 'Starry Ore' };
+  function resIcon(k) { const n = ORE_NAME[k] || CP.RES_LABEL[k] || k; return RES_ICON[k] ? '<svg class="ri" viewBox="0 0 16 16" role="img" aria-label="' + esc(n) + '"><title>' + esc(n) + '</title>' + RES_ICON[k] + '</svg>' : ' ' + esc(n); }
+  function amt(n, k) { return '<span class="amt">' + esc(CP.fmtNum(n)) + resIcon(k) + '</span>'; }
   function costStr(cost) {
-    const parts = []; Object.keys(cost || {}).forEach(function (k) { if (cost[k]) parts.push(CP.fmtNum(cost[k]) + ' ' + (CP.RES_LABEL[k] || k)); });
-    return parts.join(' + ') || '—';
+    const parts = []; ['G', 'E', 'D', 'GE', 'BG', 'BE', 'GM', 'O', 'shiny', 'glowy', 'starry'].concat(Object.keys(cost || {})).forEach(function (k, i, all) { if (all.indexOf(k) === i && cost && cost[k]) parts.push(amt(cost[k], k)); });
+    return parts.join(' ') || '—';
   }
   function levelsStr(r) {
     if (!r.entries.length) return r.missing ? '<span class="pill warn">not built</span>' : '';
@@ -274,7 +290,7 @@
       const dueAll = allReminders().filter(function (r) { return !r.done && r.at <= Date.now() + 86400000; }).slice(0, 5);
       if (dueAll.length) html += '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' + dueAll.map(remLi).join('') + '</div></section>';
       html += '<section class="panel"><header><h2>Start next</h2><span class="sub">from your Plan order</span></header><div class="list">' +
-        (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + CP.fmtNum(t.cost) + ' ' + esc(CP.RES_LABEL[t.res] || t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section>';
+        (next.length ? next.map(function (t) { return '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + '</div><div class="s">' + LANE_LABEL[t.lane] + ' frees ' + when(t.start) + ' · takes ' + CP.fmtDur(t.secs) + (t.cost ? ' · ' + amt(t.cost, t.res) : '') + '</div></div><div class="r">' + rel(t.start) + '</div></div>'; }).join('') : '<p class="muted">Your queues are empty.</p>') + '</div></section>';
     } else if (cur === 'running') {
       html += runningHtml(d, v, running);
     } else if (cur === 'progress') {
@@ -415,7 +431,7 @@
       '<div class="tablewrap"><table><thead><tr>' + th('Item', 'name') + '<th>Levels</th>' + th('% done', 'pct', 'n') + th('Behind', 'behind', 'n') + th('Cost left', 'cost', 'n') + th('Time left', 'time', 'n') + '</tr></thead><tbody>' +
       rows.map(function (r) {
         const cnt = r.countCap !== null && r.countCap !== undefined ? ' <span class="muted tiny">' + r.have + '/' + (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) + '</span>' : '';
-        const cost = r.cat === 'equipment' ? (r.cost.shiny ? CP.fmtNum(r.cost.shiny) + ' / ' + CP.fmtNum(r.cost.glowy || 0) + ' / ' + CP.fmtNum(r.cost.starry || 0) + ' ore' : '—') : costStr(r.cost);
+        const cost = costStr(r.cost);
         return '<tr class="click" data-act="openItem" data-id="' + esc(r.id) + '"><td>' + esc(r.name) + cnt + (r.unv ? ' <span class="pill warn">unverified</span>' : '') + (r.unknownCost ? ' <span class="pill warn">missing data</span>' : '') + '<div class="muted tiny">' + esc(CP.CAT_LABEL[r.cat] || r.cat) + '</div></td><td>' + levelsStr(r) + '</td><td class="n">' + (r.cap || '—') + '</td><td class="n">' + (r.behind || (r.cap && !r.missing ? '<span class="pill max">max</span>' : '')) + '</td><td class="n">' + esc(cost) + '</td><td class="n">' + (r.secs ? CP.fmtDur(r.secs) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     return html;
@@ -430,8 +446,8 @@
         e.L.map(function (row) {
           const cur = r.entries.some(function (x) { return x.lvl === row[0]; });
           const need = Object.keys(row[4] || {}).map(function (k) { return ({ t: 'TH', l: 'Lab', h: 'Hero Hall', p: 'Pet House', s: 'Blacksmith', b: 'BH', sl: 'Star Lab', ss: 'Sparky' }[k] || k) + ' ' + row[4][k]; }).join(', ');
-          const cost = Array.isArray(row[1]) ? row[1].map(CP.fmtNum).join(' / ') + ' ore' : (row[1] === null ? '?' : CP.fmtNum(row[1]) + ' ' + (CP.RES_LABEL[row[2]] || row[2] || ''));
-          return '<tr' + (row.ov ? ' class="ov"' : '') + '><td class="n">' + row[0] + (cur ? ' ◂' : '') + (row[0] > r.cap ? ' <span class="muted tiny">later TH</span>' : '') + '</td><td class="n">' + esc(cost) + '</td><td class="n">' + CP.fmtDur(row[3]) + '</td><td class="small">' + esc(need) + '</td></tr>';
+          const cost = Array.isArray(row[1]) ? ['shiny', 'glowy', 'starry'].map(function (k, j) { return row[1][j] ? amt(row[1][j], k) : ''; }).join(' ') : (row[1] === null ? '?' : amt(row[1], row[2]));
+          return '<tr' + (row.ov ? ' class="ov"' : '') + '><td class="n">' + row[0] + (cur ? ' ◂' : '') + (row[0] > r.cap ? ' <span class="muted tiny">later TH</span>' : '') + '</td><td class="n">' + cost + '</td><td class="n">' + CP.fmtDur(row[3]) + '</td><td class="small">' + esc(need) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     }
     const lane = { hero: 'builder', defense: 'builder', trap: 'builder', army: 'builder', resource: 'builder', other: 'builder', troop: 'lab', spell: 'lab', siege: 'lab', pet: 'pet', equipment: 'ore' }[r.cat];
@@ -507,8 +523,8 @@
     let month = '';
     show.forEach(function (t) {
       const m = mf.format(new Date(t.end)); if (m !== month) { month = m; h += '<div class="li" style="grid-template-columns:1fr"><h3>' + esc(m) + '</h3></div>'; }
-      const cost = t.cost === null || t.cost === undefined ? (t.running ? '' : '? cost') : CP.fmtNum(t.cost) + ' ' + (CP.RES_LABEL[t.res] || t.res).replace('Dark Elixir', 'DE');
-      h += '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + (t.running ? ' <span class="pill run">running</span>' : '') + (t.unknown ? ' <span class="pill warn">time guessed</span>' : '') + '</div><div class="s">' + (t.running ? '' : 'start ' + esc(when(t.start)) + ' · ') + 'done ' + esc(when(t.end)) + '</div></div><div class="r">' + CP.fmtDur(t.secs) + '<div class="s">' + esc(cost) + '</div></div></div>';
+      const cost = t.cost === null || t.cost === undefined ? (t.running ? '' : '? cost') : amt(t.cost, t.res);
+      h += '<div class="li lane-' + t.lane + '"><span class="dot"></span><div><div class="t">' + esc(t.name) + ' ' + t.from + ' → ' + t.to + (t.running ? ' <span class="pill run">running</span>' : '') + (t.unknown ? ' <span class="pill warn">time guessed</span>' : '') + '</div><div class="s">' + (t.running ? '' : 'start ' + esc(when(t.start)) + ' · ') + 'done ' + esc(when(t.end)) + '</div></div><div class="r">' + CP.fmtDur(t.secs) + '<div class="s">' + cost + '</div></div></div>';
     });
     h += '</div>';
     if (tasks.length > 40) h += '<button class="btn sm" data-act="showAll">' + (ui.showAll ? 'Show first 40' : 'Show all ' + tasks.length) + '</button>';
@@ -518,8 +534,8 @@
     const v = V(); const inc = v.profile.ore.income || [33000, 2000, 150];
     const plan = CP.orePlan(d.sum, d.prio.ore, inc);
     let h = '<section class="panel"><header><h2>Ore plan</h2><span class="sub">at your monthly income</span></header><div class="fields">' +
-      ['Shiny', 'Glowy', 'Starry'].map(function (n, i) { return '<label class="f"><span>' + n + ' Ore / month</span><input type="number" id="inc-' + i + '" data-ore="' + i + '" value="' + esc(inc[i]) + '"></label>'; }).join('') + '</div>';
-    h += '<div class="tablewrap"><table><thead><tr><th>Equipment</th><th class="n">Levels</th><th class="n">Shiny</th><th class="n">Glowy</th><th class="n">Starry</th><th class="n">Done after</th></tr></thead><tbody>' +
+      ['Shiny', 'Glowy', 'Starry'].map(function (n, i) { return '<label class="f"><span>' + resIcon(n.toLowerCase()) + ' ' + n + ' Ore / month</span><input type="number" id="inc-' + i + '" data-ore="' + i + '" value="' + esc(inc[i]) + '"></label>'; }).join('') + '</div>';
+    h += '<div class="tablewrap"><table><thead><tr><th>Equipment</th><th class="n">Levels</th><th class="n">' + resIcon('shiny') + '</th><th class="n">' + resIcon('glowy') + '</th><th class="n">' + resIcon('starry') + '</th><th class="n">Done after</th></tr></thead><tbody>' +
       plan.map(function (p) { return '<tr><td>' + esc(p.name) + '<div class="muted tiny">' + esc((p.hero || '').replace(/-/g, ' ')) + '</div></td><td class="n">' + p.from + '→' + p.to + '</td><td class="n">' + CP.fmtNum(p.ore[0]) + '</td><td class="n">' + CP.fmtNum(p.ore[1]) + '</td><td class="n">' + CP.fmtNum(p.ore[2]) + '</td><td class="n">' + p.months.toFixed(1) + ' mo</td></tr>'; }).join('') + '</tbody></table></div>';
     return h + '</section>';
   }

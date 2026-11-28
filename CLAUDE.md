@@ -80,7 +80,7 @@ Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1), 1000047
 - Keep personal exports out of the repo. `tests/example-export.json` has its tag replaced; do the same for any new fixture.
 - The page must also work as a claude.ai artifact (sandboxed iframe): no `alert`/`confirm`/`prompt`, downloads go through the `downloads` capability with a copy-text fallback, and clipboard reading is hidden when framed (`FRAMED`).
 - Accessibility: every control has a label or `aria-label`; keyboard focus stays visible.
-- Copy is short, plain and written from the player's side; name things by their in-game names.
+- Copy is short, plain and written from the player's side; name things by their in-game names. Where space is tight, show amounts as short numbers with a resource icon (`amt(n, res)` / `costStr(cost)` in `ui.js`; icons have accessible names) instead of resource words.
 
 ## Git
 
