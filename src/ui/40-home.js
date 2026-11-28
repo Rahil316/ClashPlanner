@@ -1,0 +1,610 @@
+// ---------- Home ----------
+function pHome(d, v) {
+  const st = d.state,
+    sum = d.sum,
+    sch = d.sch;
+  const running = sch.tasks
+    .filter(function (t) {
+      return t.running;
+    })
+    .sort(function (a, b) {
+      return a.end - b.end;
+    });
+  const unk = st.unknown.filter(function (u) {
+    return !APP.ov.names[u.id];
+  });
+  const tabs = [
+    ["overview", "Overview"],
+    ["running", "Running", running.length],
+    ["progress", "Progress"],
+  ];
+  if (v.snaps.length > 1) tabs.push(["changes", "Changes"]);
+  const cur = sub("home", tabs);
+  let html = subtabs("home", tabs);
+  if (unk.length)
+    html +=
+      '<div class="notice">This export has ' +
+      unk.length +
+      " ID" +
+      (unk.length > 1 ? "s" : "") +
+      " the database doesn't know (" +
+      unk
+        .map(function (u) {
+          return esc(u.id);
+        })
+        .join(", ") +
+      '). <a href="#database" data-act="dbView" data-v="health">Name them in Database</a> so they show up properly.</div>';
+  if (cur === "overview") {
+    const next = nextFree(d);
+    const heroesBehind = sum.rows
+      .filter(function (r) {
+        return r.cat === "hero" && r.v === "h";
+      })
+      .reduce(function (s2, r) {
+        return s2 + r.behind;
+      }, 0);
+    const age = (Date.now() - st.ts) / 1000;
+    html +=
+      '<section class="panel"><header><div><h1>' +
+      esc(v.name) +
+      '</h1><div class="sub">' +
+      esc(st.tag) +
+      " · Town Hall " +
+      st.th +
+      (st.bh ? " · Builder Hall " + st.bh : "") +
+      " · export from " +
+      when(st.ts) +
+      (age > 86400
+        ? ' <span class="pill warn">' + CP.fmtDur(age) + " old</span>"
+        : "") +
+      "</div></div>" +
+      '<div class="row">' +
+      (CAN_CLIP
+        ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>'
+        : "") +
+      '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new export</button></div></header>' +
+      '<div class="kpis">' +
+      kpi(
+        "Max TH" + st.th + " (builders)",
+        sch.laneEnd.builder ? day(sch.laneEnd.builder) : "—",
+        sch.builders +
+          " builders · " +
+          v.settings.maxHeroes +
+          " heroes at once",
+      ) +
+      kpi(
+        "Lab done",
+        sch.laneEnd.lab ? day(sch.laneEnd.lab) : "—",
+        "every queued research",
+      ) +
+      kpi(
+        "Pets done",
+        sch.laneEnd.pet ? day(sch.laneEnd.pet) : "—",
+        "Pet House queue",
+      ) +
+      kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps") +
+      "</div></section>";
+    const dueAll = allReminders()
+      .filter(function (r) {
+        return !r.done && r.at <= Date.now() + 86400000;
+      })
+      .slice(0, 5);
+    if (dueAll.length)
+      html +=
+        '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' +
+        dueAll.map(remLi).join("") +
+        "</div></section>";
+    const fxOn = d.fx.used.filter(function (u) {
+      return u.on;
+    });
+    if (fxOn.length || d.fx.auto.length)
+      html +=
+        '<section class="panel"><header><h2>Items in effect</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
+        fxOn
+          .map(function (u) {
+            return '<span class="pill fx">' + esc(u.def.n) + "</span>";
+          })
+          .concat(
+            d.fx.auto.map(function (a) {
+              return (
+                '<span class="pill fx">' + esc(a.n) + " L" + a.lvl + "</span>"
+              );
+            }),
+          )
+          .join(" ") +
+        '</div><p class="tiny muted">Counted in the dates on this page.</p></section>';
+    const nowMs = Date.now();
+    const freeTxt = freeSummary(freeNow(d), ["builder", "lab", "pet"]);
+    html +=
+      '<section class="panel"><header><h2>Start next</h2><span class="sub">' +
+      (freeTxt
+        ? '<span class="pill warn">' + esc(freeTxt) + "</span>"
+        : "from your Plan order") +
+      '</span></header><div class="list">' +
+      (next.length
+        ? next
+            .map(function (t) {
+              const now = t.start <= nowMs;
+              return (
+                '<div class="li lane-' +
+                t.lane +
+                '"><span class="dot"></span><div><div class="t">' +
+                esc(t.name) +
+                " " +
+                t.from +
+                " → " +
+                t.to +
+                '</div><div class="s">' +
+                LANE_ONE[t.lane] +
+                (now ? " free now" : " frees " + when(t.start)) +
+                " · takes " +
+                CP.fmtDur(t.secs) +
+                (t.cost ? " · " + amt(t.cost, t.res) : "") +
+                '</div></div><div class="r' +
+                (now ? " due" : "") +
+                '">' +
+                (now ? "start now" : rel(t.start)) +
+                "</div></div>"
+              );
+            })
+            .join("")
+        : '<p class="muted">Your queues are empty.</p>') +
+      "</div>" +
+      (freeTxt ? staleNote(d) : "") +
+      "</section>";
+  } else if (cur === "running") {
+    html += runningHtml(d, v, running);
+  } else if (cur === "progress") {
+    html +=
+      '<div class="grid2">' +
+      progPanel(d, v, "h") +
+      (st.bh ? progPanel(d, v, "b") : "") +
+      "</div>";
+  } else if (cur === "changes") {
+    const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db);
+    const df2 = CP.diff(a, st, d.db);
+    html +=
+      '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' +
+      df2.days.toFixed(1) +
+      " days</span></header>" +
+      diffHtml(df2) +
+      "</section>";
+  }
+  return html;
+}
+const RUN_LANES = [
+  ["builder", "Builders"],
+  ["lab", "Laboratory"],
+  ["pet", "Pet House"],
+  ["bb", "Builder Base builders"],
+  ["bblab", "Star Laboratory"],
+];
+function runningHtml(d, v, running) {
+  const now = Date.now();
+  const f = freeNow(d);
+  let html = "";
+  let anyFree = false;
+  RUN_LANES.forEach(function (L) {
+    const lane = L[0];
+    const list = running.filter(function (t) {
+      return t.lane === lane;
+    });
+    if (!laneOn(d, lane) && !list.length) return;
+    const busy = list.filter(function (t) {
+      return t.end > now;
+    }).length;
+    if (f[lane] && f[lane].free) anyFree = true;
+    let head = "";
+    if (lane === "builder") {
+      const total = d.sch.builders;
+      const free = Math.max(0, total - busy);
+      const heroes = list.filter(function (t) {
+        return t.cat === "hero" && t.end > now;
+      }).length;
+      head =
+        busy +
+        " of " +
+        total +
+        " upgrading" +
+        (heroes
+          ? " · " +
+            heroes +
+            " hero" +
+            (heroes > 1 ? "es" : "") +
+            " (max " +
+            v.settings.maxHeroes +
+            ")"
+          : "") +
+        (free ? ' <span class="pill warn">' + free + " free</span>" : "");
+    } else if (lane === "bb") {
+      const free = f.bb ? f.bb.free : 0;
+      head =
+        busy +
+        " upgrading" +
+        (free ? ' <span class="pill warn">' + free + " free</span>" : "");
+    } else head = busy ? "researching" : '<span class="pill warn">free</span>';
+    html +=
+      '<section class="panel lane-' +
+      lane +
+      '"><header><h2 class="lanehead"><span class="dot"></span>' +
+      L[1] +
+      '</h2><span class="sub">' +
+      head +
+      '</span></header><div class="list">' +
+      (list.length
+        ? list
+            .map(function (t) {
+              return runLi(d, t, now);
+            })
+            .join("")
+        : '<p class="muted small">Nothing ' + jobWord(lane) + " here.</p>") +
+      "</div>" +
+      laneStartHtml(d, v, lane, f[lane]) +
+      "</section>";
+  });
+  if (anyFree) html += staleNote(d);
+  return (
+    html ||
+    '<section class="panel"><p class="muted">Nothing upgrading or researching in this export.</p></section>'
+  );
+}
+function runLi(d, t, now) {
+  const e = d.db.ent(t.id);
+  const row = e ? CP.lvRow(e, t.to) : null;
+  const total = row && row[3] ? row[3] : 0;
+  const rem = Math.max(0, (t.end - now) / 1000);
+  const done = rem <= 0;
+  const pct = done
+    ? 100
+    : total && rem <= total
+      ? Math.round(100 * (1 - rem / total))
+      : null;
+  return (
+    '<div class="li run">' +
+    catIcon(t.cat) +
+    '<div><div class="t">' +
+    esc(t.name) +
+    ' <span class="muted">' +
+    t.from +
+    " → " +
+    t.to +
+    "</span>" +
+    fxPills(t) +
+    "</div>" +
+    '<div class="s">' +
+    (done ? "done, collect it in game" : "done " + when(t.end)) +
+    (thenStart(d, t) ? " · " + esc(thenStart(d, t)) : "") +
+    "</div>" +
+    (pct !== null
+      ? '<div class="track thin" role="progressbar" aria-label="' +
+        esc(t.name) +
+        ' progress" aria-valuenow="' +
+        pct +
+        '" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:' +
+        pct +
+        '%"></div></div>'
+      : "") +
+    '</div><div class="r' +
+    (done ? " due" : "") +
+    '">' +
+    (done ? "done" : rel(t.end)) +
+    "</div></div>"
+  );
+}
+function durShort(sec) {
+  return sec >= 2 * CP.DAY
+    ? CP.fmtNum(Math.round(sec / CP.DAY)) + "d"
+    : CP.fmtDur(sec);
+}
+function progPanel(d, v, vil) {
+  const st = d.state;
+  const cur = vil === "h" ? st.th : st.bh;
+  const max = Math.max(cur, CP.maxHall(d.db, vil));
+  const key = APP.cur + ":" + vil;
+  ui.progT = ui.progT || {};
+  const target = Math.min(max, ui.progT[key] || cur);
+  const P = CP.progressDetail(
+    st,
+    d.db,
+    v.manual,
+    vil,
+    target,
+    (+v.settings.unknownDays || 7) * CP.DAY,
+  );
+  const hall = vil === "h" ? "TH" : "BH";
+  let opts = "";
+  for (let t = Math.max(1, cur - 3); t <= max; t++)
+    opts +=
+      '<option value="' +
+      t +
+      '"' +
+      (t === target ? " selected" : "") +
+      ">" +
+      hall +
+      t +
+      (t === cur ? " (now)" : "") +
+      "</option>";
+  // incomplete data note for targets above the current hall
+  let note = "";
+  if (target > cur) {
+    const k = String(target),
+      kp = String(target - 1);
+    const ents = d.db.all().filter(function (e) {
+      return e.v === vil && e.cnt;
+    });
+    const known = ents.filter(function (e) {
+        return e.cnt[k] !== undefined;
+      }).length,
+      prev = ents.filter(function (e) {
+        return e.cnt[kp] !== undefined;
+      }).length;
+    if (known < prev * 0.7)
+      note =
+        '<div class="notice">' +
+        hall +
+        target +
+        " data is incomplete, so this target is a rough guide. Add what you know in Database.</div>";
+  }
+  let html =
+    '<section class="panel"><header><div><h2>' +
+    (vil === "h" ? "Home village" : "Builder Base") +
+    '</h2><div class="sub">' +
+    (target === cur
+      ? "max for your " + hall + cur
+      : "what " + hall + target + " max needs") +
+    "</div></div>" +
+    '<label class="f inline"><span>Target</span><select data-change="progT" data-vil="' +
+    vil +
+    '" aria-label="Target ' +
+    (vil === "h" ? "Town Hall" : "Builder Hall") +
+    '">' +
+    opts +
+    "</select></label></header>" +
+    note +
+    '<div class="progtop"><span class="big">' +
+    P.pct.toFixed(1) +
+    '%</span><span class="sub">of upgrade time done · ' +
+    durShort(P.tLeft) +
+    " left, all builder, lab and pet time added up" +
+    (P.guessed ? " (some times guessed)" : "") +
+    "</span></div>" +
+    '<div class="pcats">';
+  const sep = function (c) {
+    return c.cat === "wall" || c.cat === "equipment";
+  };
+  const own = P.cats.filter(sep);
+  P.cats
+    .filter(function (c) {
+      return !sep(c);
+    })
+    .concat(own)
+    .forEach(function (c, n, all) {
+      if (own.length && c === own[0])
+        html +=
+          '</div><h3 class="psep">Walls and hero equipment</h3><p class="tiny muted pnote">Counted by levels, not time, and not part of the ' +
+          hall +
+          ' progress above.</p><div class="pcats">';
+      const k = vil + ":" + c.cat;
+      const open = !!(ui.progOpen && ui.progOpen[k]);
+      const todo = c.items.filter(function (it) {
+        return it.pct < 100;
+      });
+      const maxed = c.items.filter(function (it) {
+        return it.pct >= 100;
+      });
+      html +=
+        '<div class="pcat"><button class="bar pbar" data-act="progCat" data-k="' +
+        k +
+        '" aria-expanded="' +
+        open +
+        '">' +
+        catIcon(c.cat, "sm") +
+        '<span class="pl">' +
+        esc(c.label) +
+        ' <span class="tiny muted">' +
+        (c.cat === "wall"
+          ? CP.fmtNum(c.maxed) + " of " + CP.fmtNum(c.total) + " pieces maxed"
+          : maxed.length + " of " + c.items.length + " maxed") +
+        (c.byLevel && !sep(c)
+          ? " · by levels"
+          : c.tLeft
+            ? " · " + durShort(c.tLeft) + " left"
+            : "") +
+        '</span></span><div class="track"><div class="fill' +
+        (c.pct < 70 ? " lo" : "") +
+        '" style="width:' +
+        c.pct +
+        '%"></div></div><span class="v">' +
+        c.pct.toFixed(1) +
+        '%</span><span class="chev" aria-hidden="true">›</span></button>';
+      if (open) {
+        html +=
+          '<div class="pitems">' +
+          todo
+            .map(function (it) {
+              const lvs = Object.keys(it.lv)
+                .map(Number)
+                .sort(function (a, b) {
+                  return b - a;
+                })
+                .map(function (l) {
+                  return "L" + l + (it.lv[l] > 1 ? " ×" + it.lv[l] : "");
+                })
+                .join(", ");
+              const parts = [];
+              if (it.locked)
+                parts.push(
+                  ["troop", "spell", "siege", "hero", "pet"].indexOf(c.cat) >= 0
+                    ? "not unlocked"
+                    : "not built",
+                );
+              else {
+                parts.push(lvs);
+                if (it.need > it.have)
+                  parts.push(it.need - it.have + " more to build");
+              }
+              parts.push("max " + it.cap);
+              if (it.tLeft)
+                parts.push(
+                  durShort(it.tLeft) +
+                    " left" +
+                    (it.guessed ? " (guessed)" : ""),
+                );
+              return (
+                '<div class="pit"><div><div class="t">' +
+                esc(it.name) +
+                (it.running
+                  ? ' <span class="pill">' + jobWord(null, c.cat) + "</span>"
+                  : "") +
+                '</div><div class="s">' +
+                esc(parts.join(" · ")) +
+                "</div>" +
+                '<div class="track thin"><div class="fill' +
+                (it.pct < 70 ? " lo" : "") +
+                '" style="width:' +
+                it.pct +
+                '%"></div></div></div><span class="v">' +
+                Math.floor(it.pct) +
+                "%</span></div>"
+              );
+            })
+            .join("") +
+          (maxed.length
+            ? '<p class="tiny muted pmax">Maxed: ' +
+              esc(
+                maxed
+                  .map(function (it) {
+                    return it.name;
+                  })
+                  .join(", "),
+              ) +
+              "</p>"
+            : "") +
+          (!todo.length ? '<p class="small muted">All maxed.</p>' : "") +
+          "</div>";
+      }
+      html += "</div>";
+    });
+  return html + "</div></section>";
+}
+function kpi(k, v, h) {
+  return (
+    '<div class="kpi"><span class="k">' +
+    esc(k) +
+    '</span><span class="v">' +
+    esc(v) +
+    '</span><span class="h">' +
+    esc(h) +
+    "</span></div>"
+  );
+}
+function taskLi(d, t) {
+  const then = thenStart(d, t);
+  return (
+    '<div class="li lane-' +
+    t.lane +
+    '"><span class="dot"></span><div><div class="t">' +
+    esc(t.name) +
+    " " +
+    t.from +
+    " → " +
+    t.to +
+    '</div><div class="s">' +
+    LANE_LABEL[t.lane] +
+    " · done " +
+    when(t.end) +
+    (then ? " · " + esc(then) : "") +
+    '</div></div><div class="r">' +
+    rel(t.end) +
+    "</div></div>"
+  );
+}
+function nextFree(d) {
+  const f = freeNow(d);
+  const lanesSeen = {};
+  const out = [];
+  ["builder", "lab", "pet"].forEach(function (l) {
+    if (f[l])
+      f[l].ready.forEach(function (t) {
+        out.push(t);
+        lanesSeen[l] = (lanesSeen[l] || 0) + 1;
+      });
+  });
+  const max = Math.max(8, out.length);
+  d.sch.tasks
+    .filter(function (t) {
+      return (
+        !t.running &&
+        out.indexOf(t) < 0 &&
+        t.lane !== "bb" &&
+        t.lane !== "bblab"
+      );
+    })
+    .sort(function (a, b) {
+      return a.start - b.start;
+    })
+    .forEach(function (t) {
+      const k = t.lane;
+      lanesSeen[k] = (lanesSeen[k] || 0) + 1;
+      if (out.length < max && lanesSeen[k] <= (k === "builder" ? 4 : 1))
+        out.push(t);
+    });
+  return out;
+}
+function diffHtml(df2) {
+  let h = "";
+  h +=
+    "<h3>Finished</h3>" +
+    (df2.done.length
+      ? '<ul class="small">' +
+        df2.done
+          .map(function (x) {
+            return (
+              "<li>" +
+              esc(x.name) +
+              ": +" +
+              x.levels +
+              " level" +
+              (x.levels > 1 ? "s" : "") +
+              ' <span class="muted">(' +
+              lvMap(x.from) +
+              " → " +
+              lvMap(x.to) +
+              ")</span></li>"
+            );
+          })
+          .join("") +
+        "</ul>"
+      : '<p class="muted small">Nothing new.</p>');
+  h +=
+    "<h3>Started</h3>" +
+    (df2.started.length
+      ? '<ul class="small">' +
+        df2.started
+          .map(function (x) {
+            return (
+              "<li>" +
+              esc(x.name) +
+              " " +
+              x.from +
+              " → " +
+              x.to +
+              ' <span class="muted">done ' +
+              when(x.end) +
+              "</span></li>"
+            );
+          })
+          .join("") +
+        "</ul>"
+      : '<p class="muted small">Nothing new.</p>');
+  return h;
+}
+function lvMap(m) {
+  return (
+    Object.keys(m)
+      .map(function (k) {
+        return (m[k] > 1 ? m[k] + "×" : "") + "L" + k;
+      })
+      .join(", ") || "—"
+  );
+}

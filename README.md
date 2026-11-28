@@ -8,25 +8,26 @@ No account, no server, no tracking. Your data stays on your device.
 
 ## Features
 
-- **Import by paste.** Copy your village data in the game and tap **Paste**. The app reads the player tag inside the export, so each export lands in the right village; a new tag creates a new village. When you open the app it also checks the clipboard and offers to import a newer export.
+- **Import by paste.** Copy your village data in the game and tap the paste button in the side menu. The app reads the player tag inside the export, so each export lands in the right village; a new tag creates a new village. When you open the app it also checks the clipboard and offers to import a newer export.
 - **Several villages.** Keep your own and friends' villages side by side, each with its full export history. Switch from the avatar at the top left.
 - **Home.**
-  - *Overview:* finish dates and what to start next.
-  - *Running:* everything upgrading or researching, grouped by Builders, Laboratory, Pet House, Builder Base and Star Lab, with an icon for each job, a time bar, and a warning when a builder or the lab is free.
-  - *Progress:* how far you are toward any Town Hall or Builder Hall. Tap a category for each item's levels.
-  - *Changes:* what finished and started since your last export.
+  - _Overview:_ finish dates and what to start next.
+  - _Running:_ everything upgrading or researching, grouped by Builders, Laboratory, Pet House, Builder Base and Star Lab, with an icon for each job, a time bar, and what to start next whenever a builder or lab is free (taken from your Plan order).
+  - _Progress:_ how far you are toward any Town Hall or Builder Hall. Tap a category for each item's levels.
+  - _Changes:_ what finished and started since your last export.
 - **Progress by upgrade time.** Progress is the upgrade time you've done out of the total needed to max for the hall you pick. Unbuilt buildings and locked troops, spells, heroes and pets count as nothing done. Walls and hero equipment take no upgrade time, so they're shown on their own, by levels.
-- **Upgrades.** Every building, trap, wall, hero, pet, troop, spell, siege machine, equipment piece and helper, with levels, max, % done, levels behind, and cost and time left. Sort and filter by category, status, cost, time or % done. Hero equipment you haven't unlocked (level 1 in the export) is marked "not unlocked".
+- **Upgrades.** Every building, trap, wall, hero, pet, troop, spell, siege machine, equipment piece and helper, with levels, max, % done, levels behind, and cost and time left. Grouped by who does the work (Builders, Laboratory, Pet House, Blacksmith, Helpers), each with its % done, time left, when its queue finishes and cost left. Sort and filter by category, status, cost, time or % done, or turn grouping off to sort everything together. Hero equipment you haven't unlocked (level 1 in the export) is marked "not unlocked".
 - **Plan.** Ordered queues for builders (heroes and buildings), Laboratory, Pet House, Builder Base, Star Lab and Ore. The scheduler gives a start and finish date for every upgrade. Rules cover the number of builders, how many heroes may upgrade at once (to keep a war team ready), and time and cost discounts such as the Gold Pass.
-- **Calendar.** A month view and a 60-day agenda of finish times, plus export to your phone's calendar (`.ics`).
+- **Items in effect.** Tell the app about magic items you used since your last export (Builder, Research, Pet and Clock Tower Potions, Books, Hammers, or a helper you moved) and every date moves to match: timeline, start-next, calendar and reminders. Builder's Apprentice and Lab Assistant assigned in game are read from the export and counted automatically. The page shows how much sooner each queue finishes.
+- **Calendar.** A month view and a 60-day agenda of finish times, each saying what to start in the freed slot, a _Free now_ list of what you can start today, and export to your phone's calendar (`.ics`).
 - **Reminders.** Every village's reminders in one list, sorted into due now, today, tomorrow, this week and later.
-  - Upgrade reminders are made for you from each village's running and planned upgrades ("Builder free, next: …").
+  - Upgrade reminders are made for you from each village's running and planned upgrades ("Builder free, next: …"), plus a "Start …" reminder for any builder or lab that's free right now.
   - Add your own (Gold Pass ends, raid weekend) with daily or weekly repeats.
   - Add any or all to your phone's calendar, and get notifications while the app is open.
-- **Tools.** Where to use a Book (Building, Fighting, Spells, Heroes, Everything), a wall calculator (storage refills and Wall Rings), a progress report between any two exports, crafted defense modules, helpers, and a magic item list.
+- **Tools.** Hero equipment advice: the best pair you own for each hero, what to spend ore on, what to unlock or buy next, and a ranking for any Town Hall, from recent community tier lists (sources listed in the app). Where to use a Book (Building, Fighting, Spells, Heroes, Everything), a wall calculator (storage refills and Wall Rings), a progress report between any two exports, crafted defense modules, helpers, and a magic item list.
 - **Database.** Data health (unknown IDs, gaps, warnings), a map from export IDs to in-game names, and an editor to correct costs, times and Town Hall requirements. Your corrections are stored separately and survive app updates.
 - **Undo.** Every change shows an **Undo** button for a few seconds. The menu keeps Undo and Redo for the session, and Ctrl/Cmd+Z works too.
-- **Backup.** Save or copy one backup file with everything, and restore it on any device.
+- **Backup.** Save or copy one backup file with everything, and restore it on any device (**Settings → Backup**).
 - **Installable.** Works offline and installs as an app, with light and dark themes.
 
 ## Install on your phone
@@ -40,9 +41,9 @@ The app updates itself the next time you open it while online. If it looks out o
 
 ## Getting your village export
 
-In Clash of Clans: **Settings → More Settings → copy village data**. Then open the app. It offers to import the export from your clipboard, or you can tap **Paste**, or paste it into **Data → Import**.
+In Clash of Clans: **Settings → More Settings → copy village data**. Then open the app. It offers to import the export from your clipboard, or you can tap the paste button in the side menu (next to **Add village**), or paste it into **Data → Import**.
 
-Under **Data → Settings** you can make the clipboard import automatic, or turn it off.
+Under **Settings** (in the side menu) you can make the clipboard import automatic or turn it off, and choose which village opens: the last one you viewed, a default village, or ask every time.
 
 ## Your data
 
@@ -65,11 +66,12 @@ index.html          built app (served by GitHub Pages) — do not edit by hand
 manifest.json       web app manifest (name, icons, colours)
 sw.js               service worker (offline cache, updates)
 icon-*.png          app icons
-src/core.js         game logic: database, export parsing, caps, progress, scheduler, tools (no DOM)
-src/ui.js           interface: rendering, events, storage, undo, import/export
+src/core/           game logic, one file per concern: database, export parsing, caps, progress, scheduler, tools (no DOM)
+src/ui/             interface, one file per concern (joined into one script by the build)
 src/style.css       styles (light and dark themes)
 src/index.tpl.html  page template the build fills in
 data/db.json        upgrade database (generated, then corrected)
+data/equipment.json hero equipment rankings and how to get each piece (hand-curated, sourced)
 tools/build.py      builds index.html from src/ and data/
 tools/build_db.py   regenerates data/db.json from a clash-of-clans-data checkout
 tests/              core logic smoke test and an anonymised example export

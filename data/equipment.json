@@ -1,0 +1,634 @@
+{
+  "asOf": "2026-11-28",
+  "note": "Community rankings, not game data. Tiers are the majority of three recent tier lists (Skycoach Nov 2026, LDPlayer Jul 2026, Playhub Mar 2026); where they split, the newest wins. No source ranks equipment by Town Hall, so each Town Hall uses the overall order limited to what it can unlock. No source ranks what to buy first either, so that also follows the ranking. Portal Pendant and Revenge Deck are too new to be ranked. The Legendary Blizzard Axe (announced 17 Nov 2026) is not in the data yet. Rankings shift with balance changes: edit data/equipment.json.",
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Clash of Clans 1337wiki - Hero Equipment (43 pieces, updated for TH18)",
+      "url": "https://clash-of-clans.1337wiki.com/hero-equipment/",
+      "date": "2026-10-13"
+    },
+    {
+      "id": "s2",
+      "title": "Clash of Clans 1337wiki - Blacksmith (updated for TH18)",
+      "url": "https://clash-of-clans.1337wiki.com/blacksmith/",
+      "date": "2026-10-01"
+    },
+    {
+      "id": "s3",
+      "title": "Clash of Clans 1337wiki - Max Levels (TH8-TH18)",
+      "url": "https://clash-of-clans.1337wiki.com/max-levels/",
+      "date": "2026-10-01"
+    },
+    {
+      "id": "s4",
+      "title": "Supercell - Introducing Hero Equipment",
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/introducing-hero-equipment",
+      "date": "2023-12-12"
+    },
+    {
+      "id": "s5",
+      "title": "Supercell - Town Hall 17 update (Hero Hall rework)",
+      "url": "https://supercell.com/en/games/clashofclans/blog/game-updates/the-town-hall-17-update-is-here-2/",
+      "date": "2024-11-25"
+    },
+    {
+      "id": "s7",
+      "title": "Supercell - More ore for your gems",
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/more-ore-for-your-gems/",
+      "date": "2026-10-02"
+    },
+    {
+      "id": "s8",
+      "title": "Supercell - An all-new Equipment rarity is coming (Legendary / Blizzard Axe)",
+      "url": "https://supercell.com/en/games/clashofclans/blog/news/an-all-new-equipment-rarity-is-coming-to-clash-of-clans-2/",
+      "date": "2026-11-17"
+    },
+    {
+      "id": "s9",
+      "title": "Skycoach - Clash of Clans Hero Equipment Tier List (Nov 2026)",
+      "url": "https://skycoach.gg/blog/clash-of-clans/articles/hero-equipment-tier-list",
+      "date": "2026-11-04"
+    },
+    {
+      "id": "s10",
+      "title": "LDPlayer - Clash of Clans Hero Equipment Tier List (July 2026)",
+      "url": "https://www.ldplayer.net/blog/clash-of-clans-hero-best-hero-equipment-guide.html",
+      "date": "2026-07-09"
+    },
+    {
+      "id": "s11",
+      "title": "Playhub - Clash of Clans Hero Equipment Tier List 2026",
+      "url": "https://playhub.com/blog/clash-of-clans/hero-equipment-tier-list-945019",
+      "date": "2026-03-31"
+    },
+    {
+      "id": "s15",
+      "title": "Clashbuilder - Best Hero Equipment CoC 2026 (search snippet only; used for some pairs)",
+      "url": "https://clashbuilder.com/clash-of-clans/articles/best-hero-equipment",
+      "date": null
+    }
+  ],
+  "overall": [
+    "90000004",
+    "90000048",
+    "90000040",
+    "90000052",
+    "90000014",
+    "90000022",
+    "90000017",
+    "90000043",
+    "90000012",
+    "90000013",
+    "90000034",
+    "90000024",
+    "90000056",
+    "90000032",
+    "90000039",
+    "90000059",
+    "90000008",
+    "90000051",
+    "90000020",
+    "90000035",
+    "90000049",
+    "90000010",
+    "90000050",
+    "90000006",
+    "90000015",
+    "90000003",
+    "90000016",
+    "90000044",
+    "90000009",
+    "90000047",
+    "90000042",
+    "90000001",
+    "90000005",
+    "90000019",
+    "90000057",
+    "90000007",
+    "90000011",
+    "90000053",
+    "90000000",
+    "90000002",
+    "90000041",
+    "90000060",
+    "90000061"
+  ],
+  "byTH": {},
+  "upgrade": [
+    "90000004",
+    "90000040",
+    "90000014",
+    "90000052",
+    "90000048",
+    "90000043",
+    "90000017",
+    "90000024",
+    "90000022",
+    "90000012",
+    "90000032"
+  ],
+  "unlock": [],
+  "pairs": {
+    "BK": [
+      ["90000014", "90000008"],
+      ["90000014", "90000032"]
+    ],
+    "AQ": [
+      ["90000048", "90000017"],
+      ["90000048", "90000039"]
+    ],
+    "GW": [
+      ["90000004", "90000022"],
+      ["90000004", "90000024"]
+    ],
+    "RC": [
+      ["90000040", "90000006"],
+      ["90000040", "90000012"]
+    ],
+    "MP": [
+      ["90000043", "90000035"],
+      ["90000043", "90000049"]
+    ],
+    "DD": [
+      ["90000052", "90000056"],
+      ["90000052", "90000057"],
+      ["90000052", "90000016"]
+    ]
+  },
+  "eq": {
+    "90000000": {
+      "name": "Barbarian Puppet",
+      "hero": "BK",
+      "tier": "D",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Summons raged Barbarians",
+      "why": "D in Skycoach and LDPlayer, C in Playhub.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000001": {
+      "name": "Rage Vial",
+      "hero": "BK",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Rages the King",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000008": {
+      "name": "Earthquake Boots",
+      "hero": "BK",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 1",
+      "uses": "Earthquake that damages buildings and walls",
+      "why": "A in Skycoach and LDPlayer, S in Playhub.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000011": {
+      "name": "Vampstache",
+      "hero": "BK",
+      "tier": "C",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 3",
+      "uses": "Heals the King with each hit",
+      "why": "C in all three lists.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000010": {
+      "name": "Giant Gauntlet",
+      "hero": "BK",
+      "tier": "B",
+      "get": "event",
+      "how": "Epic from the Cookie Rumble event (Dec 2023). Past event epics come back in the Trader for gems.",
+      "uses": "King grows giant, hits an area and takes less damage",
+      "why": "B in Skycoach and LDPlayer, A in Playhub. Was top BK pick in the 2024 ClashDaddy page.",
+      "released": "2023-12",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000014": {
+      "name": "Spiky Ball",
+      "hero": "BK",
+      "tier": "S",
+      "get": "event",
+      "how": "Epic from the Clash with Haaland event (May 2024). Past event epics come back in the Trader for gems.",
+      "uses": "Throws a spiked ball that bounces between buildings",
+      "why": "S in all three lists; top BK pick in Skycoach and Playhub.",
+      "released": "2024-05",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000032": {
+      "name": "Snake Bracelet",
+      "hero": "BK",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Snake Festival event (Feb 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in Skycoach and LDPlayer, S in Playhub.",
+      "released": "2025-02",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000051": {
+      "name": "Stick Horse",
+      "hero": "BK",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Wise Warriors event (Feb 2026). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in LDPlayer and Playhub, B in Skycoach.",
+      "released": "2026-02",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000002": {
+      "name": "Archer Puppet",
+      "hero": "AQ",
+      "tier": "D",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Summons Archers",
+      "why": "D in Skycoach and LDPlayer, C in Playhub.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000003": {
+      "name": "Invisibility Vial",
+      "hero": "AQ",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Queen turns invisible for a few seconds",
+      "why": "B in all three lists.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000017": {
+      "name": "Giant Arrow",
+      "hero": "AQ",
+      "tier": "S",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 2",
+      "uses": "A giant arrow that pierces deep into the base",
+      "why": "S in all three lists.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000020": {
+      "name": "Healer Puppet",
+      "hero": "AQ",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 5",
+      "uses": "Summons Healers",
+      "why": "A in LDPlayer per-hero and Playhub, B in Skycoach.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000015": {
+      "name": "Frozen Arrow",
+      "hero": "AQ",
+      "tier": "B",
+      "get": "event",
+      "how": "Epic from the Dragon Festival event (Feb 2024). Past event epics come back in the Trader for gems.",
+      "uses": "Arrows that slow what they hit",
+      "why": "B in all three lists.",
+      "released": "2024-02",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000039": {
+      "name": "Magic Mirror",
+      "hero": "AQ",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Anime Clash event (Aug 2024). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in Skycoach and Playhub, S per-hero in LDPlayer.",
+      "released": "2024-08",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000048": {
+      "name": "Action Figure",
+      "hero": "AQ",
+      "tier": "S",
+      "get": "event",
+      "how": "Epic from the Friend or Foe event (Apr 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "S in all three lists; SS in LDPlayer overall.",
+      "released": "2025-04",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000059": {
+      "name": "Monolith Arrow",
+      "hero": "AQ",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Anime Fury event (Jun 2026). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in Skycoach, S per-hero in LDPlayer. Tie broken by Skycoach (most recent).",
+      "released": "2026-06",
+      "src": ["s1", "s9", "s10"]
+    },
+    "90000004": {
+      "name": "Eternal Tome",
+      "hero": "GW",
+      "tier": "S",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Warden and nearby troops are immune to damage for a few seconds",
+      "why": "SS in LDPlayer, S in Skycoach and Playhub.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000005": {
+      "name": "Life Gem",
+      "hero": "GW",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Nearby troops get more hitpoints",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000024": {
+      "name": "Rage Gem",
+      "hero": "GW",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 4",
+      "uses": "Nearby troops deal more damage",
+      "why": "A in Skycoach and LDPlayer, S in Playhub.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000034": {
+      "name": "Healing Tome",
+      "hero": "GW",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 6",
+      "uses": "Heals the Warden and nearby troops",
+      "why": "A in all three lists.",
+      "released": "2023-12",
+      "src": ["s4", "s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000019": {
+      "name": "Heroic Torch",
+      "hero": "GW",
+      "tier": "B",
+      "get": "event",
+      "how": "Epic from the Splash Bash event (Aug 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "B in LDPlayer and Playhub, A in Skycoach.",
+      "released": "2025-08",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000022": {
+      "name": "Fireball",
+      "hero": "GW",
+      "tier": "S",
+      "get": "event",
+      "how": "Epic from the Super Dragon Spotlight event (Mar 2024). Past event epics come back in the Trader for gems.",
+      "uses": "Throws a fireball that damages an area",
+      "why": "S in all three lists.",
+      "released": "2024-03",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000041": {
+      "name": "Lavaloon Puppet",
+      "hero": "GW",
+      "tier": "D",
+      "get": "event",
+      "how": "Epic from the Mashup Mania event (Oct 2024). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "D in Skycoach and LDPlayer, C in Playhub.",
+      "released": "2024-10",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000006": {
+      "name": "Seeking Shield",
+      "hero": "RC",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Throws a shield that bounces between buildings",
+      "why": "B in all three lists.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000007": {
+      "name": "Royal Gem",
+      "hero": "RC",
+      "tier": "C",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Heals the Champion",
+      "why": "C in Playhub and LDPlayer per-hero (D), B in Skycoach.",
+      "released": "2023-12",
+      "src": ["s4", "s1", "s9", "s10", "s11"]
+    },
+    "90000009": {
+      "name": "Hog Rider Puppet",
+      "hero": "RC",
+      "tier": "B",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 7",
+      "uses": "Summons Hog Riders",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": null,
+      "src": ["s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000012": {
+      "name": "Haste Vial",
+      "hero": "RC",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 8",
+      "uses": "Champion moves and attacks faster",
+      "why": "A in Skycoach and LDPlayer, B in Playhub.",
+      "released": null,
+      "src": ["s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000013": {
+      "name": "Rocket Spear",
+      "hero": "RC",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Super Wall Breaker Spotlight event (Jun 2024). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in all three lists.",
+      "released": "2024-06",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000040": {
+      "name": "Electro Boots",
+      "hero": "RC",
+      "tier": "S",
+      "get": "event",
+      "how": "Epic from the Toyshop Throwdown event (Dec 2024). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "S in all three lists; top RC pick.",
+      "released": "2024-12",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000050": {
+      "name": "Frost Flake",
+      "hero": "RC",
+      "tier": "B",
+      "get": "event",
+      "how": "Epic from the Meltdown Mayhem event (Dec 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "B in Skycoach and LDPlayer overall, A in Playhub and LDPlayer per-hero.",
+      "released": "2025-12",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000042": {
+      "name": "Henchmen Puppet",
+      "hero": "MP",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "Summons Henchmen",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": null,
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000043": {
+      "name": "Dark Orb",
+      "hero": "MP",
+      "tier": "S",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "",
+      "why": "S in LDPlayer and Playhub, A in Skycoach.",
+      "released": null,
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000044": {
+      "name": "Metal Pants",
+      "hero": "MP",
+      "tier": "B",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 3",
+      "uses": "",
+      "why": "B in Skycoach and Playhub.",
+      "released": null,
+      "src": ["s2", "s1", "s9", "s11"]
+    },
+    "90000047": {
+      "name": "Noble Iron",
+      "hero": "MP",
+      "tier": "B",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 5",
+      "uses": "",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": null,
+      "src": ["s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000035": {
+      "name": "Dark Crown",
+      "hero": "MP",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Dark Deal event (Jun 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in LDPlayer and Playhub, B in Skycoach.",
+      "released": "2025-06",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000049": {
+      "name": "Meteor Staff",
+      "hero": "MP",
+      "tier": "A",
+      "get": "event",
+      "how": "Epic from the Cosmic Rock event (Oct 2025). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "A in LDPlayer and Playhub, B in Skycoach.",
+      "released": "2025-10",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000061": {
+      "name": "Portal Pendant",
+      "hero": "MP",
+      "tier": null,
+      "get": "event",
+      "how": "Epic from the Portal Panic event, paid in Rift Medals (Oct 2026).",
+      "uses": "",
+      "why": "Not ranked by any of the three tier lists used. Too new to rank.",
+      "released": "2026-10",
+      "src": ["s1"]
+    },
+    "90000052": {
+      "name": "Fire Heart",
+      "hero": "DD",
+      "tier": "S",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "",
+      "why": "S in Skycoach, SS in LDPlayer, A in Playhub.",
+      "released": "2026-02",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000057": {
+      "name": "Flame Blower",
+      "hero": "DD",
+      "tier": "B",
+      "get": "hero-default",
+      "how": "Free with the hero",
+      "uses": "",
+      "why": "B in LDPlayer and Playhub, C in Skycoach.",
+      "released": "2026-02",
+      "src": ["s1", "s9", "s10", "s11"]
+    },
+    "90000016": {
+      "name": "Electro Fangs",
+      "hero": "DD",
+      "tier": "B",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 10",
+      "uses": "",
+      "why": "B in Skycoach, A per-hero in LDPlayer. Tie broken by Skycoach.",
+      "released": "2026-04",
+      "src": ["s2", "s1", "s9", "s10"]
+    },
+    "90000056": {
+      "name": "Stun Blaster",
+      "hero": "DD",
+      "tier": "A",
+      "get": "blacksmith",
+      "how": "Free at Blacksmith level 9",
+      "uses": "",
+      "why": "A in Skycoach and LDPlayer overall, S per-hero in LDPlayer, B in Playhub.",
+      "released": "2026-02",
+      "src": ["s2", "s1", "s9", "s10", "s11"]
+    },
+    "90000053": {
+      "name": "Rocket Backpack",
+      "hero": "DD",
+      "tier": "C",
+      "get": "event",
+      "how": "Epic from the Sound of Clash event (Apr 2026). Past event epics come back in the Trader for gems.",
+      "uses": "",
+      "why": "Tie broken by Skycoach (most recent).",
+      "released": "2026-04",
+      "src": ["s1", "s9", "s10"]
+    },
+    "90000060": {
+      "name": "Revenge Deck",
+      "hero": "DD",
+      "tier": null,
+      "get": "event",
+      "how": "Epic from the Awesome Medal event (Aug 2026); one source says it is now in the Trader for Quest Medals.",
+      "uses": "",
+      "why": "Not in any of the three tier lists. Too new to rank.",
+      "released": "2026-08",
+      "src": ["s1"]
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude working in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this is
 
@@ -11,38 +11,52 @@ The owner plays a Town Hall 17 village and tracks a friend's village ("Rohan") i
 ## Layout
 
 - `index.html` — **generated**. Never edit by hand; run `python3 tools/build.py`.
-- `src/core.js` — pure logic, no DOM; works in Node and the browser (exports `module.exports` or `window.CP`).
-- `src/ui.js` — all rendering, events, storage, undo, import/export.
+- `src/core/NN-name.js` — pure logic, no DOM, split by concern (base constants, db, caps, parse, summary, priorities, schedule, diff, magic, books, walls, equipment, ore, health, ics, format, api). Same one-closure rule as the UI below; `99-api.js` lists what is exported (`module.exports` in Node, `window.CP` in the browser), so add new functions there.
+- `src/ui/NN-name.js` — the UI, split by concern (state and undo, derive, format, shell, start-next suggestions, one file per page, sheet, import, events, view, boot). The parts are **one closure**: `build.py` joins them in file-name order inside a single `(function () { 'use strict'; … })()`, so they share every top-level name and none has its own scope. Function declarations hoist across parts; a top-level `const`/`let` is only usable once its part has run, so code that runs at load time (not inside a function called later) must come after what it uses. Pick the prefix number to set the order.
 - `src/style.css` — tokens in `:root`, dark theme under `prefers-color-scheme` and `[data-theme="dark"]`. Mobile first: bottom tab bar, side rail at ≥900px. Fonts: Lilita One (`--font-display`: headings, dates, big numbers, avatar) and Nunito (`--font-body`). Lilita One has one weight, so keep `font-weight: 400` wherever it is used.
-- `src/index.tpl.html` — template with `/*CSS*/ /*DB*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
+- `src/index.tpl.html` — template with `/*CSS*/ /*DB*/ /*EQ*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
 - `data/db.json` — upgrade database (see below).
+- `data/equipment.json` — hand-curated hero equipment rankings and how each piece is obtained (see "Hero equipment rankings" below). Not generated; `build_db.py` never touches it.
 - `tools/build.py` — assembles `index.html`; `--bump` updates `VERSION` in `sw.js`.
 - `tools/build_db.py` — regenerates `data/db.json` from a clash-of-clans-data checkout and applies hand corrections.
-- `tests/test_core.js` + `tests/example-export.json` — smoke test with an anonymised export.
+- `tests/test_core.js` + `tests/example-export.json` — smoke test with an anonymised export. `tests/load.js` joins `src/core/` the same way the build does and loads it as a module (and compiles `src/ui/`); keep its join in step with `tools/build.py`.
+- `build.py` and `tests/load.js` stop if `src/core.js` or `src/ui.js` exists next to its folder: an edit to the old single file would otherwise be silently ignored.
 - `manifest.json`, `sw.js` (network-first for the page, cache-first for assets and Google Fonts), `icon-*.png`, `.nojekyll`.
 
 ## Commands
 
 ```sh
 node tests/test_core.js          # must pass before committing
-python3 tools/build.py --bump    # rebuild index.html and bump the service worker cache
+python3 tools/build.py           # rebuild index.html only (local iteration)
+python3 tools/build.py --bump    # rebuild index.html and bump the service worker cache (release)
+python3 -m http.server 8000      # preview at http://localhost:8000 (the service worker registers only on https or localhost)
 ```
+
+Formatting: Prettier with its defaults (no config file; VS Code formats on save with it). Run `npx prettier --write .`; `.prettierignore` keeps out the generated `index.html` and `data/db.json` and the raw test export. Python files are not formatted. `build.py --bump` accepts either quote style for `VERSION` in `sw.js`.
+
+No `package.json`, dependencies, linter or CI. The smoke test is one plain `assert` script with no runner: it stops at the first failing assertion, so there is no way to run one check alone. It also compiles the assembled `src/ui/` parts (no UI behaviour is tested).
+
+The UI reads the database and seed state from the `#db-json` and `#seed-json` script tags that the build fills in, so it runs only inside the built `index.html`. Rebuild before checking a UI change in the browser.
 
 Always commit `index.html` and `sw.js` together with source changes, otherwise installed apps keep the old version.
 
-The smoke test covers: TH17 gates and caps, the scheduler's 2-heroes-at-once rule, duration and number parsing, L1 equipment counted as not unlocked, the diff for newly unlocked equipment, and time-based progress (range, target, walls and equipment kept out). Add a check there when you change core logic.
+The smoke test covers: TH17 gates and caps, the scheduler's 2-heroes-at-once rule, duration and number parsing, L1 equipment counted as not unlocked, the diff for newly unlocked equipment, and time-based progress (range, target, walls and equipment kept out), the start-next suggestions (`startNow`, `nextAfter`), magic items (potion, book, items before the export, helpers from the export), equipment advice (ranking covers every database piece, per-TH availability, Ore queue default) and Builder Base heroes not waiting on home heroes. Add a check there when you change core logic.
 
-## UI conventions (`src/ui.js`)
+## UI conventions (`src/ui/`)
 
 - HTML is built from strings; every value inserted must go through `esc()`. Helpers that return markup (`amt`, `costStr`, `resIcon`, `catIcon`, `levelsStr`) are already safe; never pass their output through `esc()` again (it shows the raw markup).
 - Events are delegated via `data-act`, `data-change`, `data-input`, `data-tab`, `data-setting` attributes. An element with both `data-tab` and `data-act` is handled as `data-act`.
-- Shell: header with the village avatar (opens the side drawer: switch or add village, go to any page, undo/redo, backup, theme), page tabs (bottom bar on phones, side rail at ≥900px; Database and Data only in the drawer on phones), and sub-tabs at the top of each page via `subtabs(page, items)`, remembered in `ui.sub[page]`.
-- Pages and sub-tabs: Home (overview, running, progress, changes), Upgrades (home village, Builder Base), Plan (queue, timeline, rules), Calendar (month, agenda), Reminders (all, upgrades, my reminders), Tools (books, walls, report, items, helpers, crafted), Database (health, map, edit), Data (import, village, backup, settings).
+- Shell: header with the village avatar and name only (opens the side drawer). The drawer: "Villages" with Add village (Data → Import) and a paste-from-clipboard icon button next to it; one card per village (tap to switch; the avatar with a pencil badge is its edit button, `editV`, which switches to it and opens Data → This village); go to any page; undo/redo. Page tabs: bottom bar on phones, side rail at ≥900px; Database and Data only in the drawer on phones; tabs with `menu: 1` (Settings) only in the drawer. Sub-tabs at the top of each page via `subtabs(page, items)`, remembered in `ui.sub[page]`.
+- Pages and sub-tabs: Home (overview, running, progress, changes), Upgrades (home village, Builder Base), Plan (queue, timeline, items in effect, rules), Calendar (month, agenda), Reminders (all, upgrades, my reminders), Tools (a list of cards, not sub-tabs: equipment, books, report, walls, items, helpers, crafted; each tool has a back bar, `TOOLS` in `45-tools.js`, and `ui.sub.tools = ""` or `#tools` is the list), Database (health, map, edit), Data (import, village), Settings (general: clipboard check, village on open, theme; backup: save, restore, start over). Old `#files/settings` and `#files/backup` views are mapped to Settings (`oldView()` in `80-view.js`).
 - The open page and sub-tab survive refreshes and reopening: URL hash `#tab/sub` plus localStorage key `clashPlanner.view` (`saveView()`).
 - `render()` replaces the whole page, so it saves and restores scroll positions for `KEEP_SCROLL` (main, sub-tab bars, chip rows, tables, nav, drawer). Switching sub-tab or page scrolls the content to the top on purpose.
 - Undo: every `save()` that changes data (not display prefs like theme or clipboard mode, and not the current village) keeps the previous state. The next toast gets an Undo button, the drawer lists Undo/Redo, and Ctrl/Cmd+Z works. Up to 25 steps, kept in sessionStorage (`clashPlanner.undo`), so they survive a refresh but not closing the app. Give a new action a label in `ACT_LABEL`. Destructive actions still ask first (`confirmBox`).
-- Storage full: when `localStorage.setItem` fails, `storageBar()` shows a warning with Save backup and "Thin old exports" (`thinSnaps()`: keeps the last 60 days plus one export per week, and always the first and latest).
+- Storage full: there is no "Saved" badge; when `localStorage.setItem` fails, `storageBar()` shows a warning with Save backup and "Thin old exports" (`thinSnaps()`: keeps the last 60 days plus one export per week, and always the first and latest).
 - Clipboard: `checkClip()` runs on load, focus and visibility change (not when `FRAMED`). A newer export for a known tag, or a new tag, shows the offer banner (`prefs.clipMode` `offer`), imports directly (`auto`), or does nothing (`off`).
+- Start next (`35-suggest.js`): `freeNow(d)` wraps `CP.startNow` for the village's lanes (`laneOn`). It shows on Running (a Start next block under each lane with free slots, or why the slot stays free and a link to that Plan queue), Overview (free-now tasks first, marked "start now"), Calendar (a Free now panel on the agenda and on today; finish rows and the phone calendar export say "then start …" via `CP.nextAfter`) and Reminders. `staleNote(d)` says the suggestion is based on the export, since upgrades started in game after it can't be seen.
+- Upgrades: grouped by who does the work, not by category (`UPG_GROUPS`/`upgGroup()` in `41-upgrades.js`): home village Builders (buildings, traps, walls, heroes), Laboratory, Pet House, Blacksmith (equipment), Helpers, Other; Builder Base builders, Star Laboratory, Other. On by default (`ui.itemsGroup`; "Group by builder and lab" turns it off for a sort across everything). Each header adds up Home → Progress numbers (`progressDetail` at the current hall) over its categories, plus jobs running, when that schedule lane's queue finishes, and total cost left. Collapsed groups are kept in `ui.itemsShut`.
+- Equipment (`48-equipment.js`, Tools → Equipment): best owned pair per hero, what to spend ore on ("Use as Ore queue" writes it to `prio.ore`), what to unlock or buy next and how, and the full ranking for any Town Hall or overall, with the sources. `tierPill(id)` also marks equipment rows in Upgrades and the Plan queue.
+- Items in effect (`42-magic.js`, Plan → Items in effect): log of magic items used since the export (`v.magic`), helpers read from the export, and how much sooner each queue finishes (against a schedule without effects). Upgrades an item changed carry `t.fx` (item names), shown as pills on Running and the Timeline. Logging an item takes one off the Tools → Magic items inventory if it has any.
 - Running (Home): grouped by lane (`RUN_LANES`), category icons from `CAT_ICON` via `catIcon()`, time bar from the database level time.
 - Wording: builder jobs are "upgrading"; Laboratory, Pet House and Star Lab jobs are "researching" (`jobWord()`).
 - Resources: where space is tight, show short numbers with a resource icon (`amt(n, res)`, `costStr(cost)`) instead of resource words. Icons are drawn for the app (not game art) and have accessible names.
@@ -60,14 +74,17 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 - `null` cost or time means unknown. The scheduler then uses the "Unknown time" setting and marks the task as guessed.
 - Walls and hero equipment have 0 upgrade time at every level.
 
-### Core functions (`src/core.js`)
+### Core functions (`src/core/`)
 
 - `parseExport(raw, db)` → state `{ tag, ts, th, bh, items, unknown, lockedEq, crafting, boosts, misc }`. The export lists every piece of hero equipment, owned or not; unowned pieces show as level 1, so L1 equipment goes to `lockedEq` and not `items`.
 - `summarize(state, db, manual)` → `{ gates, rows }`: per-item levels, cap, behind, cost and time left. Adds rows for unbuilt buildings (`missing`) and locked equipment (`missing`, `locked`).
 - Caps are computed in `capOf()`: buildings by `t`; troops, spells and sieges by `t` and the Lab level allowed at that Town Hall; heroes by Hero Hall; pets by Pet House; equipment by Blacksmith; Builder Base by BH and Star Lab.
 - `progressDetail(state, db, manual, 'h'|'b', targetHall, unknownSecs)` powers Home → Progress. Progress is **upgrade time**: time spent on levels you have (plus the done part of running upgrades) ÷ time for every level from 1 to the target cap, across all copies the target hall allows. Unbuilt copies and locked troops, spells, heroes and pets count as nothing done. Walls and hero equipment have no upgrade time: they are not part of the TH/BH progress and show in their own section, measured by levels. Missing times use the village's "Unknown time" setting and are flagged as guessed.
-- `schedule(state, db, prio, settings, sum)` → `{ tasks, laneEnd, builders }`. It simulates the lanes `builder`, `lab`, `pet`, `bb` and `bblab`, starting from the export time. Running timers occupy lanes, heroes take builders and are capped by `maxHeroes`, each hero upgrades one level at a time, and unbuilt copies are built from level 0. `defaultPriorities()` builds the starting queues; `mergePrio()` in `ui.js` merges the user's order with them.
+- `schedule(state, db, prio, settings, sum)` → `{ tasks, laneEnd, builders }`. It simulates the lanes `builder`, `lab`, `pet`, `bb` and `bblab`, starting from the export time. Running timers occupy lanes, heroes take builders and home heroes are capped by `maxHeroes` (Builder Base heroes aren't), each hero upgrades one level at a time, and unbuilt copies are built from level 0. `defaultPriorities()` builds the starting queues; `mergePrio()` in `src/ui/10-derive.js` merges the user's order with them.
+- `magicEffects(state, log, {autoHelpers})` → `{ windows, finish, used, auto }` for `settings.effects`. `MAGIC` is the item catalogue: potions are speed-up windows on a lane (Builder 10×, Research and Pet 24× for 60 min; Clock Tower 10× for 30 min on both Builder Base lanes), books and hammers finish one upgrade, and Builder's Apprentice / Lab Assistant work 1 h a day at (level+1)× on their upgrade. Only uses at or after the export count. Helpers assigned in the export (`helper_recurrent` on a running entry; first help at export time + `helper_cooldown`) are added unless a logged helper of that kind replaces them. Upgrade keys: `r:id|level|timer` (running in the export), `p:id|toLevel` (not running). The scheduler runs work through the windows (`finishAt`, overlapping windows don't stack), finishes keyed upgrades at the use time, and returns `applied` (keys it matched) so the UI can flag logged items it couldn't place.
+- `startNow(sch, now)` → `{ [lane]: { slots, busy, free, ready, next } }`. A slot is free when no running timer from the export holds it at `now`; `ready` is the planned tasks the schedule already started there (`start <= now`), up to the free count; `next` is the first one that can't start yet. `schedule()` returns `slots` (lane sizes) for this. `nextAfter(sch, t)` is the planned task that takes over the slot `t` frees.
 - `diff(a, b, db)` → `{ done, started, days }` between two exports (equipment unlocked in between starts from level 1).
+- `eqAdvice(state, sum, db, eq, th?)` → `{ ranked, owned, upgrade, unlock, loadout, items }` for `data/equipment.json`. Availability (hero unlocked at that TH, Blacksmith level allowed) comes from the database; the order comes from the data: `eqRankFor(eq, th)` uses `byTH[nearest TH at or below]`, else `overall`. `upgrade` follows `eq.upgrade` then the ranking; `unlock` follows `eq.unlock` then the ranking, each with a `step` (`buy`, `blacksmith`, `hero`, `level1`, `later-th`). `defaultPriorities(sum, { eqOrder })` uses `upgrade` for the Ore queue.
 - Tools: `bookOptions`, `wallCalc`, `storageCap`, `orePlan`, `ics`/`icsEvents`, `dbGaps`, `villageWarnings`, `keyMap`.
 
 ### User overrides (stored in app state, never in db.json)
@@ -76,14 +93,25 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 
 ### App state (localStorage key `clashPlanner.v1`, also the backup file format)
 
-`{ v: 1, cur, prefs, reminders, villages: { id: { id, name, tag, snaps: [{ts, raw}], profile, settings, manual, prio } }, ov }`. `raw` is the untouched export JSON. Villages are matched by `tag` on import; duplicate timestamps are skipped.
+`{ v: 1, cur, prefs, reminders, villages: { id: { id, name, tag, snaps: [{ts, raw}], profile, settings, manual, prio, magic } }, ov }`. `raw` is the untouched export JSON. Villages are matched by `tag` on import; duplicate timestamps are skipped.
 
-- `prefs`: `clipMode` (`offer` default, `auto`, `off`; the old `autoClip` is migrated in `normalize()`), `clipSkip` (`tag|ts` of the export the user said "Not now" to), `theme` (`system`|`light`|`dark`), `notify` (in-app notifications on), `ack` (`{reminderId: ts}` for dismissed upgrade reminders), `notified` (`{reminderId: ts}`, capped at 500).
-- `settings` (per village): `builders` (0 = count from the export), `maxHeroes`, `builderPct`/`labPct`/`petPct` (time %), `costPct` + `discountUntil`, `bbBuilders`, `unknownDays`, `wallPct`.
+- `prefs`: `clipMode` (`offer` default, `auto`, `off`; the old `autoClip` is migrated in `normalize()`), `clipSkip` (`tag|ts` of the export the user said "Not now" to), `theme` (`system`|`light`|`dark`), `startMode` (village on open: `last` default keeps `cur`, `pick` opens `startVid`, `ask` opens the drawer when there are 2+ villages; applied by `startVillage()` in `90-boot.js` once per session, not on refresh; deleting the `startVid` village resets it to `last`), `notify` (in-app notifications on), `ack` (`{reminderId: ts}` for dismissed upgrade reminders), `notified` (`{reminderId: ts}`, capped at 500).
+- `magic` (per village): items used `[{id, item: MAGIC key, at (ms), target?: upgrade key, name?, lvl? (helper), x?, mins?, lane? (boosts)}]`. Entries from before the latest export stay in the log but aren't counted (Plan → Items in effect → Clear these).
+- `settings` (per village): `builders` (0 = count from the export), `autoHelpers` (`off` stops counting helpers from the export), `maxHeroes`, `builderPct`/`labPct`/`petPct` (time %), `costPct` + `discountUntil`, `bbBuilders`, `unknownDays`, `wallPct`.
 - `reminders`: custom reminders `[{id, vid | 'all', title, at (ms), repeat: 'none'|'daily'|'weekly', notes, done}]`. Marking a repeating reminder done moves `at` to the next future occurrence.
-- Upgrade reminders are not stored: `allReminders()` in `ui.js` derives them for every village from each schedule (running upgrades, plus planned ones in the next 14 days). Their id is `vid|lane|name|toLevel|endMinute`, so a new export with different timers creates new ids.
+- Upgrade reminders are not stored: `allReminders()` in `src/ui/44-reminders.js` derives them for every village from each schedule (running upgrades, plus planned ones in the next 14 days). Their id is `vid|lane|name|toLevel|endMinute`, so a new export with different timers creates new ids.
+- Free-slot reminders (kind `free`, "Start X") are derived too: one per `startNow` ready task, except where a finished timer's reminder already names that task as next. Id `vid|start|lane|name|toLevel|startMinute`.
 
-Other storage keys: `clashPlanner.view` (open page and sub-tabs, localStorage) and `clashPlanner.undo` (undo/redo stacks, sessionStorage).
+Other storage keys: `clashPlanner.view` (open page and sub-tabs, localStorage), `clashPlanner.undo` (undo/redo stacks, sessionStorage) and `clashPlanner.opened` (sessionStorage flag so the village-on-open choice applies only when the app is opened).
+
+## Hero equipment rankings (`data/equipment.json`)
+
+Community opinion, not game data, researched on 28 Nov 2026. Each piece has `tier` (S–D, null if unranked), `get`/`how` (how it is obtained), `uses` (what it does, only where well known), `why` (which tier lists put it where) and `src` (ids into `sources`).
+
+- Tiers are the majority of three tier lists (Skycoach Nov 2026, LDPlayer Jul 2026, Playhub Mar 2026); the newest wins when they split. `overall` is tier first, then Skycoach's order within a tier. `upgrade` merges the Playhub and LDPlayer ore priority lists. `pairs` come from the top tiers per hero plus one unverified snippet.
+- No source ranks equipment by Town Hall or ranks what to buy first, so `byTH` and `unlock` are empty and the code falls back to `overall`. Fill them only from a real source.
+- Not known: Trader gem prices per piece (`gems` is unused), tiers for Portal Pendant and Revenge Deck (too new), ids 90000062/90000063 (possibly the Legendary Blizzard Axe announced 17 Nov 2026).
+- When equipment is added to `db.json`, add it to `overall` too: the test checks that the ranking covers every database piece exactly once.
 
 ## Known data facts and corrections
 

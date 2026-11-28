@@ -1,30 +1,242 @@
-// Smoke test for src/core.js. Run: node tests/test_core.js
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const CP = require('../src/core.js');
-const db = CP.makeDB(JSON.parse(fs.readFileSync(path.join(__dirname, '../data/db.json'))), {});
-const st = CP.parseExport(fs.readFileSync(path.join(__dirname, 'example-export.json'), 'utf8'), db);
-assert.strictEqual(st.th, 17, 'Town Hall level');
+// Smoke test for the core (src/core/). Run: node tests/test_core.js
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const load = require("./load.js");
+const CP = load.core();
+load.compileUi(); // the UI must at least compile
+const db = CP.makeDB(
+  JSON.parse(fs.readFileSync(path.join(__dirname, "../data/db.json"))),
+  {},
+);
+const st = CP.parseExport(
+  fs.readFileSync(path.join(__dirname, "example-export.json"), "utf8"),
+  db,
+);
+assert.strictEqual(st.th, 17, "Town Hall level");
 const sum = CP.summarize(st, db, {});
-assert.deepStrictEqual([sum.gates.lab, sum.gates.hh, sum.gates.ph, sum.gates.bs], [15, 11, 11, 10], 'TH17 gates');
-const hero = sum.rows.find((r) => r.name === 'Barbarian King');
-assert.strictEqual(hero.cap, 100, 'King cap at TH17');
-const sch = CP.schedule(st, db, CP.defaultPriorities(sum), { maxHeroes: 2 }, sum);
-assert.ok(sch.tasks.length > 100, 'schedule produced tasks');
-const heroesAtOnce = (t) => sch.tasks.filter((x) => x.cat === 'hero' && x.start <= t && x.end > t).length;
-sch.tasks.filter((x) => x.cat === 'hero').forEach((x) => assert.ok(heroesAtOnce(x.start + 1000) <= 2, 'max 2 heroes at once'));
-assert.strictEqual(CP.parseDur('10d 12h'), 907200);
-assert.strictEqual(CP.parseNum('18.5M'), 18500000);
+assert.deepStrictEqual(
+  [sum.gates.lab, sum.gates.hh, sum.gates.ph, sum.gates.bs],
+  [15, 11, 11, 10],
+  "TH17 gates",
+);
+const hero = sum.rows.find((r) => r.name === "Barbarian King");
+assert.strictEqual(hero.cap, 100, "King cap at TH17");
+const sch = CP.schedule(
+  st,
+  db,
+  CP.defaultPriorities(sum),
+  { maxHeroes: 2 },
+  sum,
+);
+assert.ok(sch.tasks.length > 100, "schedule produced tasks");
+const heroesAtOnce = (t) =>
+  sch.tasks.filter(
+    (x) =>
+      x.cat === "hero" && x.lane === "builder" && x.start <= t && x.end > t,
+  ).length;
+sch.tasks
+  .filter((x) => x.cat === "hero" && x.lane === "builder")
+  .forEach((x) =>
+    assert.ok(heroesAtOnce(x.start + 1000) <= 2, "max 2 heroes at once"),
+  );
+assert.strictEqual(CP.parseDur("10d 12h"), 907200);
+assert.strictEqual(CP.parseNum("18.5M"), 18500000);
 // Level 1 equipment counts as not unlocked; unlocking + upgrading it once shows as one level gained.
-assert.ok(st.lockedEq.length > 0 && st.lockedEq.every((id) => !st.items[id]), 'L1 equipment is not unlocked');
-const raw2 = JSON.parse(fs.readFileSync(path.join(__dirname, 'example-export.json'), 'utf8'));
+assert.ok(
+  st.lockedEq.length > 0 && st.lockedEq.every((id) => !st.items[id]),
+  "L1 equipment is not unlocked",
+);
+const raw2 = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "example-export.json"), "utf8"),
+);
 const eqId = st.lockedEq.find((id) => db.ent(id));
-raw2.equipment.forEach((x) => { if (String(x.data) === eqId) x.lvl = 2; }); raw2.timestamp += 86400;
+raw2.equipment.forEach((x) => {
+  if (String(x.data) === eqId) x.lvl = 2;
+});
+raw2.timestamp += 86400;
 const df = CP.diff(st, CP.parseExport(raw2, db), db);
-assert.strictEqual(df.done.find((x) => x.id === eqId).levels, 1, 'unlocked equipment diff starts from L1');
+assert.strictEqual(
+  df.done.find((x) => x.id === eqId).levels,
+  1,
+  "unlocked equipment diff starts from L1",
+);
 // Time-based progress: between 0 and 100, walls and equipment kept out of the total, higher target is lower.
-const p17 = CP.progressDetail(st, db, {}, 'h'), p18 = CP.progressDetail(st, db, {}, 'h', 18);
-assert.ok(p17.pct > 0 && p17.pct < 100 && p18.pct < p17.pct, 'progress range and target');
-assert.ok(p17.byLevel.some((c) => c.cat === 'wall') && p17.byLevel.some((c) => c.cat === 'equipment'), 'walls and equipment by levels');
-console.log('ok —', sch.tasks.length, 'tasks, builders finish', new Date(sch.laneEnd.builder).toISOString().slice(0, 10));
+const p17 = CP.progressDetail(st, db, {}, "h"),
+  p18 = CP.progressDetail(st, db, {}, "h", 18);
+assert.ok(
+  p17.pct > 0 && p17.pct < 100 && p18.pct < p17.pct,
+  "progress range and target",
+);
+assert.ok(
+  p17.byLevel.some((c) => c.cat === "wall") &&
+    p17.byLevel.some((c) => c.cat === "equipment"),
+  "walls and equipment by levels",
+);
+// Start next: free slots get the planned task the schedule put there; a finished timer's slot goes to nextAfter().
+const atExport = CP.startNow(sch, st.ts + 1000);
+Object.keys(atExport).forEach((l) => {
+  const f = atExport[l];
+  assert.strictEqual(f.slots, sch.slots[l], l + " slots");
+  assert.ok(
+    f.ready.length <= f.free &&
+      f.ready.every(
+        (t) => !t.running && t.lane === l && t.start <= st.ts + 1000,
+      ),
+    l + " ready tasks fit the free slots",
+  );
+});
+assert.strictEqual(
+  atExport.builder.free,
+  0,
+  "all 6 builders busy in the example",
+);
+const labRun = sch.tasks.find((t) => t.running && t.lane === "lab");
+const afterLab = CP.startNow(sch, labRun.end + 1000).lab;
+assert.strictEqual(afterLab.free, 1, "lab free once its timer ends");
+assert.strictEqual(
+  afterLab.ready[0],
+  CP.nextAfter(sch, labRun),
+  "lab suggestion is the task that follows the finished research",
+);
+// Builder Base heroes don't wait on home heroes (heroes-at-once is a home village rule).
+const bbHero = sch.tasks
+  .filter((t) => t.lane === "bb" && t.cat === "hero" && !t.running)
+  .sort((a, b) => a.start - b.start)[0];
+const bbHeroAlone = CP.schedule(
+  st,
+  db,
+  Object.assign({}, CP.defaultPriorities(sum), { builder: [] }),
+  { maxHeroes: 2 },
+  sum,
+)
+  .tasks.filter((t) => t.lane === "bb" && t.cat === "hero" && !t.running)
+  .sort((a, b) => a.start - b.start)[0];
+assert.strictEqual(
+  bbHero.start,
+  bbHeroAlone.start,
+  "home hero plan does not move Builder Base heroes",
+);
+// Magic items in effect: potions speed a lane up, books finish an upgrade, helpers from the export take level hours a day.
+const pr = CP.defaultPriorities(sum);
+const H = 3600000;
+const runFx = (log, o) =>
+  CP.schedule(
+    st,
+    db,
+    pr,
+    { maxHeroes: 2, effects: CP.magicEffects(st, log, o) },
+    sum,
+  );
+const task = (s2, n, f) => s2.tasks.find((t) => t.name === n && t.from === f);
+const noFx = runFx([], { autoHelpers: false });
+const miner = task(noFx, "Miner", 9);
+const mKey = "r:" + miner.id + "|9|" + miner.timer;
+const pot = runFx([{ item: "researchPotion", at: st.ts }], {
+  autoHelpers: false,
+});
+assert.ok(
+  Math.abs(task(pot, "Giant", 8).end - task(noFx, "Giant", 8).end + 23 * H) <
+    60000,
+  "Research Potion: 24x for 1 hour saves 23 hours across the lab",
+);
+assert.deepStrictEqual(
+  task(pot, "Miner", 9).fx,
+  ["Research Potion"],
+  "boosted task says why",
+);
+assert.strictEqual(
+  task(
+    runFx([{ item: "bookFighting", at: st.ts + H, target: mKey }], {
+      autoHelpers: false,
+    }),
+    "Miner",
+    9,
+  ).end,
+  st.ts + H,
+  "book finishes the upgrade when used",
+);
+assert.strictEqual(
+  task(
+    runFx([{ item: "researchPotion", at: st.ts - 1000 }], {
+      autoHelpers: false,
+    }),
+    "Giant",
+    8,
+  ).end,
+  task(noFx, "Giant", 8).end,
+  "items used before the export are already in it",
+);
+const fx = CP.magicEffects(st, []);
+assert.ok(
+  fx.auto.some((a) => a.n === "Builder's Apprentice" && a.lvl === 8),
+  "helper assignment read from the export",
+);
+const duke = (s2) => task(s2, "Dragon Duke", 15).end - st.ts;
+assert.ok(
+  duke(noFx) - duke(runFx([])) > 13 * H,
+  "Builder's Apprentice L8 takes 8 hours a day off Dragon Duke",
+);
+// Hero equipment advice: rankings from data/equipment.json, availability from the database.
+const EQ = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../data/equipment.json")),
+);
+const eqIds = new Set(
+  db
+    .all()
+    .filter((e) => e.c === "equipment")
+    .map((e) => String(e.id)),
+);
+assert.deepStrictEqual(
+  new Set(EQ.overall),
+  eqIds,
+  "equipment ranking covers every piece in the database exactly once",
+);
+Object.values(EQ.pairs).forEach((ps) =>
+  ps.forEach((p) =>
+    assert.ok(
+      p.every((id) => eqIds.has(id)),
+      "pairs use known ids",
+    ),
+  ),
+);
+const ea = CP.eqAdvice(st, sum, db, EQ);
+assert.ok(
+  ea.upgrade.every((x) => x.owned && x.behind > 0),
+  "ore suggestions are owned, unmaxed pieces",
+);
+assert.ok(
+  ea.unlock.every((x) => !x.owned),
+  "unlock suggestions are pieces you do not have",
+);
+assert.ok(
+  ea.unlock.filter((x) => x.epic && x.heroOwned).every((x) => x.step === "buy"),
+  "missing epics for owned heroes are bought, not unlocked",
+);
+const ea9 = CP.eqAdvice(st, sum, db, EQ, 9);
+assert.ok(
+  ea9.ranked.length < ea.ranked.length &&
+    ea9.ranked.every(
+      (x) =>
+        ["barbarian-king", "archer-queen", "minion-prince"].indexOf(x.hero) >=
+          0 && x.bsNeed <= 2,
+    ),
+  "TH9 ranking only has TH9 heroes and Blacksmith 2 pieces",
+);
+const r9 = ea9.ranked.map((x) => x.id),
+  rAll = EQ.overall.filter((id) => r9.indexOf(id) >= 0);
+assert.deepStrictEqual(r9, rAll, "TH9 order follows the overall ranking");
+const eqPrio = CP.defaultPriorities(sum, {
+  eqOrder: ea.upgrade.map((x) => x.id),
+});
+assert.deepStrictEqual(
+  eqPrio.ore.map((p) => p.id),
+  ea.upgrade.slice(0, 8).map((x) => x.id),
+  "default Ore queue follows the equipment advice",
+);
+console.log(
+  "ok —",
+  sch.tasks.length,
+  "tasks, builders finish",
+  new Date(sch.laneEnd.builder).toISOString().slice(0, 10),
+);

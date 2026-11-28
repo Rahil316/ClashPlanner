@@ -1,0 +1,85 @@
+const DAY = 86400;
+const CAT_LABEL = {
+  townhall: "Town Hall",
+  defense: "Defenses",
+  trap: "Traps",
+  wall: "Walls",
+  army: "Army buildings",
+  resource: "Resource buildings",
+  other: "Other buildings",
+  hero: "Heroes",
+  pet: "Pets",
+  troop: "Troops",
+  spell: "Spells",
+  siege: "Siege machines",
+  equipment: "Hero equipment",
+  helper: "Helpers",
+  squad: "Squads",
+  guardian: "Guardians",
+  crafted: "Crafted defenses",
+  unknown: "Unknown",
+};
+const CAT_ORDER = [
+  "townhall",
+  "army",
+  "defense",
+  "trap",
+  "resource",
+  "other",
+  "wall",
+  "hero",
+  "pet",
+  "troop",
+  "spell",
+  "siege",
+  "squad",
+  "equipment",
+  "helper",
+  "unknown",
+];
+const RES_LABEL = {
+  G: "Gold",
+  E: "Elixir",
+  D: "Dark Elixir",
+  GE: "Gold/Elixir",
+  BG: "Builder Gold",
+  BE: "Builder Elixir",
+  GM: "Gems",
+  O: "Ore",
+  SCP: "Challenge pts",
+  "": "",
+};
+const LANE_OF_CAT = {
+  hero: "builder",
+  defense: "builder",
+  trap: "builder",
+  army: "builder",
+  resource: "builder",
+  other: "builder",
+  townhall: "builder",
+  troop: "lab",
+  spell: "lab",
+  siege: "lab",
+  pet: "pet",
+};
+// Known IDs that are town-hall gates
+const ID = {
+  TH: "1000001",
+  LAB: "1000007",
+  HH: "1000071",
+  PH: "1000068",
+  BS: "1000070",
+  BH: "1000034",
+  SL: "1000046",
+  BHUT: "1000015",
+  BOB: "1000064",
+  WALL: "1000010",
+  GS: "1000005",
+  ES: "1000003",
+  DS: "1000024",
+  CS: "1000097",
+};
+
+function deepClone(o) {
+  return JSON.parse(JSON.stringify(o));
+}
