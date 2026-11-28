@@ -22,7 +22,16 @@ const MAGIC_GROUPS = [
   ["Other", ["otherBoost"]],
 ];
 const HELPER_CATS = {
-  builder: ["hero", "defense", "trap", "army", "resource", "other", "townhall"],
+  builder: [
+    "hero",
+    "guardian",
+    "defense",
+    "trap",
+    "army",
+    "resource",
+    "other",
+    "townhall",
+  ],
   lab: ["troop", "spell", "siege"],
 };
 function fxPills(t) {

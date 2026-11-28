@@ -28,6 +28,7 @@ const CAT_ORDER = [
   "other",
   "wall",
   "hero",
+  "guardian",
   "pet",
   "troop",
   "spell",
@@ -51,6 +52,7 @@ const RES_LABEL = {
 };
 const LANE_OF_CAT = {
   hero: "builder",
+  guardian: "builder",
   defense: "builder",
   trap: "builder",
   army: "builder",

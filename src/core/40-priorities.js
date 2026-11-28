@@ -67,8 +67,9 @@ function defaultPriorities(sum, opts) {
   const bld = hv
     .filter(function (r) {
       return (
-        ["defense", "trap", "army", "resource", "other"].indexOf(r.cat) >= 0 &&
-        r.id !== ID.WALL
+        ["defense", "trap", "army", "resource", "other", "guardian"].indexOf(
+          r.cat,
+        ) >= 0 && r.id !== ID.WALL
       );
     })
     .sort(byName(DEFAULT_BUILD_ORDER));

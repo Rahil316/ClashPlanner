@@ -149,7 +149,15 @@ function queueHtml(d, lane) {
     return (
       (
         {
-          builder: ["hero", "defense", "trap", "army", "resource", "other"],
+          builder: [
+            "hero",
+            "guardian",
+            "defense",
+            "trap",
+            "army",
+            "resource",
+            "other",
+          ],
           lab: ["troop", "spell", "siege"],
           pet: ["pet"],
         }[lane] || []

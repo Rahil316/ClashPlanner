@@ -234,6 +234,37 @@ assert.deepStrictEqual(
   ea.upgrade.slice(0, 8).map((x) => x.id),
   "default Ore queue follows the equipment advice",
 );
+// Guardians (TH18) are in their own "guardians" section and take a builder while upgrading.
+// Free one builder in the example (all six are busy there), then start a guardian upgrade in it.
+const oneFree = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "example-export.json"), "utf8"),
+);
+delete oneFree.buildings.find((b) => b.timer && b.data !== 1000001).timer;
+const busyWith = (j) => {
+  const s = CP.parseExport(j, db),
+    m = CP.summarize(s, db, {});
+  const c = CP.schedule(s, db, CP.defaultPriorities(m), { maxHeroes: 2 }, m);
+  return { st: s, sch: c, busy: CP.startNow(c, s.ts + 1000).builder.busy };
+};
+const before = busyWith(oneFree);
+oneFree.guardians = [
+  { data: 107000000, lvl: 1 },
+  { data: 107000001, lvl: 1, timer: 284554, helper_timer: 0 },
+];
+const withG = busyWith(oneFree);
+assert.ok(withG.st.items["107000001"], "guardians section is read");
+assert.ok(
+  withG.sch.tasks.some(
+    (t) =>
+      t.name === "Smasher" && t.lane === "builder" && t.start <= withG.st.ts,
+  ),
+  "a running guardian upgrade holds a builder",
+);
+assert.strictEqual(
+  withG.busy,
+  before.busy + 1,
+  "a running guardian upgrade counts as a busy builder",
+);
 console.log(
   "ok —",
   sch.tasks.length,

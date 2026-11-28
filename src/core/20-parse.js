@@ -6,6 +6,7 @@ const SECTIONS = {
   siege_machines: "h",
   spells: "h",
   heroes: "h",
+  guardians: "h",
   pets: "h",
   equipment: "h",
   helpers: "h",

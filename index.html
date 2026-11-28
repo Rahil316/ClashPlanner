@@ -2432,6 +2432,7 @@ const CAT_ORDER = [
   "other",
   "wall",
   "hero",
+  "guardian",
   "pet",
   "troop",
   "spell",
@@ -2455,6 +2456,7 @@ const RES_LABEL = {
 };
 const LANE_OF_CAT = {
   hero: "builder",
+  guardian: "builder",
   defense: "builder",
   trap: "builder",
   army: "builder",
@@ -2648,6 +2650,7 @@ const SECTIONS = {
   siege_machines: "h",
   spells: "h",
   heroes: "h",
+  guardians: "h",
   pets: "h",
   equipment: "h",
   helpers: "h",
@@ -3175,8 +3178,9 @@ function defaultPriorities(sum, opts) {
   const bld = hv
     .filter(function (r) {
       return (
-        ["defense", "trap", "army", "resource", "other"].indexOf(r.cat) >= 0 &&
-        r.id !== ID.WALL
+        ["defense", "trap", "army", "resource", "other", "guardian"].indexOf(
+          r.cat,
+        ) >= 0 && r.id !== ID.WALL
       );
     })
     .sort(byName(DEFAULT_BUILD_ORDER));
@@ -6967,6 +6971,7 @@ const UPG_BUILD = {
   other: 1,
   wall: 1,
   hero: 1,
+  guardian: 1,
 };
 function upgGroup(r) {
   if (r.v === "b")
@@ -7160,7 +7165,16 @@ const MAGIC_GROUPS = [
   ["Other", ["otherBoost"]],
 ];
 const HELPER_CATS = {
-  builder: ["hero", "defense", "trap", "army", "resource", "other", "townhall"],
+  builder: [
+    "hero",
+    "guardian",
+    "defense",
+    "trap",
+    "army",
+    "resource",
+    "other",
+    "townhall",
+  ],
   lab: ["troop", "spell", "siege"],
 };
 function fxPills(t) {
@@ -7722,7 +7736,15 @@ function queueHtml(d, lane) {
     return (
       (
         {
-          builder: ["hero", "defense", "trap", "army", "resource", "other"],
+          builder: [
+            "hero",
+            "guardian",
+            "defense",
+            "trap",
+            "army",
+            "resource",
+            "other",
+          ],
           lab: ["troop", "spell", "siege"],
           pet: ["pet"],
         }[lane] || []

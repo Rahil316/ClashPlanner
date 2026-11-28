@@ -357,6 +357,7 @@ const UPG_BUILD = {
   other: 1,
   wall: 1,
   hero: 1,
+  guardian: 1,
 };
 function upgGroup(r) {
   if (r.v === "b")
