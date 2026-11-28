@@ -21,6 +21,8 @@ const API = {
   MAGIC: MAGIC,
   HELPERS: HELPERS,
   magicEffects: magicEffects,
+  prioFor: prioFor,
+  boostOf: boostOf,
   startNow: startNow,
   nextAfter: nextAfter,
   countBuilders: countBuilders,

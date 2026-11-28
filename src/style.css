@@ -1724,3 +1724,96 @@ th .ri {
 .main > .toolgrid:first-child {
   margin-top: 16px;
 }
+
+/* Overview → Workers: a checklist, ticked when every slot in that lane is working */
+.workers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.workers .wk {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "mark t" "mark s";
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 6px;
+  color: var(--ink);
+}
+
+.workers .wk:hover {
+  background: var(--surface-2);
+}
+
+.workers .mark {
+  grid-area: mark;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+}
+
+.workers .mark svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+
+.workers .ok .mark {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
+}
+
+.workers .idle .mark {
+  border-color: var(--bad);
+  border-style: dashed;
+}
+
+.workers .wt {
+  grid-area: t;
+  font-weight: 700;
+}
+
+.workers .ws {
+  grid-area: s;
+  font-size: 13px;
+}
+
+.workers .idle .ws {
+  color: var(--bad);
+}
+
+.workers .idle .ws .muted {
+  color: var(--muted);
+}
+
+.nw {
+  white-space: nowrap;
+}
+
+/* Tools → Magic items: potion effects, folded away */
+.boostedit {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.boostedit > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.boostedit .fields {
+  margin-top: 8px;
+}

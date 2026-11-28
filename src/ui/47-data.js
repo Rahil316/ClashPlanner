@@ -238,6 +238,29 @@ function aboutHtml() {
         eqSrc +
         "</ul></details>"
       : "") +
+    '<p class="small">The suggested upgrade order in Plan follows community guides for each Town Hall' +
+    (PRIO.asOf ? " (as of " + esc(PRIO.asOf) + ")" : "") +
+    ". " +
+    esc(PRIO.note || "") +
+    "</p>" +
+    '<details><summary>Upgrade order sources</summary><ul class="small">' +
+    (PRIO.sources || [])
+      .map(function (x) {
+        return (
+          "<li>" +
+          extLink(x.url, x.title) +
+          (x.date ? ' <span class="muted">(' + esc(x.date) + ")</span>" : "") +
+          "</li>"
+        );
+      })
+      .join("") +
+    '</ul><p class="small">How the guides\' wording was turned into names:</p><ul class="small">' +
+    (PRIO.mapping || [])
+      .map(function (x) {
+        return "<li>" + esc(x) + "</li>";
+      })
+      .join("") +
+    "</ul></details>" +
     "</section>" +
     '<section class="panel"><p class="small muted">This material is unofficial and is not endorsed by Supercell. For more information see ' +
     extLink(

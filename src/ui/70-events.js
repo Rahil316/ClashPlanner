@@ -665,6 +665,19 @@ document.addEventListener("change", function (ev) {
     render();
     return;
   }
+  if (t.hasAttribute("data-mfx")) {
+    const item = t.getAttribute("data-mfx"),
+      f = t.getAttribute("data-k");
+    const o = Object.assign({}, APP.ov.magic[item]);
+    if (+t.value > 0) o[f] = +t.value;
+    else delete o[f];
+    if (Object.keys(o).length) APP.ov.magic[item] = o;
+    else delete APP.ov.magic[item];
+    curAct = "potionFx";
+    save();
+    render();
+    return;
+  }
   if (t.hasAttribute("data-mi")) {
     v.profile.items[t.getAttribute("data-mi")] = +t.value || 0;
     save();

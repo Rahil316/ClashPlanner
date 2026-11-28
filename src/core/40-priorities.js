@@ -46,7 +46,37 @@ const DEFAULT_BUILD_ORDER = [
   "Gold Mine",
   "Elixir Collector",
 ];
+// Researched upgrade order (data/priorities.json) for one Town Hall: each section's list for that TH, else the
+// nearest TH below that has one. { builder, heroes, lab, pet } of names; empty lists when there is no data.
+function prioFor(order, th) {
+  const out = { builder: [], heroes: [], lab: [], pet: [] };
+  if (!order) return out;
+  Object.keys(out).forEach(function (sec) {
+    const lists = order[sec] || {};
+    const k = Object.keys(lists)
+      .map(Number)
+      .filter(function (x) {
+        return x <= th;
+      })
+      .sort(function (a, b) {
+        return b - a;
+      })[0];
+    if (k !== undefined) out[sec] = lists[k] || [];
+  });
+  return out;
+}
+// Default queues. With opts.order (data/priorities.json) and opts.th, the researched order for that Town Hall comes
+// first; anything it doesn't name follows in the app's own order.
 function defaultPriorities(sum, opts) {
+  const po = prioFor(opts && opts.order, (opts && opts.th) || 0);
+  // Position in the researched list first, then the fallback comparison.
+  const researched = function (list, then) {
+    return function (a, b) {
+      const ia = list.indexOf(a.name),
+        ib = list.indexOf(b.name);
+      return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib) || then(a, b);
+    };
+  };
   const hv = sum.rows.filter(function (r) {
     return r.v === "h" && r.cap && (r.behind > 0 || r.missing);
   });
@@ -61,9 +91,11 @@ function defaultPriorities(sum, opts) {
     .filter(function (r) {
       return r.cat === "hero";
     })
-    .sort(function (a, b) {
-      return heroChain(b) - heroChain(a);
-    });
+    .sort(
+      researched(po.heroes, function (a, b) {
+        return heroChain(b) - heroChain(a);
+      }),
+    );
   const bld = hv
     .filter(function (r) {
       return (
@@ -72,21 +104,25 @@ function defaultPriorities(sum, opts) {
         ) >= 0 && r.id !== ID.WALL
       );
     })
-    .sort(byName(DEFAULT_BUILD_ORDER));
+    .sort(researched(po.builder, byName(DEFAULT_BUILD_ORDER)));
   const lab = hv
     .filter(function (r) {
       return ["troop", "spell", "siege"].indexOf(r.cat) >= 0;
     })
-    .sort(function (a, b) {
-      return b.behind - a.behind;
-    });
+    .sort(
+      researched(po.lab, function (a, b) {
+        return b.behind - a.behind;
+      }),
+    );
   const pet = hv
     .filter(function (r) {
       return r.cat === "pet";
     })
-    .sort(function (a, b) {
-      return b.behind - a.behind;
-    });
+    .sort(
+      researched(po.pet, function (a, b) {
+        return b.behind - a.behind;
+      }),
+    );
   const bb = sum.rows
     .filter(function (r) {
       return (

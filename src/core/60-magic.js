@@ -92,6 +92,16 @@ const MAGIC = {
   },
 };
 const LAB_SECS = { units: 1, spells: 1, siege_machines: 1 };
+// What a boost item does: the user's edited values (Tools → Magic items, opts.boosts), else the catalogue's.
+// "Other boost" has no known value, so its speed and minutes come from the log entry.
+function boostOf(item, m, boosts) {
+  const def = MAGIC[item];
+  const o = (boosts && boosts[item]) || {};
+  return {
+    x: +o.x || +m.x || def.x,
+    mins: +o.mins || +m.mins || def.mins,
+  };
+}
 // Turns the village's log of used items, plus helpers assigned in the export, into schedule() effects.
 // Only uses at or after the export count: anything earlier is already in the export's timers.
 // A logged helper replaces that helper's assignment from the export (you moved it after the export).
@@ -121,8 +131,9 @@ function magicEffects(state, log, opts) {
     out.used.push({ m: m, def: def, on: on });
     if (!on) return;
     if (def.kind === "boost") {
-      const x = +m.x || def.x,
-        mins = +m.mins || def.mins;
+      const b = boostOf(m.item, m, def.pickLane ? null : opts.boosts),
+        x = b.x,
+        mins = b.mins;
       (def.pickLane && m.lane ? [m.lane] : def.lanes).forEach(function (lane) {
         out.windows.push({
           lane: lane,

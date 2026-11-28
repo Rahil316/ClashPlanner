@@ -310,6 +310,53 @@ function pTools(d, v) {
           );
         })
         .join("") +
-      "</div></section>";
+      "</div>" +
+      boostEditHtml() +
+      "</section>";
   return h + "</div>";
+}
+// Speed and length of each potion, used for every logged use. Game values by default; edited only here, tucked away.
+function boostEditHtml() {
+  const ov = APP.ov.magic || {};
+  const keys = Object.keys(CP.MAGIC).filter(function (k) {
+    const m = CP.MAGIC[k];
+    return m.kind === "boost" && !m.pickLane;
+  });
+  const changed = keys.some(function (k) {
+    return ov[k];
+  });
+  return (
+    '<details class="boostedit"' +
+    (changed ? " open" : "") +
+    "><summary>Potion effects" +
+    (changed ? ' <span class="pill run">edited</span>' : "") +
+    '</summary><p class="small muted">The usual game values. Change one only if your game shows something else; it applies to every use you log. Clear a box to go back to the game value.</p><div class="fields">' +
+    keys
+      .map(function (k) {
+        const m = CP.MAGIC[k],
+          o = ov[k] || {};
+        const inp = function (f, label, step) {
+          return (
+            '<label class="f"><span>' +
+            esc(m.n) +
+            " · " +
+            label +
+            '</span><input type="number" min="1" step="' +
+            step +
+            '" data-mfx="' +
+            k +
+            '" data-k="' +
+            f +
+            '" placeholder="' +
+            m[f] +
+            '" value="' +
+            esc(o[f] || "") +
+            '"></label>'
+          );
+        };
+        return inp("x", "speed (×)", "0.5") + inp("mins", "minutes", "1");
+      })
+      .join("") +
+    "</div></details>"
+  );
 }

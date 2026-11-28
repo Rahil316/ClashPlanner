@@ -145,6 +145,16 @@ assert.deepStrictEqual(
   ["Research Potion"],
   "boosted task says why",
 );
+const potEdited = runFx([{ item: "researchPotion", at: st.ts }], {
+  autoHelpers: false,
+  boosts: { researchPotion: { x: 10 } },
+});
+assert.ok(
+  Math.abs(
+    task(potEdited, "Giant", 8).end - task(noFx, "Giant", 8).end + 9 * H,
+  ) < 60000,
+  "an edited potion value (10x for 1 hour) is used instead of the game value",
+);
 assert.strictEqual(
   task(
     runFx([{ item: "bookFighting", at: st.ts + H, target: mKey }], {
@@ -233,6 +243,47 @@ assert.deepStrictEqual(
   eqPrio.ore.map((p) => p.id),
   ea.upgrade.slice(0, 8).map((x) => x.id),
   "default Ore queue follows the equipment advice",
+);
+// Researched upgrade order (data/priorities.json): every name is in the database, a Town Hall without its own list
+// uses the nearest one below, and the default queues follow it before the app's own order.
+const PRIO = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "../data/priorities.json")),
+);
+const homeNames = new Set(
+  Object.values(
+    JSON.parse(fs.readFileSync(path.join(__dirname, "../data/db.json"))).e,
+  )
+    .filter((x) => x.v === "h")
+    .map((x) => x.n),
+);
+["builder", "heroes", "lab", "pet"].forEach((sec) =>
+  Object.entries(PRIO[sec]).forEach(([th, list]) =>
+    list.forEach((n) =>
+      assert.ok(homeNames.has(n), "priorities " + sec + " TH" + th + ": " + n),
+    ),
+  ),
+);
+assert.deepStrictEqual(
+  CP.prioFor(PRIO, 17).lab,
+  PRIO.lab["16"],
+  "TH17 lab order falls back to TH16's",
+);
+const prRes = CP.defaultPriorities(sum, { order: PRIO, th: st.th });
+const nameOf = (id) => sum.rows.find((r) => r.id === id).name;
+const heroQ = prRes.builder
+  .map((p) => nameOf(p.id))
+  .filter((n) => PRIO.heroes["16"].indexOf(n) >= 0);
+assert.deepStrictEqual(
+  heroQ,
+  PRIO.heroes["16"].filter((n) => heroQ.indexOf(n) >= 0),
+  "heroes follow the researched order at TH17",
+);
+const labQ = prRes.lab.map((p) => nameOf(p.id));
+const labListed = PRIO.lab["16"].filter((n) => labQ.indexOf(n) >= 0);
+assert.deepStrictEqual(
+  labQ.slice(0, labListed.length),
+  labListed,
+  "lab queue starts with the researched order, then the rest",
 );
 // Guardians (TH18) are in their own "guardians" section and take a builder while upgrading.
 // Free one builder in the example (all six are busy there), then start a guardian upgrade in it.

@@ -173,6 +173,7 @@ function queueHtml(d, lane) {
       '<p class="small muted">Heroes near the top take builders first, up to ' +
       esc(V().settings.maxHeroes) +
       " at a time. Each hero upgrades one level at a time.</p>";
+  h += prioNote(lane);
   h +=
     '<div class="queue">' +
     list
@@ -420,4 +421,24 @@ function oreHtml(d) {
       .join("") +
     "</tbody></table></div>";
   return h + "</section>";
+}
+// Where "Reset to suggested" gets its order: community guides for this Town Hall (data/priorities.json).
+function prioNote(lane) {
+  const sec = { builder: ["builder", "heroes"], lab: ["lab"], pet: ["pet"] }[
+    lane
+  ];
+  const st = derive().state;
+  if (!sec || !st) return "";
+  const po = CP.prioFor(PRIO, st.th);
+  if (
+    !sec.some(function (k) {
+      return po[k].length;
+    })
+  )
+    return "";
+  return (
+    '<p class="small muted">Suggested order follows community upgrade guides for Town Hall ' +
+    esc(st.th) +
+    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a></p>'
+  );
 }

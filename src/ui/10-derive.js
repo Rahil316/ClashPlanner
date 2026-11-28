@@ -26,6 +26,8 @@ function deriveFor(vid) {
     eqOrder: eq.upgrade.map(function (x) {
       return x.id;
     }),
+    order: PRIO,
+    th: state.th,
   });
   const prio = mergePrio(v.prio, defs, sum);
   const s = v.settings;
@@ -47,6 +49,7 @@ function deriveFor(vid) {
   // Magic items used since the export, plus helpers the export shows assigned (Plan → Items in effect).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
+    boosts: APP.ov.magic,
   });
   settings.effects = fx;
   const sch = CP.schedule(state, db, prio, settings, sum);

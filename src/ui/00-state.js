@@ -3,6 +3,8 @@ const BASE = JSON.parse(document.getElementById("db-json").textContent);
 const SEED = JSON.parse(document.getElementById("seed-json").textContent);
 // Hero equipment rankings and how each piece is obtained (data/equipment.json, curated and sourced).
 const EQ = JSON.parse(document.getElementById("eq-json").textContent);
+// Researched upgrade order by Town Hall (data/priorities.json), used for the default Plan queues.
+const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
 const APP_VERSION = "__CP_VERSION__";
@@ -169,6 +171,7 @@ const SKIP_PREFS = {
 };
 const ACT_LABEL = {
   eqOreQueue: "Ore queue from rankings",
+  potionFx: "Potion effect changed",
   remDone: "Marked done",
   remDelete: "Reminder deleted",
   remSave: "Reminder saved",
@@ -324,7 +327,7 @@ function normalize() {
   APP.reminders = APP.reminders || [];
   APP.villages = APP.villages || {};
   APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
-  ["lv", "names", "ents"].forEach(function (k) {
+  ["lv", "names", "ents", "magic"].forEach(function (k) {
     APP.ov[k] = APP.ov[k] || {};
   });
   Object.values(APP.villages).forEach(function (v) {

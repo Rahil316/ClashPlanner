@@ -44,6 +44,7 @@ function pHome(d, v) {
         return s2 + r.behind;
       }, 0);
     const age = (Date.now() - st.ts) / 1000;
+    html += workersHtml(d);
     html +=
       '<section class="panel"><header><div><h1>' +
       esc(v.name) +
@@ -171,6 +172,83 @@ function pHome(d, v) {
       "</section>";
   }
   return html;
+}
+// Overview checklist: is every builder, the Laboratory, Pet House and Builder Base working? Ticked when every slot is busy.
+function workersHtml(d) {
+  const now = Date.now();
+  const f = freeNow(d);
+  const rows = RUN_LANES.filter(function (L) {
+    return f[L[0]];
+  });
+  if (!rows.length) return "";
+  let idle = 0;
+  const items = rows.map(function (L) {
+    const lane = L[0],
+      fl = f[lane];
+    const many = fl.slots > 1;
+    const ok = !fl.free;
+    if (!ok) idle += fl.free;
+    const ends = d.sch.tasks
+      .filter(function (t) {
+        return t.running && t.lane === lane && t.end > now;
+      })
+      .map(function (t) {
+        return t.end;
+      });
+    const nextEnd = ends.length ? Math.min.apply(null, ends) : 0;
+    const word = jobWord(lane);
+    let state, more;
+    if (ok) {
+      state = many ? fl.busy + "/" + fl.slots + " " + word : word;
+      more = nextEnd
+        ? (many ? "next free in " : "free in ") +
+          CP.fmtDur((nextEnd - now) / 1000)
+        : "";
+    } else {
+      state = many
+        ? fl.busy + "/" + fl.slots + " " + word + " · " + fl.free + " free"
+        : "free now";
+      const t = fl.ready[0];
+      more = t
+        ? "start " +
+          t.name +
+          " " +
+          (t.from === 0 ? "(build new)" : t.from + " → " + t.to)
+        : "nothing ready in your queue";
+    }
+    return (
+      '<li><button class="wk' +
+      (ok ? " ok" : " idle") +
+      '" data-act="sub" data-page="home" data-v="running" aria-label="' +
+      esc(L[1] + ": " + state + (more ? ", " + more : "")) +
+      '"><span class="mark" aria-hidden="true">' +
+      (ok ? icon('<path d="M6 12.5l4 4 8-9"/>') : "") +
+      '</span><span class="wt">' +
+      esc(L[1]) +
+      '</span><span class="ws">' +
+      esc(state) +
+      (more
+        ? '<span class="muted"> · ' +
+          esc(more).replace(
+            /(\d+ → \d+|\(build new\))$/,
+            '<span class="nw">$1</span>',
+          ) +
+          "</span>"
+        : "") +
+      "</span></button></li>"
+    );
+  });
+  return (
+    '<section class="panel"><header><h2>Workers</h2><span class="sub">' +
+    (idle
+      ? '<span class="pill warn">' + idle + " idle</span>"
+      : '<span class="pill max">all busy</span>') +
+    '</span></header><ul class="workers">' +
+    items.join("") +
+    "</ul>" +
+    (idle ? staleNote(d) : "") +
+    "</section>"
+  );
 }
 const RUN_LANES = [
   ["builder", "Builders"],

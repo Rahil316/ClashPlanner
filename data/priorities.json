@@ -1,0 +1,457 @@
+{
+  "asOf": "2026-11-29",
+  "note": "Community upgrade orders, not game data. Each list is a Town Hall's order; a Town Hall without its own list uses the nearest one below. Anything a list doesn't name keeps the app's own order after it (buildings: the built-in build order; heroes: most upgrade time left; lab and pets: most levels behind). Sources name groups ('army buildings', 'storages', 'other defenses'); these were mapped to building names as written in 'mapping'.",
+  "sources": [
+    {
+      "id": "playhub",
+      "title": "Playhub - Clash of Clans Best Upgrade Order by Town Hall (TH2-TH18)",
+      "url": "https://playhub.com/blog/clash-of-clans/best-upgrade-order-by-town-hall-392121",
+      "date": "2026-08-07"
+    },
+    {
+      "id": "basedrop17",
+      "title": "Base Drop - TH17 Upgrade Priority: What to Upgrade First in 2026",
+      "url": "https://cocbasedrop.com/blog/coc-upgrade-priority-th17-what-to-upgrade-first-2026",
+      "date": "2026-09-28"
+    },
+    {
+      "id": "basedrop18",
+      "title": "Base Drop - TH18 upgrade priority: what to upgrade first",
+      "url": "https://cocbasedrop.com/blog/coc-upgrade-priority-th18-what-to-upgrade-first-2026",
+      "date": "2026-10-02"
+    },
+    {
+      "id": "mumu18",
+      "title": "MuMu Player - Fastest TH18 Upgrade Guide (Longshot before Smasher)",
+      "url": "https://www.mumuplayer.com/blog/clash-of-clans-th18-upgrade-guide.html",
+      "date": "2026-01-04"
+    },
+    {
+      "id": "gameboost",
+      "title": "GameBoost - Best Hero Upgrade Order in CoC: TH1-TH18 Priority List",
+      "url": "https://gameboost.com/blog/hero-upgrade-order-coc",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "cocmap",
+      "title": "cocmap - Laboratory Priorities for Every Town Hall Level (TH7-TH16)",
+      "url": "https://cocmap.com/read/laboratory-priorities-boosting-troop-power-for-every-town-hall-level",
+      "date": ""
+    },
+    {
+      "id": "ldshop",
+      "title": "LDShop - Clash of Clans Hero & Pets Upgrade Priority Guide (2026 Edition)",
+      "url": "https://www.ldshop.gg/blog/clash-of-clans/hero-pets-upgrade-priority-guide.html",
+      "date": "2026-03-31"
+    }
+  ],
+  "src": {
+    "builder": ["playhub", "basedrop17", "basedrop18", "mumu18"],
+    "heroes": ["gameboost"],
+    "lab": ["cocmap"],
+    "pet": ["ldshop"]
+  },
+  "mapping": [
+    "Buildings (Playhub): 'army buildings' / 'army unlocks' = Barracks, Dark Barracks, Spell Factory, Dark Spell Factory, Workshop; 'Storages' = Gold and Elixir Storage; 'Teslas' = Hidden Tesla; 'other defenses', 'Walls' and 'TH weapon' are left to the app's order (the Town Hall and Walls are planned separately).",
+    "TH17: Playhub's 'new signature defenses' = Firespitter and Giga Bomb, which Base Drop puts right after Clan Castle and Army Camps; 'merged defenses' = Multi-Archer Tower, Ricochet Cannon, Multi-Gear Tower.",
+    "TH18: Playhub's 'Guardians' = Longshot then Smasher (MuMu: range matters more than HP); Base Drop says to pick one and commit to it, so move the other down in Plan if you only use one. Logger isn't ranked by any source.",
+    "Heroes (GameBoost): where it says two heroes 'together' (TH11-12: Queen and Warden), the first named comes first. Dragon Duke isn't ranked.",
+    "Lab (cocmap): 'X or Y' and 'X and Y' keep both, in the order written; 'if used' items are kept; 'niche spells' left out. No source lists TH17 or TH18, so they use TH16's list.",
+    "Pets (LDShop) lists the pet worth upgrading first at each Town Hall; each Town Hall's list starts with its new pets, then the earlier picks. Mighty Yak and L.A.S.S.I are marked skip, so they aren't listed."
+  ],
+  "builder": {
+    "2": [
+      "Laboratory",
+      "Army Camp",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Archer Tower",
+      "Cannon",
+      "Elixir Collector",
+      "Gold Mine"
+    ],
+    "3": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Mortar",
+      "Archer Tower",
+      "Cannon",
+      "Bomb",
+      "Spring Trap"
+    ],
+    "4": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Mortar"
+    ],
+    "5": [
+      "Laboratory",
+      "Spell Factory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Wizard Tower",
+      "Mortar"
+    ],
+    "6": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Spell Factory",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Wizard Tower",
+      "Mortar"
+    ],
+    "7": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Dark Barracks",
+      "Hero Hall",
+      "Spell Factory",
+      "Air Defense"
+    ],
+    "8": [
+      "Laboratory",
+      "Blacksmith",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Dark Spell Factory",
+      "Barracks",
+      "Air Defense",
+      "Hidden Tesla"
+    ],
+    "9": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Army Camp",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "X-Bow",
+      "Air Defense"
+    ],
+    "10": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Barracks",
+      "Blacksmith",
+      "Inferno Tower",
+      "X-Bow",
+      "Air Defense"
+    ],
+    "11": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Hero Hall",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Blacksmith",
+      "Eagle Artillery",
+      "Inferno Tower",
+      "X-Bow"
+    ],
+    "12": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Workshop",
+      "Hero Hall",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Blacksmith",
+      "Eagle Artillery",
+      "Inferno Tower"
+    ],
+    "13": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Army Camp",
+      "Workshop",
+      "Blacksmith",
+      "Scattershot"
+    ],
+    "14": [
+      "Laboratory",
+      "Pet House",
+      "Clan Castle",
+      "Hero Hall",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Builder's Hut",
+      "Scattershot"
+    ],
+    "15": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Pet House",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Monolith",
+      "Spell Tower",
+      "Scattershot"
+    ],
+    "16": [
+      "Laboratory",
+      "Clan Castle",
+      "Hero Hall",
+      "Pet House",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Ricochet Cannon",
+      "Multi-Archer Tower",
+      "Monolith",
+      "Spell Tower"
+    ],
+    "17": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Firespitter",
+      "Giga Bomb",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Pet House",
+      "Blacksmith",
+      "Multi-Archer Tower",
+      "Ricochet Cannon",
+      "Multi-Gear Tower",
+      "Monolith",
+      "Spell Tower"
+    ],
+    "18": [
+      "Hero Hall",
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Pet House",
+      "Blacksmith",
+      "Longshot",
+      "Smasher",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Revenge Tower",
+      "Super Wizard Tower",
+      "Monolith"
+    ]
+  },
+  "heroes": {
+    "7": ["Barbarian King"],
+    "8": ["Archer Queen", "Barbarian King"],
+    "9": ["Archer Queen", "Barbarian King", "Minion Prince"],
+    "11": ["Archer Queen", "Grand Warden", "Barbarian King", "Minion Prince"],
+    "13": [
+      "Royal Champion",
+      "Archer Queen",
+      "Grand Warden",
+      "Barbarian King",
+      "Minion Prince"
+    ],
+    "16": [
+      "Archer Queen",
+      "Royal Champion",
+      "Grand Warden",
+      "Barbarian King",
+      "Minion Prince"
+    ]
+  },
+  "lab": {
+    "7": [
+      "Dragon",
+      "Rage Spell",
+      "Balloon",
+      "Healing Spell",
+      "Hog Rider",
+      "Minion"
+    ],
+    "8": [
+      "Hog Rider",
+      "Healing Spell",
+      "Dragon",
+      "Valkyrie",
+      "Poison Spell",
+      "Earthquake Spell",
+      "Golem",
+      "Balloon"
+    ],
+    "9": [
+      "Healer",
+      "Balloon",
+      "Lava Hound",
+      "Haste Spell",
+      "Poison Spell",
+      "Hog Rider",
+      "Golem",
+      "Jump Spell",
+      "Freeze Spell",
+      "Witch"
+    ],
+    "10": [
+      "Miner",
+      "Healing Spell",
+      "Hog Rider",
+      "Freeze Spell",
+      "Bowler",
+      "Bat Spell",
+      "Clone Spell",
+      "Balloon"
+    ],
+    "11": [
+      "Electro Dragon",
+      "Miner",
+      "Healer",
+      "Freeze Spell",
+      "Rage Spell",
+      "Bowler",
+      "Witch",
+      "Ice Golem",
+      "Invisibility Spell"
+    ],
+    "12": [
+      "Yeti",
+      "Healer",
+      "Balloon",
+      "Rage Spell",
+      "Freeze Spell",
+      "Headhunter",
+      "Miner",
+      "Hog Rider",
+      "Poison Spell"
+    ],
+    "13": [
+      "Dragon Rider",
+      "Yeti",
+      "Healer",
+      "Balloon",
+      "Rage Spell",
+      "Freeze Spell",
+      "Headhunter",
+      "Miner",
+      "Hog Rider",
+      "Witch",
+      "Bowler"
+    ],
+    "14": [
+      "Healer",
+      "Balloon",
+      "Dragon Rider",
+      "Rage Spell",
+      "Freeze Spell",
+      "Yeti",
+      "Bowler",
+      "Miner",
+      "Hog Rider",
+      "Ice Golem",
+      "Headhunter"
+    ],
+    "15": [
+      "Electro Titan",
+      "Healer",
+      "Rage Spell",
+      "Freeze Spell",
+      "Balloon",
+      "Invisibility Spell",
+      "Recall Spell",
+      "Headhunter",
+      "Wizard",
+      "Wall Breaker"
+    ],
+    "16": [
+      "Root Rider",
+      "Healer",
+      "Rage Spell",
+      "Freeze Spell",
+      "Balloon",
+      "Headhunter",
+      "Ice Golem",
+      "Electro Titan"
+    ]
+  },
+  "pet": {
+    "14": ["Unicorn", "Electro Owl"],
+    "15": ["Frosty", "Phoenix", "Diggy", "Unicorn", "Electro Owl"],
+    "16": [
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ],
+    "17": [
+      "Sneezy",
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ],
+    "18": [
+      "Greedy Raven",
+      "Sneezy",
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ]
+  }
+}

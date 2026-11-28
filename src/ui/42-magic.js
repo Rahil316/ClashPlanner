@@ -44,6 +44,13 @@ function fxPills(t) {
 function magicWhat(def, m) {
   if (def.kind === "boost") {
     const lanes = def.pickLane && m.lane ? [m.lane] : def.lanes;
+    const b = CP.boostOf(
+      Object.keys(CP.MAGIC).find(function (k) {
+        return CP.MAGIC[k] === def;
+      }),
+      m,
+      def.pickLane ? null : APP.ov.magic,
+    );
     return (
       lanes
         .map(function (l) {
@@ -51,9 +58,9 @@ function magicWhat(def, m) {
         })
         .join(" and ") +
       " " +
-      (+m.x || def.x) +
+      b.x +
       "× for " +
-      (+m.mins || def.mins) +
+      b.mins +
       " min"
     );
   }
@@ -323,13 +330,15 @@ function magicForm(draft) {
           })
           .join("") +
         "</select></label>";
-    f +=
-      '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
-      esc(mf.x || def.x) +
-      '"></label>' +
-      '<label class="f"><span>Minutes</span><input type="number" min="1" id="mf-mins" value="' +
-      esc(mf.mins || def.mins) +
-      '"></label>';
+    // Known items: their speed and length are fixed (edit them in Tools → Magic items); only "Other boost" asks.
+    if (def.pickLane)
+      f +=
+        '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
+        esc(mf.x || def.x) +
+        '"></label>' +
+        '<label class="f"><span>Minutes</span><input type="number" min="1" id="mf-mins" value="' +
+        esc(mf.mins || def.mins) +
+        '"></label>';
   } else {
     const opts = magicTargets(d, def, mf.at);
     if (def.kind === "helper") {
@@ -369,7 +378,10 @@ function magicForm(draft) {
   }
   const hint =
     def.kind === "boost"
-      ? "Speeds up every upgrade running in it for that time. The numbers are the usual game values; change them if yours differ."
+      ? def.pickLane
+        ? "Speeds up every upgrade running there for that time."
+        : magicWhat(def, {}) +
+          ": speeds up every upgrade running there. Different in your game? Change it in Tools → Magic items."
       : def.kind === "helper"
         ? "From this time, takes its level in hours off that upgrade once a day until it's done."
         : def.idle
@@ -411,9 +423,11 @@ function magicSave() {
   }
   const rec = { id: "m" + Date.now(), item: mf.item, at: mf.at };
   if (def.kind === "boost") {
-    rec.x = +mf.x || def.x;
-    rec.mins = +mf.mins || def.mins;
-    if (def.pickLane) rec.lane = mf.lane || "builder";
+    if (def.pickLane) {
+      rec.x = +mf.x || def.x;
+      rec.mins = +mf.mins || def.mins;
+      rec.lane = mf.lane || "builder";
+    }
   } else {
     if (!mf.target) {
       toast("Pick the upgrade it was used on.");

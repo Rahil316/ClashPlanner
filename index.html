@@ -1748,6 +1748,99 @@ th .ri {
   margin-top: 16px;
 }
 
+/* Overview → Workers: a checklist, ticked when every slot in that lane is working */
+.workers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.workers .wk {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "mark t" "mark s";
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 6px;
+  color: var(--ink);
+}
+
+.workers .wk:hover {
+  background: var(--surface-2);
+}
+
+.workers .mark {
+  grid-area: mark;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+}
+
+.workers .mark svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+
+.workers .ok .mark {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
+}
+
+.workers .idle .mark {
+  border-color: var(--bad);
+  border-style: dashed;
+}
+
+.workers .wt {
+  grid-area: t;
+  font-weight: 700;
+}
+
+.workers .ws {
+  grid-area: s;
+  font-size: 13px;
+}
+
+.workers .idle .ws {
+  color: var(--bad);
+}
+
+.workers .idle .ws .muted {
+  color: var(--muted);
+}
+
+.nw {
+  white-space: nowrap;
+}
+
+/* Tools → Magic items: potion effects, folded away */
+.boostedit {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.boostedit > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.boostedit .fields {
+  margin-top: 8px;
+}
+
     </style>
   </head>
 
@@ -2391,6 +2484,466 @@ th .ri {
       "released": "2026-08",
       "src": ["s1"]
     }
+  }
+}
+
+    </script>
+    <script type="application/json" id="prio-json">
+      {
+  "asOf": "2026-11-29",
+  "note": "Community upgrade orders, not game data. Each list is a Town Hall's order; a Town Hall without its own list uses the nearest one below. Anything a list doesn't name keeps the app's own order after it (buildings: the built-in build order; heroes: most upgrade time left; lab and pets: most levels behind). Sources name groups ('army buildings', 'storages', 'other defenses'); these were mapped to building names as written in 'mapping'.",
+  "sources": [
+    {
+      "id": "playhub",
+      "title": "Playhub - Clash of Clans Best Upgrade Order by Town Hall (TH2-TH18)",
+      "url": "https://playhub.com/blog/clash-of-clans/best-upgrade-order-by-town-hall-392121",
+      "date": "2026-08-07"
+    },
+    {
+      "id": "basedrop17",
+      "title": "Base Drop - TH17 Upgrade Priority: What to Upgrade First in 2026",
+      "url": "https://cocbasedrop.com/blog/coc-upgrade-priority-th17-what-to-upgrade-first-2026",
+      "date": "2026-09-28"
+    },
+    {
+      "id": "basedrop18",
+      "title": "Base Drop - TH18 upgrade priority: what to upgrade first",
+      "url": "https://cocbasedrop.com/blog/coc-upgrade-priority-th18-what-to-upgrade-first-2026",
+      "date": "2026-10-02"
+    },
+    {
+      "id": "mumu18",
+      "title": "MuMu Player - Fastest TH18 Upgrade Guide (Longshot before Smasher)",
+      "url": "https://www.mumuplayer.com/blog/clash-of-clans-th18-upgrade-guide.html",
+      "date": "2026-01-04"
+    },
+    {
+      "id": "gameboost",
+      "title": "GameBoost - Best Hero Upgrade Order in CoC: TH1-TH18 Priority List",
+      "url": "https://gameboost.com/blog/hero-upgrade-order-coc",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "cocmap",
+      "title": "cocmap - Laboratory Priorities for Every Town Hall Level (TH7-TH16)",
+      "url": "https://cocmap.com/read/laboratory-priorities-boosting-troop-power-for-every-town-hall-level",
+      "date": ""
+    },
+    {
+      "id": "ldshop",
+      "title": "LDShop - Clash of Clans Hero & Pets Upgrade Priority Guide (2026 Edition)",
+      "url": "https://www.ldshop.gg/blog/clash-of-clans/hero-pets-upgrade-priority-guide.html",
+      "date": "2026-03-31"
+    }
+  ],
+  "src": {
+    "builder": ["playhub", "basedrop17", "basedrop18", "mumu18"],
+    "heroes": ["gameboost"],
+    "lab": ["cocmap"],
+    "pet": ["ldshop"]
+  },
+  "mapping": [
+    "Buildings (Playhub): 'army buildings' / 'army unlocks' = Barracks, Dark Barracks, Spell Factory, Dark Spell Factory, Workshop; 'Storages' = Gold and Elixir Storage; 'Teslas' = Hidden Tesla; 'other defenses', 'Walls' and 'TH weapon' are left to the app's order (the Town Hall and Walls are planned separately).",
+    "TH17: Playhub's 'new signature defenses' = Firespitter and Giga Bomb, which Base Drop puts right after Clan Castle and Army Camps; 'merged defenses' = Multi-Archer Tower, Ricochet Cannon, Multi-Gear Tower.",
+    "TH18: Playhub's 'Guardians' = Longshot then Smasher (MuMu: range matters more than HP); Base Drop says to pick one and commit to it, so move the other down in Plan if you only use one. Logger isn't ranked by any source.",
+    "Heroes (GameBoost): where it says two heroes 'together' (TH11-12: Queen and Warden), the first named comes first. Dragon Duke isn't ranked.",
+    "Lab (cocmap): 'X or Y' and 'X and Y' keep both, in the order written; 'if used' items are kept; 'niche spells' left out. No source lists TH17 or TH18, so they use TH16's list.",
+    "Pets (LDShop) lists the pet worth upgrading first at each Town Hall; each Town Hall's list starts with its new pets, then the earlier picks. Mighty Yak and L.A.S.S.I are marked skip, so they aren't listed."
+  ],
+  "builder": {
+    "2": [
+      "Laboratory",
+      "Army Camp",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Archer Tower",
+      "Cannon",
+      "Elixir Collector",
+      "Gold Mine"
+    ],
+    "3": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Mortar",
+      "Archer Tower",
+      "Cannon",
+      "Bomb",
+      "Spring Trap"
+    ],
+    "4": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Mortar"
+    ],
+    "5": [
+      "Laboratory",
+      "Spell Factory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Wizard Tower",
+      "Mortar"
+    ],
+    "6": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Spell Factory",
+      "Barracks",
+      "Gold Storage",
+      "Elixir Storage",
+      "Air Defense",
+      "Wizard Tower",
+      "Mortar"
+    ],
+    "7": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Barracks",
+      "Dark Barracks",
+      "Hero Hall",
+      "Spell Factory",
+      "Air Defense"
+    ],
+    "8": [
+      "Laboratory",
+      "Blacksmith",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Dark Spell Factory",
+      "Barracks",
+      "Air Defense",
+      "Hidden Tesla"
+    ],
+    "9": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Army Camp",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "X-Bow",
+      "Air Defense"
+    ],
+    "10": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Barracks",
+      "Blacksmith",
+      "Inferno Tower",
+      "X-Bow",
+      "Air Defense"
+    ],
+    "11": [
+      "Laboratory",
+      "Army Camp",
+      "Clan Castle",
+      "Hero Hall",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Blacksmith",
+      "Eagle Artillery",
+      "Inferno Tower",
+      "X-Bow"
+    ],
+    "12": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Workshop",
+      "Hero Hall",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Blacksmith",
+      "Eagle Artillery",
+      "Inferno Tower"
+    ],
+    "13": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Army Camp",
+      "Workshop",
+      "Blacksmith",
+      "Scattershot"
+    ],
+    "14": [
+      "Laboratory",
+      "Pet House",
+      "Clan Castle",
+      "Hero Hall",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Builder's Hut",
+      "Scattershot"
+    ],
+    "15": [
+      "Laboratory",
+      "Hero Hall",
+      "Clan Castle",
+      "Pet House",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Monolith",
+      "Spell Tower",
+      "Scattershot"
+    ],
+    "16": [
+      "Laboratory",
+      "Clan Castle",
+      "Hero Hall",
+      "Pet House",
+      "Blacksmith",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Ricochet Cannon",
+      "Multi-Archer Tower",
+      "Monolith",
+      "Spell Tower"
+    ],
+    "17": [
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Hero Hall",
+      "Firespitter",
+      "Giga Bomb",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Pet House",
+      "Blacksmith",
+      "Multi-Archer Tower",
+      "Ricochet Cannon",
+      "Multi-Gear Tower",
+      "Monolith",
+      "Spell Tower"
+    ],
+    "18": [
+      "Hero Hall",
+      "Laboratory",
+      "Clan Castle",
+      "Army Camp",
+      "Pet House",
+      "Blacksmith",
+      "Longshot",
+      "Smasher",
+      "Barracks",
+      "Dark Barracks",
+      "Spell Factory",
+      "Dark Spell Factory",
+      "Workshop",
+      "Revenge Tower",
+      "Super Wizard Tower",
+      "Monolith"
+    ]
+  },
+  "heroes": {
+    "7": ["Barbarian King"],
+    "8": ["Archer Queen", "Barbarian King"],
+    "9": ["Archer Queen", "Barbarian King", "Minion Prince"],
+    "11": ["Archer Queen", "Grand Warden", "Barbarian King", "Minion Prince"],
+    "13": [
+      "Royal Champion",
+      "Archer Queen",
+      "Grand Warden",
+      "Barbarian King",
+      "Minion Prince"
+    ],
+    "16": [
+      "Archer Queen",
+      "Royal Champion",
+      "Grand Warden",
+      "Barbarian King",
+      "Minion Prince"
+    ]
+  },
+  "lab": {
+    "7": [
+      "Dragon",
+      "Rage Spell",
+      "Balloon",
+      "Healing Spell",
+      "Hog Rider",
+      "Minion"
+    ],
+    "8": [
+      "Hog Rider",
+      "Healing Spell",
+      "Dragon",
+      "Valkyrie",
+      "Poison Spell",
+      "Earthquake Spell",
+      "Golem",
+      "Balloon"
+    ],
+    "9": [
+      "Healer",
+      "Balloon",
+      "Lava Hound",
+      "Haste Spell",
+      "Poison Spell",
+      "Hog Rider",
+      "Golem",
+      "Jump Spell",
+      "Freeze Spell",
+      "Witch"
+    ],
+    "10": [
+      "Miner",
+      "Healing Spell",
+      "Hog Rider",
+      "Freeze Spell",
+      "Bowler",
+      "Bat Spell",
+      "Clone Spell",
+      "Balloon"
+    ],
+    "11": [
+      "Electro Dragon",
+      "Miner",
+      "Healer",
+      "Freeze Spell",
+      "Rage Spell",
+      "Bowler",
+      "Witch",
+      "Ice Golem",
+      "Invisibility Spell"
+    ],
+    "12": [
+      "Yeti",
+      "Healer",
+      "Balloon",
+      "Rage Spell",
+      "Freeze Spell",
+      "Headhunter",
+      "Miner",
+      "Hog Rider",
+      "Poison Spell"
+    ],
+    "13": [
+      "Dragon Rider",
+      "Yeti",
+      "Healer",
+      "Balloon",
+      "Rage Spell",
+      "Freeze Spell",
+      "Headhunter",
+      "Miner",
+      "Hog Rider",
+      "Witch",
+      "Bowler"
+    ],
+    "14": [
+      "Healer",
+      "Balloon",
+      "Dragon Rider",
+      "Rage Spell",
+      "Freeze Spell",
+      "Yeti",
+      "Bowler",
+      "Miner",
+      "Hog Rider",
+      "Ice Golem",
+      "Headhunter"
+    ],
+    "15": [
+      "Electro Titan",
+      "Healer",
+      "Rage Spell",
+      "Freeze Spell",
+      "Balloon",
+      "Invisibility Spell",
+      "Recall Spell",
+      "Headhunter",
+      "Wizard",
+      "Wall Breaker"
+    ],
+    "16": [
+      "Root Rider",
+      "Healer",
+      "Rage Spell",
+      "Freeze Spell",
+      "Balloon",
+      "Headhunter",
+      "Ice Golem",
+      "Electro Titan"
+    ]
+  },
+  "pet": {
+    "14": ["Unicorn", "Electro Owl"],
+    "15": ["Frosty", "Phoenix", "Diggy", "Unicorn", "Electro Owl"],
+    "16": [
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ],
+    "17": [
+      "Sneezy",
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ],
+    "18": [
+      "Greedy Raven",
+      "Sneezy",
+      "Spirit Fox",
+      "Angry Jelly",
+      "Frosty",
+      "Phoenix",
+      "Diggy",
+      "Unicorn",
+      "Electro Owl"
+    ]
   }
 }
 
@@ -3157,7 +3710,37 @@ const DEFAULT_BUILD_ORDER = [
   "Gold Mine",
   "Elixir Collector",
 ];
+// Researched upgrade order (data/priorities.json) for one Town Hall: each section's list for that TH, else the
+// nearest TH below that has one. { builder, heroes, lab, pet } of names; empty lists when there is no data.
+function prioFor(order, th) {
+  const out = { builder: [], heroes: [], lab: [], pet: [] };
+  if (!order) return out;
+  Object.keys(out).forEach(function (sec) {
+    const lists = order[sec] || {};
+    const k = Object.keys(lists)
+      .map(Number)
+      .filter(function (x) {
+        return x <= th;
+      })
+      .sort(function (a, b) {
+        return b - a;
+      })[0];
+    if (k !== undefined) out[sec] = lists[k] || [];
+  });
+  return out;
+}
+// Default queues. With opts.order (data/priorities.json) and opts.th, the researched order for that Town Hall comes
+// first; anything it doesn't name follows in the app's own order.
 function defaultPriorities(sum, opts) {
+  const po = prioFor(opts && opts.order, (opts && opts.th) || 0);
+  // Position in the researched list first, then the fallback comparison.
+  const researched = function (list, then) {
+    return function (a, b) {
+      const ia = list.indexOf(a.name),
+        ib = list.indexOf(b.name);
+      return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib) || then(a, b);
+    };
+  };
   const hv = sum.rows.filter(function (r) {
     return r.v === "h" && r.cap && (r.behind > 0 || r.missing);
   });
@@ -3172,9 +3755,11 @@ function defaultPriorities(sum, opts) {
     .filter(function (r) {
       return r.cat === "hero";
     })
-    .sort(function (a, b) {
-      return heroChain(b) - heroChain(a);
-    });
+    .sort(
+      researched(po.heroes, function (a, b) {
+        return heroChain(b) - heroChain(a);
+      }),
+    );
   const bld = hv
     .filter(function (r) {
       return (
@@ -3183,21 +3768,25 @@ function defaultPriorities(sum, opts) {
         ) >= 0 && r.id !== ID.WALL
       );
     })
-    .sort(byName(DEFAULT_BUILD_ORDER));
+    .sort(researched(po.builder, byName(DEFAULT_BUILD_ORDER)));
   const lab = hv
     .filter(function (r) {
       return ["troop", "spell", "siege"].indexOf(r.cat) >= 0;
     })
-    .sort(function (a, b) {
-      return b.behind - a.behind;
-    });
+    .sort(
+      researched(po.lab, function (a, b) {
+        return b.behind - a.behind;
+      }),
+    );
   const pet = hv
     .filter(function (r) {
       return r.cat === "pet";
     })
-    .sort(function (a, b) {
-      return b.behind - a.behind;
-    });
+    .sort(
+      researched(po.pet, function (a, b) {
+        return b.behind - a.behind;
+      }),
+    );
   const bb = sum.rows
     .filter(function (r) {
       return (
@@ -3792,6 +4381,16 @@ const MAGIC = {
   },
 };
 const LAB_SECS = { units: 1, spells: 1, siege_machines: 1 };
+// What a boost item does: the user's edited values (Tools → Magic items, opts.boosts), else the catalogue's.
+// "Other boost" has no known value, so its speed and minutes come from the log entry.
+function boostOf(item, m, boosts) {
+  const def = MAGIC[item];
+  const o = (boosts && boosts[item]) || {};
+  return {
+    x: +o.x || +m.x || def.x,
+    mins: +o.mins || +m.mins || def.mins,
+  };
+}
 // Turns the village's log of used items, plus helpers assigned in the export, into schedule() effects.
 // Only uses at or after the export count: anything earlier is already in the export's timers.
 // A logged helper replaces that helper's assignment from the export (you moved it after the export).
@@ -3821,8 +4420,9 @@ function magicEffects(state, log, opts) {
     out.used.push({ m: m, def: def, on: on });
     if (!on) return;
     if (def.kind === "boost") {
-      const x = +m.x || def.x,
-        mins = +m.mins || def.mins;
+      const b = boostOf(m.item, m, def.pickLane ? null : opts.boosts),
+        x = b.x,
+        mins = b.mins;
       (def.pickLane && m.lane ? [m.lane] : def.lanes).forEach(function (lane) {
         out.windows.push({
           lane: lane,
@@ -4772,6 +5372,8 @@ const API = {
   MAGIC: MAGIC,
   HELPERS: HELPERS,
   magicEffects: magicEffects,
+  prioFor: prioFor,
+  boostOf: boostOf,
   startNow: startNow,
   nextAfter: nextAfter,
   countBuilders: countBuilders,
@@ -4804,6 +5406,8 @@ const BASE = JSON.parse(document.getElementById("db-json").textContent);
 const SEED = JSON.parse(document.getElementById("seed-json").textContent);
 // Hero equipment rankings and how each piece is obtained (data/equipment.json, curated and sourced).
 const EQ = JSON.parse(document.getElementById("eq-json").textContent);
+// Researched upgrade order by Town Hall (data/priorities.json), used for the default Plan queues.
+const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
 const APP_VERSION = "0.1.5";
@@ -4970,6 +5574,7 @@ const SKIP_PREFS = {
 };
 const ACT_LABEL = {
   eqOreQueue: "Ore queue from rankings",
+  potionFx: "Potion effect changed",
   remDone: "Marked done",
   remDelete: "Reminder deleted",
   remSave: "Reminder saved",
@@ -5125,7 +5730,7 @@ function normalize() {
   APP.reminders = APP.reminders || [];
   APP.villages = APP.villages || {};
   APP.ov = APP.ov || { lv: {}, names: {}, ents: {} };
-  ["lv", "names", "ents"].forEach(function (k) {
+  ["lv", "names", "ents", "magic"].forEach(function (k) {
     APP.ov[k] = APP.ov[k] || {};
   });
   Object.values(APP.villages).forEach(function (v) {
@@ -5170,6 +5775,8 @@ function deriveFor(vid) {
     eqOrder: eq.upgrade.map(function (x) {
       return x.id;
     }),
+    order: PRIO,
+    th: state.th,
   });
   const prio = mergePrio(v.prio, defs, sum);
   const s = v.settings;
@@ -5191,6 +5798,7 @@ function deriveFor(vid) {
   // Magic items used since the export, plus helpers the export shows assigned (Plan → Items in effect).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
+    boosts: APP.ov.magic,
   });
   settings.effects = fx;
   const sch = CP.schedule(state, db, prio, settings, sum);
@@ -6048,6 +6656,7 @@ function pHome(d, v) {
         return s2 + r.behind;
       }, 0);
     const age = (Date.now() - st.ts) / 1000;
+    html += workersHtml(d);
     html +=
       '<section class="panel"><header><div><h1>' +
       esc(v.name) +
@@ -6175,6 +6784,83 @@ function pHome(d, v) {
       "</section>";
   }
   return html;
+}
+// Overview checklist: is every builder, the Laboratory, Pet House and Builder Base working? Ticked when every slot is busy.
+function workersHtml(d) {
+  const now = Date.now();
+  const f = freeNow(d);
+  const rows = RUN_LANES.filter(function (L) {
+    return f[L[0]];
+  });
+  if (!rows.length) return "";
+  let idle = 0;
+  const items = rows.map(function (L) {
+    const lane = L[0],
+      fl = f[lane];
+    const many = fl.slots > 1;
+    const ok = !fl.free;
+    if (!ok) idle += fl.free;
+    const ends = d.sch.tasks
+      .filter(function (t) {
+        return t.running && t.lane === lane && t.end > now;
+      })
+      .map(function (t) {
+        return t.end;
+      });
+    const nextEnd = ends.length ? Math.min.apply(null, ends) : 0;
+    const word = jobWord(lane);
+    let state, more;
+    if (ok) {
+      state = many ? fl.busy + "/" + fl.slots + " " + word : word;
+      more = nextEnd
+        ? (many ? "next free in " : "free in ") +
+          CP.fmtDur((nextEnd - now) / 1000)
+        : "";
+    } else {
+      state = many
+        ? fl.busy + "/" + fl.slots + " " + word + " · " + fl.free + " free"
+        : "free now";
+      const t = fl.ready[0];
+      more = t
+        ? "start " +
+          t.name +
+          " " +
+          (t.from === 0 ? "(build new)" : t.from + " → " + t.to)
+        : "nothing ready in your queue";
+    }
+    return (
+      '<li><button class="wk' +
+      (ok ? " ok" : " idle") +
+      '" data-act="sub" data-page="home" data-v="running" aria-label="' +
+      esc(L[1] + ": " + state + (more ? ", " + more : "")) +
+      '"><span class="mark" aria-hidden="true">' +
+      (ok ? icon('<path d="M6 12.5l4 4 8-9"/>') : "") +
+      '</span><span class="wt">' +
+      esc(L[1]) +
+      '</span><span class="ws">' +
+      esc(state) +
+      (more
+        ? '<span class="muted"> · ' +
+          esc(more).replace(
+            /(\d+ → \d+|\(build new\))$/,
+            '<span class="nw">$1</span>',
+          ) +
+          "</span>"
+        : "") +
+      "</span></button></li>"
+    );
+  });
+  return (
+    '<section class="panel"><header><h2>Workers</h2><span class="sub">' +
+    (idle
+      ? '<span class="pill warn">' + idle + " idle</span>"
+      : '<span class="pill max">all busy</span>') +
+    '</span></header><ul class="workers">' +
+    items.join("") +
+    "</ul>" +
+    (idle ? staleNote(d) : "") +
+    "</section>"
+  );
 }
 const RUN_LANES = [
   ["builder", "Builders"],
@@ -7187,6 +7873,13 @@ function fxPills(t) {
 function magicWhat(def, m) {
   if (def.kind === "boost") {
     const lanes = def.pickLane && m.lane ? [m.lane] : def.lanes;
+    const b = CP.boostOf(
+      Object.keys(CP.MAGIC).find(function (k) {
+        return CP.MAGIC[k] === def;
+      }),
+      m,
+      def.pickLane ? null : APP.ov.magic,
+    );
     return (
       lanes
         .map(function (l) {
@@ -7194,9 +7887,9 @@ function magicWhat(def, m) {
         })
         .join(" and ") +
       " " +
-      (+m.x || def.x) +
+      b.x +
       "× for " +
-      (+m.mins || def.mins) +
+      b.mins +
       " min"
     );
   }
@@ -7466,13 +8159,15 @@ function magicForm(draft) {
           })
           .join("") +
         "</select></label>";
-    f +=
-      '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
-      esc(mf.x || def.x) +
-      '"></label>' +
-      '<label class="f"><span>Minutes</span><input type="number" min="1" id="mf-mins" value="' +
-      esc(mf.mins || def.mins) +
-      '"></label>';
+    // Known items: their speed and length are fixed (edit them in Tools → Magic items); only "Other boost" asks.
+    if (def.pickLane)
+      f +=
+        '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
+        esc(mf.x || def.x) +
+        '"></label>' +
+        '<label class="f"><span>Minutes</span><input type="number" min="1" id="mf-mins" value="' +
+        esc(mf.mins || def.mins) +
+        '"></label>';
   } else {
     const opts = magicTargets(d, def, mf.at);
     if (def.kind === "helper") {
@@ -7512,7 +8207,10 @@ function magicForm(draft) {
   }
   const hint =
     def.kind === "boost"
-      ? "Speeds up every upgrade running in it for that time. The numbers are the usual game values; change them if yours differ."
+      ? def.pickLane
+        ? "Speeds up every upgrade running there for that time."
+        : magicWhat(def, {}) +
+          ": speeds up every upgrade running there. Different in your game? Change it in Tools → Magic items."
       : def.kind === "helper"
         ? "From this time, takes its level in hours off that upgrade once a day until it's done."
         : def.idle
@@ -7554,9 +8252,11 @@ function magicSave() {
   }
   const rec = { id: "m" + Date.now(), item: mf.item, at: mf.at };
   if (def.kind === "boost") {
-    rec.x = +mf.x || def.x;
-    rec.mins = +mf.mins || def.mins;
-    if (def.pickLane) rec.lane = mf.lane || "builder";
+    if (def.pickLane) {
+      rec.x = +mf.x || def.x;
+      rec.mins = +mf.mins || def.mins;
+      rec.lane = mf.lane || "builder";
+    }
   } else {
     if (!mf.target) {
       toast("Pick the upgrade it was used on.");
@@ -7760,6 +8460,7 @@ function queueHtml(d, lane) {
       '<p class="small muted">Heroes near the top take builders first, up to ' +
       esc(V().settings.maxHeroes) +
       " at a time. Each hero upgrades one level at a time.</p>";
+  h += prioNote(lane);
   h +=
     '<div class="queue">' +
     list
@@ -8007,6 +8708,26 @@ function oreHtml(d) {
       .join("") +
     "</tbody></table></div>";
   return h + "</section>";
+}
+// Where "Reset to suggested" gets its order: community guides for this Town Hall (data/priorities.json).
+function prioNote(lane) {
+  const sec = { builder: ["builder", "heroes"], lab: ["lab"], pet: ["pet"] }[
+    lane
+  ];
+  const st = derive().state;
+  if (!sec || !st) return "";
+  const po = CP.prioFor(PRIO, st.th);
+  if (
+    !sec.some(function (k) {
+      return po[k].length;
+    })
+  )
+    return "";
+  return (
+    '<p class="small muted">Suggested order follows community upgrade guides for Town Hall ' +
+    esc(st.th) +
+    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a></p>'
+  );
 }
 // ---------- Calendar ----------
 function pCalendar(d, v) {
@@ -8957,8 +9678,55 @@ function pTools(d, v) {
           );
         })
         .join("") +
-      "</div></section>";
+      "</div>" +
+      boostEditHtml() +
+      "</section>";
   return h + "</div>";
+}
+// Speed and length of each potion, used for every logged use. Game values by default; edited only here, tucked away.
+function boostEditHtml() {
+  const ov = APP.ov.magic || {};
+  const keys = Object.keys(CP.MAGIC).filter(function (k) {
+    const m = CP.MAGIC[k];
+    return m.kind === "boost" && !m.pickLane;
+  });
+  const changed = keys.some(function (k) {
+    return ov[k];
+  });
+  return (
+    '<details class="boostedit"' +
+    (changed ? " open" : "") +
+    "><summary>Potion effects" +
+    (changed ? ' <span class="pill run">edited</span>' : "") +
+    '</summary><p class="small muted">The usual game values. Change one only if your game shows something else; it applies to every use you log. Clear a box to go back to the game value.</p><div class="fields">' +
+    keys
+      .map(function (k) {
+        const m = CP.MAGIC[k],
+          o = ov[k] || {};
+        const inp = function (f, label, step) {
+          return (
+            '<label class="f"><span>' +
+            esc(m.n) +
+            " · " +
+            label +
+            '</span><input type="number" min="1" step="' +
+            step +
+            '" data-mfx="' +
+            k +
+            '" data-k="' +
+            f +
+            '" placeholder="' +
+            m[f] +
+            '" value="' +
+            esc(o[f] || "") +
+            '"></label>'
+          );
+        };
+        return inp("x", "speed (×)", "0.5") + inp("mins", "minutes", "1");
+      })
+      .join("") +
+    "</div></details>"
+  );
 }
 // ---------- Database ----------
 function pDatabase(d, v) {
@@ -9673,6 +10441,29 @@ function aboutHtml() {
         eqSrc +
         "</ul></details>"
       : "") +
+    '<p class="small">The suggested upgrade order in Plan follows community guides for each Town Hall' +
+    (PRIO.asOf ? " (as of " + esc(PRIO.asOf) + ")" : "") +
+    ". " +
+    esc(PRIO.note || "") +
+    "</p>" +
+    '<details><summary>Upgrade order sources</summary><ul class="small">' +
+    (PRIO.sources || [])
+      .map(function (x) {
+        return (
+          "<li>" +
+          extLink(x.url, x.title) +
+          (x.date ? ' <span class="muted">(' + esc(x.date) + ")</span>" : "") +
+          "</li>"
+        );
+      })
+      .join("") +
+    '</ul><p class="small">How the guides\' wording was turned into names:</p><ul class="small">' +
+    (PRIO.mapping || [])
+      .map(function (x) {
+        return "<li>" + esc(x) + "</li>";
+      })
+      .join("") +
+    "</ul></details>" +
     "</section>" +
     '<section class="panel"><p class="small muted">This material is unofficial and is not endorsed by Supercell. For more information see ' +
     extLink(
@@ -10859,6 +11650,19 @@ document.addEventListener("change", function (ev) {
   }
   if (t.hasAttribute("data-ore")) {
     v.profile.ore.income[+t.getAttribute("data-ore")] = +t.value || 0;
+    save();
+    render();
+    return;
+  }
+  if (t.hasAttribute("data-mfx")) {
+    const item = t.getAttribute("data-mfx"),
+      f = t.getAttribute("data-k");
+    const o = Object.assign({}, APP.ov.magic[item]);
+    if (+t.value > 0) o[f] = +t.value;
+    else delete o[f];
+    if (Object.keys(o).length) APP.ov.magic[item] = o;
+    else delete APP.ov.magic[item];
+    curAct = "potionFx";
     save();
     render();
     return;
