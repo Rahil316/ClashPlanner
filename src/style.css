@@ -127,24 +127,25 @@ button {
 }
 
 /* Avatar buttons (header, village cards): no grey tap box from mobile browsers; press in slightly instead. */
-.avatar-btn,
+.vswitch,
 .vrow .vedit {
   -webkit-tap-highlight-color: transparent;
 }
 
-.avatar-btn .avatar,
+.vswitch .avatar,
 .vrow .vedit .avatar {
   transition: transform 0.12s ease-out;
 }
 
-.avatar-btn:active .avatar,
+.vswitch:active .avatar,
 .vrow .vedit:active .avatar {
   transform: scale(0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .avatar-btn .avatar,
-  .vrow .vedit .avatar {
+  .vswitch .avatar,
+  .vrow .vedit .avatar,
+  .vswitch .chev {
     transition: none;
   }
 }
@@ -919,6 +920,28 @@ details > summary {
   color: var(--muted);
 }
 
+.remtop > header {
+  align-items: center;
+}
+
+.remtop .chips {
+  margin-top: 8px;
+}
+
+.remgrp {
+  justify-content: flex-start !important;
+}
+
+.remgrp .btn {
+  margin-left: auto;
+}
+
+.li.rem .btn svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
 .li .r.due {
   color: var(--bad);
   font-weight: 600;
@@ -931,13 +954,144 @@ details > summary {
   }
 }
 
-/* header avatar, drawer, top tabs, clipboard offer */
-.avatar-btn {
+/* header: menu button, village switcher, drawer, village sheet, clipboard offer */
+.topbar .menu-btn {
+  flex: none;
+  margin-left: -8px;
+}
+
+.vswitch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   background: none;
   border: 0;
-  padding: 0;
-  border-radius: 50%;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.vswitch:hover,
+.vswitch[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+
+.vswitch .tname {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vswitch .tn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vswitch .chev {
   flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: transform 0.15s ease-out;
+}
+
+.vswitch .chev svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+
+.vswitch[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.vsheet-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 25;
+}
+
+.vsheet {
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+  padding: 12px 16px 16px;
+  display: grid;
+  gap: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+@media (min-width: 640px) {
+  .vsheet {
+    max-width: 440px;
+    margin-left: 12px;
+    border: 1px solid var(--line);
+    border-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vsheet {
+    animation: dropdown 0.16s ease-out;
+  }
+
+  @keyframes dropdown {
+    from {
+      transform: translateY(-16px);
+      opacity: 0.5;
+    }
+
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+.vsheet > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.vsheet > header .hact {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.vsheet > header .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vsheet > header .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vsheet .vlist {
+  margin-top: 0;
+}
+
+.vrow .vtick {
+  color: var(--accent);
+  display: grid;
+}
+
+.vrow .vtick svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
 }
 
 .avatar {
@@ -1028,23 +1182,6 @@ details > summary {
   align-items: center;
 }
 
-.drawer > header .hact {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-.drawer > header .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.drawer > header .btn svg {
-  width: 16px;
-  height: 16px;
-}
-
 .drawer-close {
   align-self: flex-start;
   margin: max(16px, env(safe-area-inset-top)) 0 0 8px;
@@ -1121,14 +1258,6 @@ details > summary {
   height: 11px;
 }
 
-.vrow .vcur {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
 .vrow .vedit:hover .pen {
   border-color: var(--accent);
   color: var(--accent);
@@ -1136,7 +1265,8 @@ details > summary {
 
 .vrow .vmain {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
   align-items: center;
   text-align: left;
   background: none;

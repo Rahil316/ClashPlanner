@@ -166,7 +166,7 @@ function startPanel() {
         "</select></label></div>"
       : "") +
     (sm === "ask"
-      ? '<p class="small muted">The menu opens with your villages when you open the app' +
+      ? '<p class="small muted">Your villages drop down from the header when you open the app' +
         (vs.length > 1 ? "" : " (once you have more than one)") +
         ".</p>"
       : "") +

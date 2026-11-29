@@ -150,24 +150,25 @@ button {
 }
 
 /* Avatar buttons (header, village cards): no grey tap box from mobile browsers; press in slightly instead. */
-.avatar-btn,
+.vswitch,
 .vrow .vedit {
   -webkit-tap-highlight-color: transparent;
 }
 
-.avatar-btn .avatar,
+.vswitch .avatar,
 .vrow .vedit .avatar {
   transition: transform 0.12s ease-out;
 }
 
-.avatar-btn:active .avatar,
+.vswitch:active .avatar,
 .vrow .vedit:active .avatar {
   transform: scale(0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .avatar-btn .avatar,
-  .vrow .vedit .avatar {
+  .vswitch .avatar,
+  .vrow .vedit .avatar,
+  .vswitch .chev {
     transition: none;
   }
 }
@@ -942,6 +943,28 @@ details > summary {
   color: var(--muted);
 }
 
+.remtop > header {
+  align-items: center;
+}
+
+.remtop .chips {
+  margin-top: 8px;
+}
+
+.remgrp {
+  justify-content: flex-start !important;
+}
+
+.remgrp .btn {
+  margin-left: auto;
+}
+
+.li.rem .btn svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+
 .li .r.due {
   color: var(--bad);
   font-weight: 600;
@@ -954,13 +977,144 @@ details > summary {
   }
 }
 
-/* header avatar, drawer, top tabs, clipboard offer */
-.avatar-btn {
+/* header: menu button, village switcher, drawer, village sheet, clipboard offer */
+.topbar .menu-btn {
+  flex: none;
+  margin-left: -8px;
+}
+
+.vswitch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   background: none;
   border: 0;
-  padding: 0;
-  border-radius: 50%;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.vswitch:hover,
+.vswitch[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+
+.vswitch .tname {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vswitch .tn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vswitch .chev {
   flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: transform 0.15s ease-out;
+}
+
+.vswitch .chev svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+
+.vswitch[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+.vsheet-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 25;
+}
+
+.vsheet {
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+  padding: 12px 16px 16px;
+  display: grid;
+  gap: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+@media (min-width: 640px) {
+  .vsheet {
+    max-width: 440px;
+    margin-left: 12px;
+    border: 1px solid var(--line);
+    border-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vsheet {
+    animation: dropdown 0.16s ease-out;
+  }
+
+  @keyframes dropdown {
+    from {
+      transform: translateY(-16px);
+      opacity: 0.5;
+    }
+
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+.vsheet > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.vsheet > header .hact {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.vsheet > header .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vsheet > header .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.vsheet .vlist {
+  margin-top: 0;
+}
+
+.vrow .vtick {
+  color: var(--accent);
+  display: grid;
+}
+
+.vrow .vtick svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
 }
 
 .avatar {
@@ -1051,23 +1205,6 @@ details > summary {
   align-items: center;
 }
 
-.drawer > header .hact {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
-.drawer > header .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.drawer > header .btn svg {
-  width: 16px;
-  height: 16px;
-}
-
 .drawer-close {
   align-self: flex-start;
   margin: max(16px, env(safe-area-inset-top)) 0 0 8px;
@@ -1144,14 +1281,6 @@ details > summary {
   height: 11px;
 }
 
-.vrow .vcur {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
 .vrow .vedit:hover .pen {
   border-color: var(--accent);
   color: var(--accent);
@@ -1159,7 +1288,8 @@ details > summary {
 
 .vrow .vmain {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
   align-items: center;
   text-align: left;
   background: none;
@@ -5410,7 +5540,7 @@ const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
-const APP_VERSION = "0.1.5";
+const APP_VERSION = "0.1.6";
 const APP_STAGE = "beta";
 const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
@@ -5488,10 +5618,10 @@ normalize();
 let ui = {
   sub: {},
   drawer: false,
+  vsheet: false,
   offer: null,
   tab: "home",
   remV: "all",
-  remK: "all",
   remW: "7",
   remDone: false,
   remPlanned: true,
@@ -5576,6 +5706,7 @@ const ACT_LABEL = {
   eqOreQueue: "Ore queue from rankings",
   potionFx: "Potion effect changed",
   remDone: "Marked done",
+  remAllDone: "Marked done",
   remDelete: "Reminder deleted",
   remSave: "Reminder saved",
   delSnap: "Export deleted",
@@ -6144,9 +6275,16 @@ function showSelectedTab() {
       bar.scrollLeft = r - bar.clientWidth + 12;
   });
 }
+let rendering = false;
 function render() {
   const keep = grabScroll();
-  renderNow();
+  rendering = true;
+  try {
+    renderNow();
+  } finally {
+    rendering = false;
+    remCache = null;
+  }
   putScroll(keep);
 }
 function renderNow() {
@@ -6155,21 +6293,28 @@ function renderNow() {
   applyTheme();
   const st = d.state;
   document.getElementById("app").innerHTML =
-    '<header class="topbar"><button class="avatar-btn" data-act="drawer" aria-label="Villages and menu">' +
+    '<header class="topbar"><button class="ibtn menu-btn" data-act="drawer" aria-label="Menu">' +
+    icon('<path d="M4 7h16M4 12h16M4 17h16"/>') +
+    "</button>" +
+    '<button class="vswitch" data-act="vsheet" aria-haspopup="dialog" aria-expanded="' +
+    !!ui.vsheet +
+    '" aria-label="' +
+    esc(
+      v ? "Village: " + v.name + ". Switch or add a village" : "Add a village",
+    ) +
+    '">' +
     (v
       ? avatar(v.id)
-      : '<span class="avatar" style="background:var(--muted)">+</span>') +
-    "</button>" +
-    '<div class="title">' +
+      : '<span class="avatar" style="background:var(--muted)" aria-hidden="true">+</span>') +
+    '<span class="title"><span class="tname"><span class="tn">' +
+    esc(v ? v.name : "Clash Planner") +
+    '</span><span class="chev" aria-hidden="true">' +
+    icon('<path d="M6 9l6 6 6-6"/>') +
+    '</span></span><span class="tsub">' +
     (v
-      ? '<div class="tname">' +
-        esc(v.name) +
-        '</div><div class="tsub">' +
-        (st ? "TH" + st.th + " · " : "") +
-        esc(v.tag) +
-        "</div>"
-      : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') +
-    "</div>" +
+      ? (st ? "TH" + st.th + " · " : "") + esc(v.tag)
+      : "Add a village to start") +
+    "</span></span></button>" +
     topActs() +
     "</header>" +
     '<nav class="nav" aria-label="Sections">' +
@@ -6206,6 +6351,7 @@ function renderNow() {
     body(d, v) +
     "</main>";
   if (ui.drawer) drawerOpen(true);
+  if (ui.vsheet) vsheetOpen(true);
 }
 // Calendar and Reminders as icon buttons on the right of the header (phones only; the side rail has them on wide screens).
 function topActs() {
@@ -6291,7 +6437,7 @@ function applyTheme() {
   else if (r.getAttribute("data-cp-theme")) r.removeAttribute("data-theme");
   r.setAttribute("data-cp-theme", t || "system");
 }
-function drawerHtml() {
+function vsheetHtml() {
   const vs = Object.values(APP.villages);
   const age = function (v) {
     if (!v.snaps.length) return "no export";
@@ -6310,7 +6456,7 @@ function drawerHtml() {
     }
   };
   return (
-    '<div class="drawer"><header><h2>Villages</h2><div class="hact">' +
+    '<div class="vsheet"><header><h2>Villages</h2><div class="hact">' +
     (CAN_CLIP
       ? '<button class="btn sm" data-act="pasteClip" title="Paste village export from clipboard">' +
         icon(
@@ -6347,13 +6493,24 @@ function drawerHtml() {
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
           "</span></span>" +
           (v.id === APP.cur
-            ? '<span class="pill cur vcur">current</span>'
+            ? '<span class="vtick" aria-hidden="true">' +
+              icon('<path d="M5 12l5 5 9-10"/>') +
+              "</span>"
             : "") +
           "</button></div>"
         );
       })
       .join("") +
     "</div>" +
+    (vs.length
+      ? ""
+      : '<p class="small muted">No villages yet. In game, open Settings → More Settings and copy your village data, then paste it here.</p>') +
+    "</div>"
+  );
+}
+function drawerHtml() {
+  return (
+    '<div class="drawer"><header><h2 class="brand">Clash <b>Planner</b></h2></header>' +
     '<h3>Go to</h3><div class="dnav">' +
     TABS.map(function (t) {
       return (
@@ -6392,20 +6549,44 @@ function drawerHtml() {
     "</button>"
   );
 }
-function drawerOpen(on) {
-  const ex = document.getElementById("drawer-bg");
+// Villages open as a sheet that drops down under the header (tap the village name). The header stays visible, so
+// tapping the name again closes it.
+function vsheetOpen(on) {
+  const ex = document.getElementById("vsheet-bg");
   if (ex) ex.remove();
-  ui.drawer = !!on;
+  ui.vsheet = !!on;
+  const btn = document.querySelector(".vswitch");
+  if (btn) btn.setAttribute("aria-expanded", String(!!on));
   if (!on) {
     ui.ask = false;
     return;
   }
+  const top = document.querySelector(".topbar");
+  const bg = document.createElement("div");
+  bg.className = "vsheet-bg";
+  bg.id = "vsheet-bg";
+  bg.style.top = (top ? top.getBoundingClientRect().bottom : 0) + "px";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-modal", "true");
+  bg.setAttribute("aria-label", "Villages");
+  bg.innerHTML = vsheetHtml();
+  bg.addEventListener("click", function (ev) {
+    if (ev.target === bg) vsheetOpen(false);
+  });
+  document.body.appendChild(bg);
+}
+function drawerOpen(on) {
+  const ex = document.getElementById("drawer-bg");
+  if (ex) ex.remove();
+  ui.drawer = !!on;
+  if (!on) return;
+  vsheetOpen(false);
   const bg = document.createElement("div");
   bg.className = "drawer-bg";
   bg.id = "drawer-bg";
   bg.setAttribute("role", "dialog");
   bg.setAttribute("aria-modal", "true");
-  bg.setAttribute("aria-label", "Villages and menu");
+  bg.setAttribute("aria-label", "Menu");
   bg.innerHTML = drawerHtml();
   bg.addEventListener("click", function (ev) {
     if (ev.target === bg) drawerOpen(false);
@@ -8928,7 +9109,10 @@ function vColor(vid) {
     "var(--muted)",
   ][i % 6];
 }
+// One render asks for the list several times (badges, sub-tabs, the list), so it is kept until the render ends.
+let remCache = null;
 function allReminders() {
+  if (remCache) return remCache;
   const out = [];
   const now = Date.now();
   const horizon = now + 14 * 86400000;
@@ -9029,9 +9213,11 @@ function allReminders() {
       repeat: r.repeat,
     });
   });
-  return out.sort(function (a, b) {
+  out.sort(function (a, b) {
     return a.at - b.at;
   });
+  if (rendering) remCache = out;
+  return out;
 }
 function dueCount() {
   try {
@@ -9043,20 +9229,48 @@ function dueCount() {
     return 0;
   }
 }
-function filteredReminders() {
+const REM_KINDS = [
+  ["all", "All"],
+  ["upgrades", "Upgrades"],
+  ["custom", "My reminders"],
+];
+const REM_WINDOWS = [
+  ["1", "24 hours"],
+  ["3", "3 days"],
+  ["7", "7 days"],
+  ["14", "14 days"],
+  ["all", "Any time"],
+];
+function remKindOk(r, k) {
+  if (k === "custom") return r.kind === "custom";
+  if (k === "upgrades") return r.kind !== "custom";
+  return true;
+}
+// The village and window filters, without the sub-tab (so each sub-tab can show its own due count).
+function remBase() {
   const now = Date.now();
   const w = ui.remW === "all" ? Infinity : now + +ui.remW * 86400000;
+  if (ui.remV !== "all" && !APP.villages[ui.remV]) ui.remV = "all";
   return allReminders().filter(function (r) {
     if (ui.remV !== "all" && r.vid !== ui.remV && r.vid !== "all") return false;
-    if (ui.remK === "custom" && r.kind !== "custom") return false;
-    if (ui.remK === "upgrades" && r.kind === "custom") return false;
     if (!ui.remDone && r.done) return false;
     if (r.at > w) return false;
     return true;
   });
 }
+// Reads the sub-tab straight from ui.sub, so the list always matches the tab that was just tapped.
+function filteredReminders() {
+  const k = sub("reminders", REM_KINDS);
+  return remBase().filter(function (r) {
+    return remKindOk(r, k);
+  });
+}
 function pReminders(d, v) {
-  const list = filteredReminders();
+  const k = sub("reminders", REM_KINDS);
+  const base = remBase();
+  const list = base.filter(function (r) {
+    return remKindOk(r, k);
+  });
   const now = Date.now();
   const sod = new Date();
   sod.setHours(0, 0, 0, 0);
@@ -9094,74 +9308,98 @@ function pReminders(d, v) {
     ],
   ];
   const used = new Set();
+  const vids = Object.keys(APP.villages);
   const vchips = [["all", "All villages"]].concat(
     Object.values(APP.villages).map(function (x) {
       return [x.id, x.name];
     }),
   );
-  ui.remK = sub("reminders", [["all"], ["upgrades"], ["custom"]]);
+  function chip(act, val, cur, label, pre) {
+    return (
+      '<button class="chip" data-act="' +
+      act +
+      '" data-v="' +
+      esc(val) +
+      '" aria-pressed="' +
+      (cur === val) +
+      '">' +
+      (pre || "") +
+      esc(label) +
+      "</button>"
+    );
+  }
+  const due = function (kk) {
+    return base.filter(function (r) {
+      return !r.done && r.at <= now && remKindOk(r, kk);
+    }).length;
+  };
   let h =
-    subtabs("reminders", [
-      ["all", "All"],
-      ["upgrades", "Upgrades"],
-      ["custom", "My reminders"],
-    ]) +
-    '<section class="panel"><header><h1>Reminders</h1><span class="sub">every village together</span></header>' +
-    '<div class="chips" role="group" aria-label="Village">' +
-    vchips
-      .map(function (c) {
-        return (
-          '<button class="chip" data-act="remV" data-v="' +
-          esc(c[0]) +
-          '" aria-pressed="' +
-          (ui.remV === c[0]) +
-          '">' +
-          (c[0] !== "all"
-            ? '<span class="dot" style="background:' +
-              vColor(c[0]) +
-              '"></span> '
-            : "") +
-          esc(c[1]) +
-          "</button>"
-        );
-      })
-      .join("") +
+    subtabs(
+      "reminders",
+      REM_KINDS.map(function (x) {
+        const n = due(x[0]);
+        return [x[0], x[1], n || ""];
+      }),
+    ) +
+    '<section class="panel remtop"><header><h1>Reminders</h1><button class="btn sm primary" data-act="remNew">Add reminder</button></header>' +
+    (vids.length > 1
+      ? '<div class="chips" role="group" aria-label="Village">' +
+        vchips
+          .map(function (c) {
+            return chip(
+              "remV",
+              c[0],
+              ui.remV,
+              c[1],
+              c[0] !== "all"
+                ? '<span class="dot" style="background:' +
+                    vColor(c[0]) +
+                    '"></span> '
+                : "",
+            );
+          })
+          .join("") +
+        "</div>"
+      : "") +
+    '<div class="chips" role="group" aria-label="Show reminders within">' +
+    REM_WINDOWS.map(function (o) {
+      return chip("remW", o[0], ui.remW, o[1]);
+    }).join("") +
     "</div>" +
     '<div class="row small">' +
-    '<label class="row" for="rem-w">Within <select id="rem-w" data-change="remW">' +
-    [
-      ["1", "24 hours"],
-      ["3", "3 days"],
-      ["7", "7 days"],
-      ["14", "14 days"],
-      ["all", "any time"],
-    ]
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.remW === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' +
-    (ui.remPlanned ? " checked" : "") +
-    "> Include planned</label>" +
+    (k !== "custom"
+      ? '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' +
+        (ui.remPlanned ? " checked" : "") +
+        "> Include planned upgrades</label>"
+      : "") +
     '<label class="row" for="rem-done"><input type="checkbox" id="rem-done" data-change="remDone"' +
     (ui.remDone ? " checked" : "") +
     "> Show done</label></div>" +
-    '<div class="row"><button class="btn primary" data-act="remNew">Add reminder</button><button class="btn" data-act="remIcsAll">Add these to my calendar</button>' +
+    '<div class="row"><button class="btn sm" data-act="remIcsAll">Add these to my calendar</button>' +
     notifyBtn() +
     "</div></section>";
-  if (!list.length)
+  if (!list.length) {
+    const wider =
+      ui.remW !== "all" &&
+      allReminders().some(function (r) {
+        return remKindOk(r, k) && (ui.remDone || !r.done);
+      });
     h +=
-      '<section class="panel"><p class="muted">No reminders in this window.</p></section>';
-  groups.forEach(function (g) {
+      '<section class="panel empty"><p class="muted">' +
+      (k === "custom"
+        ? "No reminders of your own " +
+          (ui.remW === "all" ? "yet." : "in the next " + winLabel() + ".")
+        : "Nothing in the next " + winLabel() + ".") +
+      '</p><div class="row">' +
+      (wider
+        ? '<button class="btn sm" data-act="remW" data-v="all">Show any time</button>'
+        : "") +
+      (k === "custom"
+        ? '<button class="btn sm primary" data-act="remNew">Add reminder</button>'
+        : "") +
+      "</div></section>";
+  }
+  groups.forEach(function (g, gi) {
     const items = list.filter(function (r) {
       return !used.has(r.id) && g[1](r);
     });
@@ -9169,16 +9407,53 @@ function pReminders(d, v) {
       used.add(r.id);
     });
     if (!items.length) return;
+    const open = items.filter(function (r) {
+      return !r.done;
+    }).length;
     h +=
-      '<section class="panel"><header><h2>' +
+      '<section class="panel"><header class="remgrp"><h2>' +
       g[0] +
       '</h2><span class="sub">' +
       items.length +
-      '</span></header><div class="list">' +
+      "</span>" +
+      (gi === 0 && open > 1
+        ? '<button class="btn sm" data-act="remAllDone">Mark all done</button>'
+        : "") +
+      '</header><div class="list">' +
       items.map(remLi).join("") +
       "</div></section>";
   });
   return h;
+}
+function winLabel() {
+  const w = REM_WINDOWS.find(function (o) {
+    return o[0] === ui.remW;
+  });
+  return w ? w[1].toLowerCase() : "";
+}
+// Marks one reminder done (or not done). Repeating reminders move to their next time instead.
+function remToggle(id) {
+  if (id.indexOf("c|") === 0) {
+    const r = APP.reminders.find(function (x) {
+      return "c|" + x.id === id;
+    });
+    if (!r) return "";
+    if (!r.done && r.repeat && r.repeat !== "none") {
+      const step = r.repeat === "daily" ? 86400000 : 7 * 86400000;
+      do {
+        r.at += step;
+      } while (r.at <= Date.now());
+      return "Next one: " + when(r.at);
+    }
+    r.done = !r.done;
+    return r.done ? "Marked done" : "Marked not done";
+  }
+  if (APP.prefs.ack[id]) {
+    delete APP.prefs.ack[id];
+    return "Marked not done";
+  }
+  APP.prefs.ack[id] = Date.now();
+  return "Marked done";
 }
 function remLi(r) {
   const now = Date.now();
@@ -9191,6 +9466,7 @@ function remLi(r) {
         : r.kind === "run"
           ? '<span class="pill run">' + jobWord(r.lane) + "</span>"
           : '<span class="pill">planned</span>';
+  const doneLabel = r.done ? "Undo" : r.kind === "free" ? "Started" : "Done";
   return (
     '<div class="li rem' +
     (r.done ? " done" : "") +
@@ -9198,25 +9474,35 @@ function remLi(r) {
     (r.vid === "all" ? "var(--ink)" : vColor(r.vid)) +
     '"></span><div><div class="t">' +
     esc(r.title) +
-    '</div><div class="s"><b>' +
-    esc(r.vname) +
-    "</b> · " +
+    '</div><div class="s">' +
+    (Object.keys(APP.villages).length > 1 || r.vid === "all"
+      ? "<b>" + esc(r.vname) + "</b> · "
+      : "") +
     esc(when(r.at)) +
     (r.sub ? " · " + esc(r.sub) : "") +
     '</div><div class="row" style="margin-top:4px">' +
     kindPill +
-    '<button class="btn sm" data-act="remDone" data-id="' +
+    '<button class="btn sm' +
+    (overdue ? " primary" : "") +
+    '" data-act="remDone" data-id="' +
     esc(r.id) +
+    '" aria-label="' +
+    esc(doneLabel + ": " + r.title) +
     '">' +
-    (r.done ? "Undo" : "Done") +
-    '</button><button class="btn sm" data-act="remIcs" data-id="' +
-    esc(r.id) +
-    '">Add to calendar</button>' +
+    doneLabel +
+    "</button>" +
     (r.kind === "custom"
       ? '<button class="btn sm" data-act="remEdit" data-id="' +
         esc(r.rid) +
         '">Edit</button>'
       : "") +
+    '<button class="btn sm" data-act="remIcs" data-id="' +
+    esc(r.id) +
+    '" aria-label="Add to calendar: ' +
+    esc(r.title) +
+    '" title="Add to calendar">' +
+    icon('<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>') +
+    "</button>" +
     '</div></div><div class="r' +
     (overdue ? " due" : "") +
     '">' +
@@ -9227,8 +9513,8 @@ function remLi(r) {
 function notifyBtn() {
   if (FRAMED || typeof Notification === "undefined") return "";
   if (Notification.permission === "granted" && APP.prefs.notify)
-    return '<button class="btn" data-act="notifyOff">Notifications on</button>';
-  return '<button class="btn" data-act="notifyOn">Notify me while the app is open</button>';
+    return '<button class="btn sm" data-act="notifyOff">Notifications on</button>';
+  return '<button class="btn sm" data-act="notifyOn">Notify me while the app is open</button>';
 }
 function remForm(r) {
   r = r || {
@@ -10369,7 +10655,7 @@ function startPanel() {
         "</select></label></div>"
       : "") +
     (sm === "ask"
-      ? '<p class="small muted">The menu opens with your villages when you open the app' +
+      ? '<p class="small muted">Your villages drop down from the header when you open the app' +
         (vs.length > 1 ? "" : " (once you have more than one)") +
         ".</p>"
       : "") +
@@ -11048,6 +11334,9 @@ document.addEventListener("click", function (ev) {
     case "drawer":
       drawerOpen(true);
       break;
+    case "vsheet":
+      vsheetOpen(!ui.vsheet);
+      break;
     case "itemsGrp": {
       const k = b.getAttribute("data-k");
       ui.itemsShut[k] = !ui.itemsShut[k];
@@ -11081,13 +11370,14 @@ document.addEventListener("click", function (ev) {
         save();
       }
       ui.sub.files = "village";
+      vsheetOpen(false);
       go("files");
       break;
     case "switchV":
       APP.cur = id;
       ui.diffA = ui.diffB = null;
       save();
-      drawerOpen(false);
+      vsheetOpen(false);
       render();
       break;
     case "planQueue":
@@ -11299,6 +11589,7 @@ document.addEventListener("click", function (ev) {
       break;
     case "remV":
       ui.remV = b.getAttribute("data-v");
+      saveView();
       render();
       break;
     case "remNew":
@@ -11348,26 +11639,31 @@ document.addEventListener("click", function (ev) {
       toast("Reminder deleted");
       break;
     case "remDone": {
-      if (id.indexOf("c|") === 0) {
-        const r = APP.reminders.find(function (x) {
-          return "c|" + x.id === id;
-        });
-        if (!r) break;
-        if (!r.done && r.repeat && r.repeat !== "none") {
-          const step = r.repeat === "daily" ? 86400000 : 7 * 86400000;
-          do {
-            r.at += step;
-          } while (r.at <= Date.now());
-          toast("Next one: " + when(r.at));
-        } else r.done = !r.done;
-      } else {
-        if (APP.prefs.ack[id]) delete APP.prefs.ack[id];
-        else APP.prefs.ack[id] = Date.now();
-      }
+      const msg = remToggle(id);
+      if (!msg) break;
       save();
       render();
+      toast(msg);
       break;
     }
+    case "remAllDone": {
+      const now = Date.now();
+      const due = filteredReminders().filter(function (r) {
+        return !r.done && r.at <= now;
+      });
+      due.forEach(function (r) {
+        remToggle(r.id);
+      });
+      save();
+      render();
+      toast(due.length + " marked done");
+      break;
+    }
+    case "remW":
+      ui.remW = b.getAttribute("data-v");
+      saveView();
+      render();
+      break;
     case "remIcs": {
       const r = allReminders().find(function (x) {
         return x.id === id;
@@ -11501,7 +11797,7 @@ document.addEventListener("click", function (ev) {
       importExportText(document.getElementById("imp-text").value);
       break;
     case "pasteClip":
-      if (b.closest(".drawer")) drawerOpen(false);
+      if (b.closest(".vsheet")) vsheetOpen(false);
       pasteClip(false);
       break;
     case "exportApp":
@@ -11719,20 +12015,14 @@ document.addEventListener("change", function (ev) {
       ui.itemsGroup = t.checked;
       render();
       break;
-    case "remK":
-      ui.remK = t.value;
-      render();
-      break;
-    case "remW":
-      ui.remW = t.value;
-      render();
-      break;
     case "remDone":
       ui.remDone = t.checked;
+      saveView();
       render();
       break;
     case "remPlanned":
       ui.remPlanned = t.checked;
+      saveView();
       render();
       break;
     case "sortKey":
@@ -11822,7 +12112,16 @@ function saveView() {
   try {
     localStorage.setItem(
       VIEW_KEY,
-      JSON.stringify({ tab: ui.tab, sub: ui.sub }),
+      JSON.stringify({
+        tab: ui.tab,
+        sub: ui.sub,
+        rem: {
+          v: ui.remV,
+          w: ui.remW,
+          planned: ui.remPlanned,
+          done: ui.remDone,
+        },
+      }),
     );
   } catch (e) {}
 }
@@ -11842,6 +12141,7 @@ function readHash() {
 }
 function go(tab) {
   drawerOpen(false);
+  vsheetOpen(false);
   // Tapping Tools while already on a tool goes back to the list of tools.
   if (tab === "tools" && ui.tab === "tools") ui.sub.tools = "";
   ui.tab = tab;
@@ -11852,6 +12152,7 @@ function go(tab) {
 }
 window.addEventListener("hashchange", function () {
   drawerOpen(false);
+  vsheetOpen(false);
   const p = readHash();
   // #tools alone is the list of tools; other pages keep their last sub-tab.
   if (p && p[0] === "tools" && !p[1]) p[1] = "";
@@ -11879,6 +12180,17 @@ window.addEventListener("hashchange", function () {
         if (p[0] === "settings") ui.sub.settings = p[1];
       }
     }
+    // Reminder filters (village, time window, planned, done) are kept with the view.
+    const rm = (sv && sv.rem) || {};
+    if (typeof rm.v === "string") ui.remV = rm.v;
+    if (
+      REM_WINDOWS.some(function (o) {
+        return o[0] === rm.w;
+      })
+    )
+      ui.remW = rm.w;
+    if (typeof rm.planned === "boolean") ui.remPlanned = rm.planned;
+    if (typeof rm.done === "boolean") ui.remDone = rm.done;
   } catch (e) {}
   const p = readHash();
   if (p) {
@@ -11948,6 +12260,7 @@ document.addEventListener("keydown", function (ev) {
     const tt = document.querySelector(".toast");
     if (tt) tt.remove();
     else if (document.getElementById("sheet")) closeSheet();
+    else if (ui.vsheet) vsheetOpen(false);
     else if (ui.drawer) drawerOpen(false);
   }
 });
@@ -11962,7 +12275,7 @@ setInterval(function () {
     render();
 }, 60000);
 // Which village opens: prefs.startMode "last" (default, keep APP.cur), "pick" (prefs.startVid) or "ask" (open the
-// side menu to choose). Only when the app is opened, not on a refresh in the same session.
+// village list to choose). Only when the app is opened, not on a refresh in the same session.
 function startVillage() {
   try {
     if (sessionStorage.getItem("clashPlanner.opened")) return false;
@@ -11975,7 +12288,7 @@ function startVillage() {
     return true;
   }
   if (m === "ask" && Object.keys(APP.villages).length > 1) {
-    ui.drawer = true;
+    ui.vsheet = true;
     ui.ask = true;
   }
   return false;

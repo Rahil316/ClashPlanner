@@ -59,6 +59,7 @@ document.addEventListener("keydown", function (ev) {
     const tt = document.querySelector(".toast");
     if (tt) tt.remove();
     else if (document.getElementById("sheet")) closeSheet();
+    else if (ui.vsheet) vsheetOpen(false);
     else if (ui.drawer) drawerOpen(false);
   }
 });
@@ -73,7 +74,7 @@ setInterval(function () {
     render();
 }, 60000);
 // Which village opens: prefs.startMode "last" (default, keep APP.cur), "pick" (prefs.startVid) or "ask" (open the
-// side menu to choose). Only when the app is opened, not on a refresh in the same session.
+// village list to choose). Only when the app is opened, not on a refresh in the same session.
 function startVillage() {
   try {
     if (sessionStorage.getItem("clashPlanner.opened")) return false;
@@ -86,7 +87,7 @@ function startVillage() {
     return true;
   }
   if (m === "ask" && Object.keys(APP.villages).length > 1) {
-    ui.drawer = true;
+    ui.vsheet = true;
     ui.ask = true;
   }
   return false;

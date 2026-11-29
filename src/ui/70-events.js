@@ -59,6 +59,9 @@ document.addEventListener("click", function (ev) {
     case "drawer":
       drawerOpen(true);
       break;
+    case "vsheet":
+      vsheetOpen(!ui.vsheet);
+      break;
     case "itemsGrp": {
       const k = b.getAttribute("data-k");
       ui.itemsShut[k] = !ui.itemsShut[k];
@@ -92,13 +95,14 @@ document.addEventListener("click", function (ev) {
         save();
       }
       ui.sub.files = "village";
+      vsheetOpen(false);
       go("files");
       break;
     case "switchV":
       APP.cur = id;
       ui.diffA = ui.diffB = null;
       save();
-      drawerOpen(false);
+      vsheetOpen(false);
       render();
       break;
     case "planQueue":
@@ -310,6 +314,7 @@ document.addEventListener("click", function (ev) {
       break;
     case "remV":
       ui.remV = b.getAttribute("data-v");
+      saveView();
       render();
       break;
     case "remNew":
@@ -359,26 +364,31 @@ document.addEventListener("click", function (ev) {
       toast("Reminder deleted");
       break;
     case "remDone": {
-      if (id.indexOf("c|") === 0) {
-        const r = APP.reminders.find(function (x) {
-          return "c|" + x.id === id;
-        });
-        if (!r) break;
-        if (!r.done && r.repeat && r.repeat !== "none") {
-          const step = r.repeat === "daily" ? 86400000 : 7 * 86400000;
-          do {
-            r.at += step;
-          } while (r.at <= Date.now());
-          toast("Next one: " + when(r.at));
-        } else r.done = !r.done;
-      } else {
-        if (APP.prefs.ack[id]) delete APP.prefs.ack[id];
-        else APP.prefs.ack[id] = Date.now();
-      }
+      const msg = remToggle(id);
+      if (!msg) break;
       save();
       render();
+      toast(msg);
       break;
     }
+    case "remAllDone": {
+      const now = Date.now();
+      const due = filteredReminders().filter(function (r) {
+        return !r.done && r.at <= now;
+      });
+      due.forEach(function (r) {
+        remToggle(r.id);
+      });
+      save();
+      render();
+      toast(due.length + " marked done");
+      break;
+    }
+    case "remW":
+      ui.remW = b.getAttribute("data-v");
+      saveView();
+      render();
+      break;
     case "remIcs": {
       const r = allReminders().find(function (x) {
         return x.id === id;
@@ -512,7 +522,7 @@ document.addEventListener("click", function (ev) {
       importExportText(document.getElementById("imp-text").value);
       break;
     case "pasteClip":
-      if (b.closest(".drawer")) drawerOpen(false);
+      if (b.closest(".vsheet")) vsheetOpen(false);
       pasteClip(false);
       break;
     case "exportApp":
@@ -730,20 +740,14 @@ document.addEventListener("change", function (ev) {
       ui.itemsGroup = t.checked;
       render();
       break;
-    case "remK":
-      ui.remK = t.value;
-      render();
-      break;
-    case "remW":
-      ui.remW = t.value;
-      render();
-      break;
     case "remDone":
       ui.remDone = t.checked;
+      saveView();
       render();
       break;
     case "remPlanned":
       ui.remPlanned = t.checked;
+      saveView();
       render();
       break;
     case "sortKey":

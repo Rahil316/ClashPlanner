@@ -95,9 +95,16 @@ function showSelectedTab() {
       bar.scrollLeft = r - bar.clientWidth + 12;
   });
 }
+let rendering = false;
 function render() {
   const keep = grabScroll();
-  renderNow();
+  rendering = true;
+  try {
+    renderNow();
+  } finally {
+    rendering = false;
+    remCache = null;
+  }
   putScroll(keep);
 }
 function renderNow() {
@@ -106,21 +113,28 @@ function renderNow() {
   applyTheme();
   const st = d.state;
   document.getElementById("app").innerHTML =
-    '<header class="topbar"><button class="avatar-btn" data-act="drawer" aria-label="Villages and menu">' +
+    '<header class="topbar"><button class="ibtn menu-btn" data-act="drawer" aria-label="Menu">' +
+    icon('<path d="M4 7h16M4 12h16M4 17h16"/>') +
+    "</button>" +
+    '<button class="vswitch" data-act="vsheet" aria-haspopup="dialog" aria-expanded="' +
+    !!ui.vsheet +
+    '" aria-label="' +
+    esc(
+      v ? "Village: " + v.name + ". Switch or add a village" : "Add a village",
+    ) +
+    '">' +
     (v
       ? avatar(v.id)
-      : '<span class="avatar" style="background:var(--muted)">+</span>') +
-    "</button>" +
-    '<div class="title">' +
+      : '<span class="avatar" style="background:var(--muted)" aria-hidden="true">+</span>') +
+    '<span class="title"><span class="tname"><span class="tn">' +
+    esc(v ? v.name : "Clash Planner") +
+    '</span><span class="chev" aria-hidden="true">' +
+    icon('<path d="M6 9l6 6 6-6"/>') +
+    '</span></span><span class="tsub">' +
     (v
-      ? '<div class="tname">' +
-        esc(v.name) +
-        '</div><div class="tsub">' +
-        (st ? "TH" + st.th + " · " : "") +
-        esc(v.tag) +
-        "</div>"
-      : '<div class="tname">Clash Planner</div><div class="tsub">Add a village to start</div>') +
-    "</div>" +
+      ? (st ? "TH" + st.th + " · " : "") + esc(v.tag)
+      : "Add a village to start") +
+    "</span></span></button>" +
     topActs() +
     "</header>" +
     '<nav class="nav" aria-label="Sections">' +
@@ -157,6 +171,7 @@ function renderNow() {
     body(d, v) +
     "</main>";
   if (ui.drawer) drawerOpen(true);
+  if (ui.vsheet) vsheetOpen(true);
 }
 // Calendar and Reminders as icon buttons on the right of the header (phones only; the side rail has them on wide screens).
 function topActs() {
@@ -242,7 +257,7 @@ function applyTheme() {
   else if (r.getAttribute("data-cp-theme")) r.removeAttribute("data-theme");
   r.setAttribute("data-cp-theme", t || "system");
 }
-function drawerHtml() {
+function vsheetHtml() {
   const vs = Object.values(APP.villages);
   const age = function (v) {
     if (!v.snaps.length) return "no export";
@@ -261,7 +276,7 @@ function drawerHtml() {
     }
   };
   return (
-    '<div class="drawer"><header><h2>Villages</h2><div class="hact">' +
+    '<div class="vsheet"><header><h2>Villages</h2><div class="hact">' +
     (CAN_CLIP
       ? '<button class="btn sm" data-act="pasteClip" title="Paste village export from clipboard">' +
         icon(
@@ -298,13 +313,24 @@ function drawerHtml() {
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
           "</span></span>" +
           (v.id === APP.cur
-            ? '<span class="pill cur vcur">current</span>'
+            ? '<span class="vtick" aria-hidden="true">' +
+              icon('<path d="M5 12l5 5 9-10"/>') +
+              "</span>"
             : "") +
           "</button></div>"
         );
       })
       .join("") +
     "</div>" +
+    (vs.length
+      ? ""
+      : '<p class="small muted">No villages yet. In game, open Settings → More Settings and copy your village data, then paste it here.</p>') +
+    "</div>"
+  );
+}
+function drawerHtml() {
+  return (
+    '<div class="drawer"><header><h2 class="brand">Clash <b>Planner</b></h2></header>' +
     '<h3>Go to</h3><div class="dnav">' +
     TABS.map(function (t) {
       return (
@@ -343,20 +369,44 @@ function drawerHtml() {
     "</button>"
   );
 }
-function drawerOpen(on) {
-  const ex = document.getElementById("drawer-bg");
+// Villages open as a sheet that drops down under the header (tap the village name). The header stays visible, so
+// tapping the name again closes it.
+function vsheetOpen(on) {
+  const ex = document.getElementById("vsheet-bg");
   if (ex) ex.remove();
-  ui.drawer = !!on;
+  ui.vsheet = !!on;
+  const btn = document.querySelector(".vswitch");
+  if (btn) btn.setAttribute("aria-expanded", String(!!on));
   if (!on) {
     ui.ask = false;
     return;
   }
+  const top = document.querySelector(".topbar");
+  const bg = document.createElement("div");
+  bg.className = "vsheet-bg";
+  bg.id = "vsheet-bg";
+  bg.style.top = (top ? top.getBoundingClientRect().bottom : 0) + "px";
+  bg.setAttribute("role", "dialog");
+  bg.setAttribute("aria-modal", "true");
+  bg.setAttribute("aria-label", "Villages");
+  bg.innerHTML = vsheetHtml();
+  bg.addEventListener("click", function (ev) {
+    if (ev.target === bg) vsheetOpen(false);
+  });
+  document.body.appendChild(bg);
+}
+function drawerOpen(on) {
+  const ex = document.getElementById("drawer-bg");
+  if (ex) ex.remove();
+  ui.drawer = !!on;
+  if (!on) return;
+  vsheetOpen(false);
   const bg = document.createElement("div");
   bg.className = "drawer-bg";
   bg.id = "drawer-bg";
   bg.setAttribute("role", "dialog");
   bg.setAttribute("aria-modal", "true");
-  bg.setAttribute("aria-label", "Villages and menu");
+  bg.setAttribute("aria-label", "Menu");
   bg.innerHTML = drawerHtml();
   bg.addEventListener("click", function (ev) {
     if (ev.target === bg) drawerOpen(false);

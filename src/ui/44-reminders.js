@@ -18,7 +18,10 @@ function vColor(vid) {
     "var(--muted)",
   ][i % 6];
 }
+// One render asks for the list several times (badges, sub-tabs, the list), so it is kept until the render ends.
+let remCache = null;
 function allReminders() {
+  if (remCache) return remCache;
   const out = [];
   const now = Date.now();
   const horizon = now + 14 * 86400000;
@@ -119,9 +122,11 @@ function allReminders() {
       repeat: r.repeat,
     });
   });
-  return out.sort(function (a, b) {
+  out.sort(function (a, b) {
     return a.at - b.at;
   });
+  if (rendering) remCache = out;
+  return out;
 }
 function dueCount() {
   try {
@@ -133,20 +138,48 @@ function dueCount() {
     return 0;
   }
 }
-function filteredReminders() {
+const REM_KINDS = [
+  ["all", "All"],
+  ["upgrades", "Upgrades"],
+  ["custom", "My reminders"],
+];
+const REM_WINDOWS = [
+  ["1", "24 hours"],
+  ["3", "3 days"],
+  ["7", "7 days"],
+  ["14", "14 days"],
+  ["all", "Any time"],
+];
+function remKindOk(r, k) {
+  if (k === "custom") return r.kind === "custom";
+  if (k === "upgrades") return r.kind !== "custom";
+  return true;
+}
+// The village and window filters, without the sub-tab (so each sub-tab can show its own due count).
+function remBase() {
   const now = Date.now();
   const w = ui.remW === "all" ? Infinity : now + +ui.remW * 86400000;
+  if (ui.remV !== "all" && !APP.villages[ui.remV]) ui.remV = "all";
   return allReminders().filter(function (r) {
     if (ui.remV !== "all" && r.vid !== ui.remV && r.vid !== "all") return false;
-    if (ui.remK === "custom" && r.kind !== "custom") return false;
-    if (ui.remK === "upgrades" && r.kind === "custom") return false;
     if (!ui.remDone && r.done) return false;
     if (r.at > w) return false;
     return true;
   });
 }
+// Reads the sub-tab straight from ui.sub, so the list always matches the tab that was just tapped.
+function filteredReminders() {
+  const k = sub("reminders", REM_KINDS);
+  return remBase().filter(function (r) {
+    return remKindOk(r, k);
+  });
+}
 function pReminders(d, v) {
-  const list = filteredReminders();
+  const k = sub("reminders", REM_KINDS);
+  const base = remBase();
+  const list = base.filter(function (r) {
+    return remKindOk(r, k);
+  });
   const now = Date.now();
   const sod = new Date();
   sod.setHours(0, 0, 0, 0);
@@ -184,74 +217,98 @@ function pReminders(d, v) {
     ],
   ];
   const used = new Set();
+  const vids = Object.keys(APP.villages);
   const vchips = [["all", "All villages"]].concat(
     Object.values(APP.villages).map(function (x) {
       return [x.id, x.name];
     }),
   );
-  ui.remK = sub("reminders", [["all"], ["upgrades"], ["custom"]]);
+  function chip(act, val, cur, label, pre) {
+    return (
+      '<button class="chip" data-act="' +
+      act +
+      '" data-v="' +
+      esc(val) +
+      '" aria-pressed="' +
+      (cur === val) +
+      '">' +
+      (pre || "") +
+      esc(label) +
+      "</button>"
+    );
+  }
+  const due = function (kk) {
+    return base.filter(function (r) {
+      return !r.done && r.at <= now && remKindOk(r, kk);
+    }).length;
+  };
   let h =
-    subtabs("reminders", [
-      ["all", "All"],
-      ["upgrades", "Upgrades"],
-      ["custom", "My reminders"],
-    ]) +
-    '<section class="panel"><header><h1>Reminders</h1><span class="sub">every village together</span></header>' +
-    '<div class="chips" role="group" aria-label="Village">' +
-    vchips
-      .map(function (c) {
-        return (
-          '<button class="chip" data-act="remV" data-v="' +
-          esc(c[0]) +
-          '" aria-pressed="' +
-          (ui.remV === c[0]) +
-          '">' +
-          (c[0] !== "all"
-            ? '<span class="dot" style="background:' +
-              vColor(c[0]) +
-              '"></span> '
-            : "") +
-          esc(c[1]) +
-          "</button>"
-        );
-      })
-      .join("") +
+    subtabs(
+      "reminders",
+      REM_KINDS.map(function (x) {
+        const n = due(x[0]);
+        return [x[0], x[1], n || ""];
+      }),
+    ) +
+    '<section class="panel remtop"><header><h1>Reminders</h1><button class="btn sm primary" data-act="remNew">Add reminder</button></header>' +
+    (vids.length > 1
+      ? '<div class="chips" role="group" aria-label="Village">' +
+        vchips
+          .map(function (c) {
+            return chip(
+              "remV",
+              c[0],
+              ui.remV,
+              c[1],
+              c[0] !== "all"
+                ? '<span class="dot" style="background:' +
+                    vColor(c[0]) +
+                    '"></span> '
+                : "",
+            );
+          })
+          .join("") +
+        "</div>"
+      : "") +
+    '<div class="chips" role="group" aria-label="Show reminders within">' +
+    REM_WINDOWS.map(function (o) {
+      return chip("remW", o[0], ui.remW, o[1]);
+    }).join("") +
     "</div>" +
     '<div class="row small">' +
-    '<label class="row" for="rem-w">Within <select id="rem-w" data-change="remW">' +
-    [
-      ["1", "24 hours"],
-      ["3", "3 days"],
-      ["7", "7 days"],
-      ["14", "14 days"],
-      ["all", "any time"],
-    ]
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.remW === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' +
-    (ui.remPlanned ? " checked" : "") +
-    "> Include planned</label>" +
+    (k !== "custom"
+      ? '<label class="row" for="rem-planned"><input type="checkbox" id="rem-planned" data-change="remPlanned"' +
+        (ui.remPlanned ? " checked" : "") +
+        "> Include planned upgrades</label>"
+      : "") +
     '<label class="row" for="rem-done"><input type="checkbox" id="rem-done" data-change="remDone"' +
     (ui.remDone ? " checked" : "") +
     "> Show done</label></div>" +
-    '<div class="row"><button class="btn primary" data-act="remNew">Add reminder</button><button class="btn" data-act="remIcsAll">Add these to my calendar</button>' +
+    '<div class="row"><button class="btn sm" data-act="remIcsAll">Add these to my calendar</button>' +
     notifyBtn() +
     "</div></section>";
-  if (!list.length)
+  if (!list.length) {
+    const wider =
+      ui.remW !== "all" &&
+      allReminders().some(function (r) {
+        return remKindOk(r, k) && (ui.remDone || !r.done);
+      });
     h +=
-      '<section class="panel"><p class="muted">No reminders in this window.</p></section>';
-  groups.forEach(function (g) {
+      '<section class="panel empty"><p class="muted">' +
+      (k === "custom"
+        ? "No reminders of your own " +
+          (ui.remW === "all" ? "yet." : "in the next " + winLabel() + ".")
+        : "Nothing in the next " + winLabel() + ".") +
+      '</p><div class="row">' +
+      (wider
+        ? '<button class="btn sm" data-act="remW" data-v="all">Show any time</button>'
+        : "") +
+      (k === "custom"
+        ? '<button class="btn sm primary" data-act="remNew">Add reminder</button>'
+        : "") +
+      "</div></section>";
+  }
+  groups.forEach(function (g, gi) {
     const items = list.filter(function (r) {
       return !used.has(r.id) && g[1](r);
     });
@@ -259,16 +316,53 @@ function pReminders(d, v) {
       used.add(r.id);
     });
     if (!items.length) return;
+    const open = items.filter(function (r) {
+      return !r.done;
+    }).length;
     h +=
-      '<section class="panel"><header><h2>' +
+      '<section class="panel"><header class="remgrp"><h2>' +
       g[0] +
       '</h2><span class="sub">' +
       items.length +
-      '</span></header><div class="list">' +
+      "</span>" +
+      (gi === 0 && open > 1
+        ? '<button class="btn sm" data-act="remAllDone">Mark all done</button>'
+        : "") +
+      '</header><div class="list">' +
       items.map(remLi).join("") +
       "</div></section>";
   });
   return h;
+}
+function winLabel() {
+  const w = REM_WINDOWS.find(function (o) {
+    return o[0] === ui.remW;
+  });
+  return w ? w[1].toLowerCase() : "";
+}
+// Marks one reminder done (or not done). Repeating reminders move to their next time instead.
+function remToggle(id) {
+  if (id.indexOf("c|") === 0) {
+    const r = APP.reminders.find(function (x) {
+      return "c|" + x.id === id;
+    });
+    if (!r) return "";
+    if (!r.done && r.repeat && r.repeat !== "none") {
+      const step = r.repeat === "daily" ? 86400000 : 7 * 86400000;
+      do {
+        r.at += step;
+      } while (r.at <= Date.now());
+      return "Next one: " + when(r.at);
+    }
+    r.done = !r.done;
+    return r.done ? "Marked done" : "Marked not done";
+  }
+  if (APP.prefs.ack[id]) {
+    delete APP.prefs.ack[id];
+    return "Marked not done";
+  }
+  APP.prefs.ack[id] = Date.now();
+  return "Marked done";
 }
 function remLi(r) {
   const now = Date.now();
@@ -281,6 +375,7 @@ function remLi(r) {
         : r.kind === "run"
           ? '<span class="pill run">' + jobWord(r.lane) + "</span>"
           : '<span class="pill">planned</span>';
+  const doneLabel = r.done ? "Undo" : r.kind === "free" ? "Started" : "Done";
   return (
     '<div class="li rem' +
     (r.done ? " done" : "") +
@@ -288,25 +383,35 @@ function remLi(r) {
     (r.vid === "all" ? "var(--ink)" : vColor(r.vid)) +
     '"></span><div><div class="t">' +
     esc(r.title) +
-    '</div><div class="s"><b>' +
-    esc(r.vname) +
-    "</b> · " +
+    '</div><div class="s">' +
+    (Object.keys(APP.villages).length > 1 || r.vid === "all"
+      ? "<b>" + esc(r.vname) + "</b> · "
+      : "") +
     esc(when(r.at)) +
     (r.sub ? " · " + esc(r.sub) : "") +
     '</div><div class="row" style="margin-top:4px">' +
     kindPill +
-    '<button class="btn sm" data-act="remDone" data-id="' +
+    '<button class="btn sm' +
+    (overdue ? " primary" : "") +
+    '" data-act="remDone" data-id="' +
     esc(r.id) +
+    '" aria-label="' +
+    esc(doneLabel + ": " + r.title) +
     '">' +
-    (r.done ? "Undo" : "Done") +
-    '</button><button class="btn sm" data-act="remIcs" data-id="' +
-    esc(r.id) +
-    '">Add to calendar</button>' +
+    doneLabel +
+    "</button>" +
     (r.kind === "custom"
       ? '<button class="btn sm" data-act="remEdit" data-id="' +
         esc(r.rid) +
         '">Edit</button>'
       : "") +
+    '<button class="btn sm" data-act="remIcs" data-id="' +
+    esc(r.id) +
+    '" aria-label="Add to calendar: ' +
+    esc(r.title) +
+    '" title="Add to calendar">' +
+    icon('<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>') +
+    "</button>" +
     '</div></div><div class="r' +
     (overdue ? " due" : "") +
     '">' +
@@ -317,8 +422,8 @@ function remLi(r) {
 function notifyBtn() {
   if (FRAMED || typeof Notification === "undefined") return "";
   if (Notification.permission === "granted" && APP.prefs.notify)
-    return '<button class="btn" data-act="notifyOff">Notifications on</button>';
-  return '<button class="btn" data-act="notifyOn">Notify me while the app is open</button>';
+    return '<button class="btn sm" data-act="notifyOff">Notifications on</button>';
+  return '<button class="btn sm" data-act="notifyOn">Notify me while the app is open</button>';
 }
 function remForm(r) {
   r = r || {

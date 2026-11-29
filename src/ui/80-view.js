@@ -16,7 +16,16 @@ function saveView() {
   try {
     localStorage.setItem(
       VIEW_KEY,
-      JSON.stringify({ tab: ui.tab, sub: ui.sub }),
+      JSON.stringify({
+        tab: ui.tab,
+        sub: ui.sub,
+        rem: {
+          v: ui.remV,
+          w: ui.remW,
+          planned: ui.remPlanned,
+          done: ui.remDone,
+        },
+      }),
     );
   } catch (e) {}
 }
@@ -36,6 +45,7 @@ function readHash() {
 }
 function go(tab) {
   drawerOpen(false);
+  vsheetOpen(false);
   // Tapping Tools while already on a tool goes back to the list of tools.
   if (tab === "tools" && ui.tab === "tools") ui.sub.tools = "";
   ui.tab = tab;
@@ -46,6 +56,7 @@ function go(tab) {
 }
 window.addEventListener("hashchange", function () {
   drawerOpen(false);
+  vsheetOpen(false);
   const p = readHash();
   // #tools alone is the list of tools; other pages keep their last sub-tab.
   if (p && p[0] === "tools" && !p[1]) p[1] = "";
@@ -73,6 +84,17 @@ window.addEventListener("hashchange", function () {
         if (p[0] === "settings") ui.sub.settings = p[1];
       }
     }
+    // Reminder filters (village, time window, planned, done) are kept with the view.
+    const rm = (sv && sv.rem) || {};
+    if (typeof rm.v === "string") ui.remV = rm.v;
+    if (
+      REM_WINDOWS.some(function (o) {
+        return o[0] === rm.w;
+      })
+    )
+      ui.remW = rm.w;
+    if (typeof rm.planned === "boolean") ui.remPlanned = rm.planned;
+    if (typeof rm.done === "boolean") ui.remDone = rm.done;
   } catch (e) {}
   const p = readHash();
   if (p) {
