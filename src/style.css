@@ -413,6 +413,7 @@ label.f > span {
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
@@ -932,8 +933,8 @@ details > summary {
 }
 
 .kpi .v {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .topbar {

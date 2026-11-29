@@ -170,7 +170,7 @@ function magicHtml(d, v) {
           })
           .join("") +
         "</div>"
-      : '<p class="small muted">These don\'t change when any queue finishes.</p>';
+      : "";
   }
   h +=
     '<div class="list">' +

@@ -324,6 +324,7 @@ const TL_LANES = {
   b: { build: ["bb"], research: ["bblab"], other: [] },
 };
 function tlLanes() {
+  if (ui.tlVil === "b" && ui.tlWork === "other") ui.tlWork = "all";
   const vs = ui.tlVil === "all" ? ["h", "b"] : [ui.tlVil === "b" ? "b" : "h"];
   const out = [];
   vs.forEach(function (v) {
@@ -432,7 +433,17 @@ function scheduleHtml(d) {
   let h =
     '<section class="panel tlfilt">' +
     chipSet("Village", "tlVil", ui.tlVil, TL_VIL) +
-    chipSet("Workers", "tlWork", ui.tlWork, TL_WORK) +
+    chipSet(
+      "Workers",
+      "tlWork",
+      ui.tlWork,
+      // The Builder Base has no Pet House or equipment, so no "Other" there.
+      ui.tlVil === "b"
+        ? TL_WORK.filter(function (o) {
+            return o[0] !== "other";
+          })
+        : TL_WORK,
+    ) +
     '<div class="selrow">' +
     '<label class="f" for="tl-q"><span>Find</span><input type="search" id="tl-q" data-input="tlQ" placeholder="Name" value="' +
     esc(ui.tlQ) +

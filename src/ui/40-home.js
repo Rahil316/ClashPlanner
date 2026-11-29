@@ -21,7 +21,7 @@ function pHome(d, v) {
   if (v.snaps.length > 1) tabs.push(["changes", "Changes"]);
   const cur = sub("home", tabs);
   let html = subtabs("home", tabs);
-  if (unk.length)
+  if (unk.length && cur === "overview")
     html +=
       '<div class="notice">This export has ' +
       unk.length +
@@ -67,7 +67,7 @@ function pHome(d, v) {
       '<div class="kpis">' +
       kpi(
         "Max TH" + st.th + " (builders)",
-        sch.laneEnd.builder ? day(sch.laneEnd.builder) : "—",
+        sch.capEnd.builder ? day(sch.capEnd.builder) : "—",
         sch.builders +
           " builders · " +
           v.settings.maxHeroes +
@@ -515,7 +515,9 @@ function progPanel(d, v, vil) {
     P.pct.toFixed(1) +
     '%</span><span class="sub">of upgrade time done · ' +
     durShort(P.tLeft) +
-    " left, all builder, lab and pet time added up" +
+    " left, all " +
+    (vil === "b" ? "builder and Star Lab" : "builder, lab and pet") +
+    " time added up" +
     (P.guessed ? " (some times guessed)" : "") +
     "</span></div>" +
     '<div class="pcats">';

@@ -416,8 +416,10 @@ function schedule(state, db, prio, settings, sum) {
     return a.end - b.end;
   });
   const ends = {};
+  const capEnd = {}; // without the next-hall job: when this hall is maxed
   tasks.forEach(function (t) {
     ends[t.lane] = Math.max(ends[t.lane] || 0, t.end);
+    if (!t.hall) capEnd[t.lane] = Math.max(capEnd[t.lane] || 0, t.end);
   });
   const slots = {};
   Object.keys(lanes).forEach(function (k) {
@@ -426,6 +428,7 @@ function schedule(state, db, prio, settings, sum) {
   return {
     tasks: tasks,
     laneEnd: ends,
+    capEnd: capEnd,
     builders: nB,
     slots: slots,
     applied: applied,

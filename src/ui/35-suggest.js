@@ -74,7 +74,19 @@ function thenStart(d, t) {
   const n = nextOf(d, t);
   return n ? "then start " + n.name + " " + n.from + " → " + n.to : "";
 }
-function startLi(t) {
+// Two free builders starting the same level on two copies (Firecrackers 7 → 8 twice) show as one row, "×2".
+function sameJobs(ts) {
+  const out = [];
+  ts.forEach(function (t) {
+    const g = out.find(function (x) {
+      return x.t.id === t.id && x.t.from === t.from && x.t.to === t.to;
+    });
+    if (g) g.n++;
+    else out.push({ t: t, n: 1 });
+  });
+  return out;
+}
+function startLi(t, n) {
   const cost =
     t.cost === null || t.cost === undefined ? "" : " · " + amt(t.cost, t.res);
   return (
@@ -84,6 +96,7 @@ function startLi(t) {
     esc(t.name) +
     ' <span class="muted">' +
     (t.from === 0 ? "build new" : t.from + " → " + t.to) +
+    (n > 1 ? " ×" + n : "") +
     "</span></div>" +
     '<div class="s">' +
     esc(LANE_ONE[t.lane]) +
@@ -108,7 +121,11 @@ function laneStartHtml(d, v, lane, fl) {
   if (!fl || !fl.free) return "";
   let h =
     '<div class="startnext"><h3>Start next</h3><div class="list">' +
-    fl.ready.map(startLi).join("") +
+    sameJobs(fl.ready)
+      .map(function (g) {
+        return startLi(g.t, g.n);
+      })
+      .join("") +
     "</div>";
   const idle = fl.free - fl.ready.length;
   if (idle > 0) {

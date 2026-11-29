@@ -36,7 +36,7 @@ function issueLi(x) {
     '</div><div class="s">' +
     esc(x.msg) +
     "</div></div>" +
-    (x.id && d0().db.ent(x.id)
+    (x.id && x.kind !== "finished" && d0().db.ent(x.id)
       ? '<button class="btn sm" data-act="editDb" data-id="' +
         esc(x.id) +
         '">Fix</button>'

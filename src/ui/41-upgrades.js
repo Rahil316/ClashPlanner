@@ -107,7 +107,7 @@ function pItems(d, v) {
       );
     });
   const sortOpts = [
-    ["prio", "Upgrade priority"],
+    ["prio", "Priority"],
     ["game", "Game order"],
     ["name", "Name"],
     ["behind", "Levels behind"],
@@ -300,8 +300,8 @@ function pItems(d, v) {
             (agg.guessed ? " (some guessed)" : ""),
         ),
       );
-    if (g[2] && d.sch.laneEnd[g[2]])
-      meta.push(esc("queue done " + day(d.sch.laneEnd[g[2]])));
+    if (g[2] && d.sch.capEnd[g[2]])
+      meta.push(esc("queue done " + day(d.sch.capEnd[g[2]])));
     const costTxt = costStr(cost);
     if (costTxt !== "—") meta.push(costTxt);
     html += grpHtml(

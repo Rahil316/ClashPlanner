@@ -436,6 +436,7 @@ label.f > span {
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
@@ -955,8 +956,8 @@ details > summary {
 }
 
 .kpi .v {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .topbar {
@@ -4678,8 +4679,10 @@ function schedule(state, db, prio, settings, sum) {
     return a.end - b.end;
   });
   const ends = {};
+  const capEnd = {}; // without the next-hall job: when this hall is maxed
   tasks.forEach(function (t) {
     ends[t.lane] = Math.max(ends[t.lane] || 0, t.end);
+    if (!t.hall) capEnd[t.lane] = Math.max(capEnd[t.lane] || 0, t.end);
   });
   const slots = {};
   Object.keys(lanes).forEach(function (k) {
@@ -4688,6 +4691,7 @@ function schedule(state, db, prio, settings, sum) {
   return {
     tasks: tasks,
     laneEnd: ends,
+    capEnd: capEnd,
     builders: nB,
     slots: slots,
     applied: applied,
@@ -5944,7 +5948,7 @@ const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
-const APP_VERSION = "0.1.10";
+const APP_VERSION = "0.2.0";
 const APP_STAGE = "beta";
 const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
@@ -7133,7 +7137,19 @@ function thenStart(d, t) {
   const n = nextOf(d, t);
   return n ? "then start " + n.name + " " + n.from + " → " + n.to : "";
 }
-function startLi(t) {
+// Two free builders starting the same level on two copies (Firecrackers 7 → 8 twice) show as one row, "×2".
+function sameJobs(ts) {
+  const out = [];
+  ts.forEach(function (t) {
+    const g = out.find(function (x) {
+      return x.t.id === t.id && x.t.from === t.from && x.t.to === t.to;
+    });
+    if (g) g.n++;
+    else out.push({ t: t, n: 1 });
+  });
+  return out;
+}
+function startLi(t, n) {
   const cost =
     t.cost === null || t.cost === undefined ? "" : " · " + amt(t.cost, t.res);
   return (
@@ -7143,6 +7159,7 @@ function startLi(t) {
     esc(t.name) +
     ' <span class="muted">' +
     (t.from === 0 ? "build new" : t.from + " → " + t.to) +
+    (n > 1 ? " ×" + n : "") +
     "</span></div>" +
     '<div class="s">' +
     esc(LANE_ONE[t.lane]) +
@@ -7167,7 +7184,11 @@ function laneStartHtml(d, v, lane, fl) {
   if (!fl || !fl.free) return "";
   let h =
     '<div class="startnext"><h3>Start next</h3><div class="list">' +
-    fl.ready.map(startLi).join("") +
+    sameJobs(fl.ready)
+      .map(function (g) {
+        return startLi(g.t, g.n);
+      })
+      .join("") +
     "</div>";
   const idle = fl.free - fl.ready.length;
   if (idle > 0) {
@@ -7248,7 +7269,7 @@ function pHome(d, v) {
   if (v.snaps.length > 1) tabs.push(["changes", "Changes"]);
   const cur = sub("home", tabs);
   let html = subtabs("home", tabs);
-  if (unk.length)
+  if (unk.length && cur === "overview")
     html +=
       '<div class="notice">This export has ' +
       unk.length +
@@ -7294,7 +7315,7 @@ function pHome(d, v) {
       '<div class="kpis">' +
       kpi(
         "Max TH" + st.th + " (builders)",
-        sch.laneEnd.builder ? day(sch.laneEnd.builder) : "—",
+        sch.capEnd.builder ? day(sch.capEnd.builder) : "—",
         sch.builders +
           " builders · " +
           v.settings.maxHeroes +
@@ -7742,7 +7763,9 @@ function progPanel(d, v, vil) {
     P.pct.toFixed(1) +
     '%</span><span class="sub">of upgrade time done · ' +
     durShort(P.tLeft) +
-    " left, all builder, lab and pet time added up" +
+    " left, all " +
+    (vil === "b" ? "builder and Star Lab" : "builder, lab and pet") +
+    " time added up" +
     (P.guessed ? " (some times guessed)" : "") +
     "</span></div>" +
     '<div class="pcats">';
@@ -8234,7 +8257,7 @@ function pItems(d, v) {
       );
     });
   const sortOpts = [
-    ["prio", "Upgrade priority"],
+    ["prio", "Priority"],
     ["game", "Game order"],
     ["name", "Name"],
     ["behind", "Levels behind"],
@@ -8427,8 +8450,8 @@ function pItems(d, v) {
             (agg.guessed ? " (some guessed)" : ""),
         ),
       );
-    if (g[2] && d.sch.laneEnd[g[2]])
-      meta.push(esc("queue done " + day(d.sch.laneEnd[g[2]])));
+    if (g[2] && d.sch.capEnd[g[2]])
+      meta.push(esc("queue done " + day(d.sch.capEnd[g[2]])));
     const costTxt = costStr(cost);
     if (costTxt !== "—") meta.push(costTxt);
     html += grpHtml(
@@ -8905,7 +8928,7 @@ function magicHtml(d, v) {
           })
           .join("") +
         "</div>"
-      : '<p class="small muted">These don\'t change when any queue finishes.</p>';
+      : "";
   }
   h +=
     '<div class="list">' +
@@ -9517,6 +9540,7 @@ const TL_LANES = {
   b: { build: ["bb"], research: ["bblab"], other: [] },
 };
 function tlLanes() {
+  if (ui.tlVil === "b" && ui.tlWork === "other") ui.tlWork = "all";
   const vs = ui.tlVil === "all" ? ["h", "b"] : [ui.tlVil === "b" ? "b" : "h"];
   const out = [];
   vs.forEach(function (v) {
@@ -9625,7 +9649,17 @@ function scheduleHtml(d) {
   let h =
     '<section class="panel tlfilt">' +
     chipSet("Village", "tlVil", ui.tlVil, TL_VIL) +
-    chipSet("Workers", "tlWork", ui.tlWork, TL_WORK) +
+    chipSet(
+      "Workers",
+      "tlWork",
+      ui.tlWork,
+      // The Builder Base has no Pet House or equipment, so no "Other" there.
+      ui.tlVil === "b"
+        ? TL_WORK.filter(function (o) {
+            return o[0] !== "other";
+          })
+        : TL_WORK,
+    ) +
     '<div class="selrow">' +
     '<label class="f" for="tl-q"><span>Find</span><input type="search" id="tl-q" data-input="tlQ" placeholder="Name" value="' +
     esc(ui.tlQ) +
@@ -10934,7 +10968,7 @@ function issueLi(x) {
     '</div><div class="s">' +
     esc(x.msg) +
     "</div></div>" +
-    (x.id && d0().db.ent(x.id)
+    (x.id && x.kind !== "finished" && d0().db.ent(x.id)
       ? '<button class="btn sm" data-act="editDb" data-id="' +
         esc(x.id) +
         '">Fix</button>'

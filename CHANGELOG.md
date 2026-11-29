@@ -2,6 +2,20 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.2.0 — 29 Nov 2026
+
+**Fixes and polish**
+
+- Plan → Timeline: Builder Base no longer shows an empty "Other" button.
+- Home → Overview: "Max TH17" is when everything at this Town Hall is done, without the next Town Hall upgrade. Long dates in the boxes wrap instead of being cut off.
+- The "IDs the database doesn't know" note shows only on Overview, not on every Home tab.
+- Start next: the same upgrade on two copies shows once with "×2".
+- Builder Base progress says "builder and Star Lab time" (no Pet House there).
+- Upgrades: the Sort option is just "Priority", so it fits.
+- Items used: dropped a confusing line shown when nothing was logged.
+- Database: "finished since the export" notes no longer have a Fix button (nothing to fix).
+- Button rows (like the clipboard choices in Settings) wrap onto a second line instead of running off the screen.
+
 ## 0.1.10 — 29 Nov 2026
 
 **Plan**
