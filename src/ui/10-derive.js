@@ -44,6 +44,7 @@ function deriveFor(vid) {
     discountUntil: s.discountUntil ? new Date(s.discountUntil).getTime() : 0,
     bbBuilders: +s.bbBuilders || 2,
     unknownDays: +s.unknownDays || 7,
+    nextHall: s.nextHall !== "off",
     manual: v.manual,
   };
   // Magic items used since the export, plus helpers the export shows assigned (Plan → Items used).

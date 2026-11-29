@@ -44,7 +44,7 @@ function pHome(d, v) {
         return s2 + r.behind;
       }, 0);
     const age = (Date.now() - st.ts) / 1000;
-    html += workersHtml(d);
+    html += workersHtml(d) + dayAgendaHtml(d);
     html +=
       '<section class="panel"><header><div><h1>' +
       esc(v.name) +
@@ -85,16 +85,6 @@ function pHome(d, v) {
       ) +
       kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps") +
       "</div></section>";
-    const dueAll = allReminders()
-      .filter(function (r) {
-        return !r.done && r.at <= Date.now() + 86400000;
-      })
-      .slice(0, 5);
-    if (dueAll.length)
-      html +=
-        '<section class="panel"><header><h2>Reminders, next 24 hours</h2><button class="btn sm" data-tab="reminders">All reminders</button></header><div class="list">' +
-        dueAll.map(remLi).join("") +
-        "</div></section>";
     const fxOn = d.fx.used.filter(function (u) {
       return u.on;
     });
@@ -129,7 +119,9 @@ function pHome(d, v) {
               return (
                 '<div class="li lane-' +
                 t.lane +
-                '"><span class="dot"></span><div><div class="t">' +
+                '">' +
+                catIcon(t.cat, "sm") +
+                '<div><div class="t">' +
                 esc(t.name) +
                 " " +
                 t.from +
@@ -165,6 +157,92 @@ function pHome(d, v) {
     html += changesHtml(d, v);
   }
   return html;
+}
+// Overview: what happens in the next 24 hours in this village: upgrades finishing (with what starts after), planned
+// starts that don't follow a finish, and your own reminders (overdue ones too). Grouped Today / Tomorrow.
+const hmf = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+function dayAgendaHtml(d) {
+  const now = Date.now(),
+    to = now + 86400000;
+  const ev = [];
+  d.sch.tasks.forEach(function (t) {
+    if (t.end > now && t.end <= to) ev.push({ at: t.end, t: t, k: "done" });
+    if (
+      !t.running &&
+      t.start > now &&
+      t.start <= to &&
+      !d.sch.tasks.some(function (o) {
+        return (
+          o !== t && o.lane === t.lane && Math.abs(o.end - t.start) < 60000
+        );
+      })
+    )
+      ev.push({ at: t.start, t: t, k: "start" });
+  });
+  allReminders().forEach(function (r) {
+    if (
+      r.kind === "custom" &&
+      !r.done &&
+      r.at <= to &&
+      (r.vid === "all" || r.vid === APP.cur)
+    )
+      ev.push({ at: r.at, r: r });
+  });
+  ev.sort(function (a, b) {
+    return a.at - b.at;
+  });
+  const today = new Date(now).toDateString();
+  let h =
+    '<section class="panel"><header><h2>Next 24 hours</h2><a class="btn sm" href="#calendar/agenda" data-act="goSub" data-tab="calendar" data-v="agenda">Agenda</a></header>';
+  if (!ev.length)
+    return (
+      h +
+      '<p class="muted">Nothing finishes or starts in the next 24 hours.</p></section>'
+    );
+  h += '<div class="list">';
+  let dk = "";
+  ev.forEach(function (e) {
+    const k = new Date(Math.max(e.at, now)).toDateString();
+    if (k !== dk) {
+      dk = k;
+      h +=
+        '<div class="li" style="grid-template-columns:1fr"><h3>' +
+        (k === today ? "Today" : "Tomorrow") +
+        "</h3></div>";
+    }
+    if (e.r) {
+      h += remLi(e.r);
+      return;
+    }
+    const t = e.t;
+    const then = e.k === "done" ? thenStart(d, t) : "";
+    h +=
+      '<div class="li lane-' +
+      t.lane +
+      '">' +
+      catIcon(t.cat, "sm") +
+      '<div><div class="t">' +
+      (e.k === "start" ? "Start " : "") +
+      esc(t.name) +
+      " " +
+      t.from +
+      " → " +
+      t.to +
+      (e.k === "done" ? " done" : "") +
+      (t.hall ? ' <span class="pill">next hall</span>' : "") +
+      '</div><div class="s">' +
+      esc(LANE_LABEL[t.lane] || "") +
+      (then ? " · " + esc(then) : "") +
+      '</div></div><div class="r"><b>' +
+      esc(hmf.format(new Date(e.at))) +
+      '</b><div class="s">' +
+      esc(rel(e.at)) +
+      "</div></div></div>";
+  });
+  return h + "</div></section>";
 }
 // Overview checklist: is every builder, the Laboratory, Pet House and Builder Base working? Ticked when every slot is busy.
 function workersHtml(d) {
@@ -297,7 +375,8 @@ function runningHtml(d, v, running) {
     html +=
       '<section class="panel lane-' +
       lane +
-      '"><header><h2 class="lanehead"><span class="dot"></span>' +
+      '"><header><h2 class="lanehead">' +
+      catIcon(LANE_ICO[lane] || "other", "sm") +
       L[1] +
       '</h2><span class="sub">' +
       head +
@@ -574,7 +653,9 @@ function taskLi(d, t) {
   return (
     '<div class="li lane-' +
     t.lane +
-    '"><span class="dot"></span><div><div class="t">' +
+    '">' +
+    catIcon(t.cat, "sm") +
+    '<div><div class="t">' +
     esc(t.name) +
     " " +
     t.from +

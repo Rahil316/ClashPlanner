@@ -35,7 +35,7 @@ function saveView() {
           dir: ui.sortDir,
           shut: ui.itemsShut,
         },
-        plan: { lane: ui.planLane },
+        plan: { lane: ui.planLane, tlv: ui.tlVil, tlw: ui.tlWork },
       }),
     );
   } catch (e) {}
@@ -230,6 +230,9 @@ window.addEventListener("hashchange", function () {
     const pl = (sv && sv.plan) || {};
     if (["builder", "lab", "pet", "bb", "bblab", "ore"].indexOf(pl.lane) >= 0)
       ui.planLane = pl.lane;
+    if (["h", "b", "all"].indexOf(pl.tlv) >= 0) ui.tlVil = pl.tlv;
+    if (["all", "build", "research", "other"].indexOf(pl.tlw) >= 0)
+      ui.tlWork = pl.tlw;
     // Upgrades filters, sort and closed groups.
     const it = (sv && sv.items) || {};
     if (typeof it.cat === "string") ui.itemsCat = it.cat;

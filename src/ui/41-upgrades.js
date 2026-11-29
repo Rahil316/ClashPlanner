@@ -587,7 +587,7 @@ function openItem(id) {
         '" data-id="' +
         esc(r.id) +
         '">Move to top of ' +
-        esc(LANE_LABEL[laneKey] || "Ore") +
+        esc(LANE_LABEL[laneKey] || "Hero equipment") +
         " queue</button>"
       : "") +
     '<button class="btn" data-act="editDb" data-id="' +

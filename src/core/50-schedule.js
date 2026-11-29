@@ -181,6 +181,103 @@ function schedule(state, db, prio, settings, sum) {
     const isHero = function (id) {
       return rowsById[id] && rowsById[id].cat === "hero";
     };
+    const mult0 =
+      laneName === "lab" || laneName === "bblab"
+        ? lMult
+        : laneName === "pet"
+          ? pMult
+          : bMult;
+    const workOf = function (e, lvl) {
+      const row = lvRow(e, lvl);
+      const rawT =
+        row && row[3] !== null && row[3] !== undefined
+          ? row[3]
+          : (settings.unknownDays || 7) * DAY;
+      return Math.max(60, Math.round(rawT * mult0));
+    };
+    // The next Town Hall (Builder Hall on the Builder Base) as the last builder job: started once the other builders
+    // can finish what's left in about the time it takes, so it ends roughly with the last job of this hall.
+    const hall =
+      settings.nextHall !== false &&
+      (laneName === "builder" || laneName === "bb")
+        ? nextHallJob(laneName)
+        : null;
+    let remWork = 0;
+    const heroLeft = {};
+    if (hall)
+      entries.forEach(function (p) {
+        const r = rowsById[p.id];
+        const target = Math.min(p.target || r.cap, r.cap);
+        (isHero(p.id) ? instances(p.id).slice(0, 1) : instances(p.id)).forEach(
+          function (ins) {
+            for (let l = ins.lvl + 1; l <= target; l++) {
+              const w = workOf(r.e, l);
+              remWork += w;
+              if (isHero(p.id)) heroLeft[p.id] = (heroLeft[p.id] || 0) + w;
+            }
+          },
+        );
+      });
+    function nextHallJob(ln) {
+      const v = ln === "bb" ? "b" : "h";
+      const r = sum.rows.find(function (x) {
+        return x.cat === "townhall" && x.v === v;
+      });
+      if (!r || !r.e || !r.entries.length || L.length < 2) return null;
+      const x = r.entries[0];
+      if (x.timer) return null;
+      const row = lvRow(r.e, x.lvl + 1);
+      if (!row) return null;
+      return { r: r, from: x.lvl, row: row, work: workOf(r.e, x.lvl + 1) };
+    }
+    function hallDue(slot, now) {
+      const others = L.filter(function (s) {
+        return s !== slot;
+      });
+      const busy = others.reduce(function (n, s) {
+        return n + Math.max(0, s.free - now);
+      }, 0);
+      const heroW = Object.keys(heroLeft).reduce(function (n, h) {
+        return n + heroLeft[h];
+      }, 0);
+      const heroLong = Object.keys(heroLeft).reduce(function (n, h) {
+        return Math.max(n, heroLeft[h] + Math.max(0, (heroBusy[h] || 0) - now));
+      }, 0);
+      const rest = Math.max(
+        (busy + remWork) / others.length,
+        heroW / Math.max(1, Math.min(maxHeroes, others.length)),
+        heroLong,
+      );
+      return rest <= hall.work;
+    }
+    function placeHall(slot, now) {
+      const fe = finishAt(laneName, null, now, hall.work);
+      const end = Math.round(fe.end);
+      const cmul =
+        startCostWindow && t0 + now * 1000 < startCostWindow ? costMult : 1;
+      tasks.push({
+        id: hall.r.id,
+        name: hall.r.name,
+        cat: "townhall",
+        lane: laneName,
+        from: hall.from,
+        to: hall.from + 1,
+        start: t0 + now * 1000,
+        end: t0 + end * 1000,
+        secs: end - now,
+        cost:
+          hall.row[1] === null || Array.isArray(hall.row[1])
+            ? null
+            : Math.round(hall.row[1] * cmul),
+        res: hall.row[2],
+        unknown: hall.row[3] === null,
+        hall: true,
+        fx: fe.src.length ? fe.src : undefined,
+      });
+      slot.free = end;
+      hallDone = true;
+    }
+    let hallDone = false;
     let guard = 0;
     while (guard++ < 20000) {
       const slot = L.reduce(function (a, b) {
@@ -188,6 +285,10 @@ function schedule(state, db, prio, settings, sum) {
       });
       const now = slot.free;
       if (now > horizon) break;
+      if (hall && !hallDone && hallDue(slot, now)) {
+        placeHall(slot, now);
+        continue;
+      }
       let pick = null;
       let nextReady = Infinity;
       // Heroes-at-once is a home village rule (war). Builder Base heroes have their own lane and no limit.
@@ -244,7 +345,14 @@ function schedule(state, db, prio, settings, sum) {
         }
       }
       if (!pick) {
-        if (nextReady === Infinity) break;
+        if (nextReady === Infinity) {
+          // Nothing left at this hall: the next one goes on the first free builder.
+          if (hall && !hallDone) {
+            placeHall(slot, now);
+            continue;
+          }
+          break;
+        }
         slot.free = nextReady;
         continue;
       }
@@ -261,6 +369,10 @@ function schedule(state, db, prio, settings, sum) {
           ? row[3]
           : (settings.unknownDays || 7) * DAY;
       const work = Math.max(60, Math.round(rawT * mult));
+      if (hall) {
+        remWork -= work;
+        if (isHero(pick.r.id)) heroLeft[pick.r.id] -= work;
+      }
       const pkey = "p:" + pick.r.id + "|" + L2;
       const useKey = keyed[pkey] && !applied[pkey];
       const fe = finishAt(laneName, useKey ? pkey : null, now, work);

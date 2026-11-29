@@ -130,7 +130,7 @@ function equipHtml(d, v) {
     "</div></section>";
   const up = d.eq.upgrade.slice(0, 8);
   h +=
-    '<section class="panel"><header><h2>Spend ore on</h2><button class="btn sm" data-act="eqOreQueue">Use as Ore queue</button></header><div class="list">' +
+    '<section class="panel"><header><h2>Spend ore on</h2><button class="btn sm" data-act="eqOreQueue">Use as equipment queue</button></header><div class="list">' +
     (up.length
       ? up
           .map(function (x, i) {
@@ -149,7 +149,7 @@ function equipHtml(d, v) {
           })
           .join("")
       : '<p class="muted">Every piece you own is maxed for your Blacksmith.</p>') +
-    '</div><p class="tiny muted">Ore costs and months are in Plan → Ore.</p></section>';
+    '</div><p class="tiny muted">Ore costs and months are in Plan → Queue → Hero equipment.</p></section>';
   const un = d.eq.unlock
     .filter(function (x) {
       return x.step !== "later-th";

@@ -7,7 +7,7 @@ function pPlan(d, v) {
     ["pet", "Pet House"],
     ["bb", "Builder Base"],
     ["bblab", "Star Lab"],
-    ["ore", "Ore"],
+    ["ore", "Hero equipment"],
   ];
   const fxOn =
     d.fx.used.filter(function (u) {
@@ -21,8 +21,8 @@ function pPlan(d, v) {
     ["rules", "Rules"],
   ]);
   if (cur === "magic") return html + magicHtml(d, v);
-  // Queue and Timeline work on one lane at a time, picked here (kept with the view).
-  if (cur !== "rules")
+  // Queue works on one lane at a time, picked here (kept with the view). Timeline has its own chips.
+  if (cur === "queue")
     html +=
       '<div class="lanepick">' +
       selField(
@@ -41,8 +41,10 @@ function pPlan(d, v) {
         }),
       ) +
       "</div>";
-  if (cur === "queue") html += queueHtml(d, ui.planLane);
-  else if (cur === "timeline") html += scheduleHtml(d, ui.planLane);
+  if (cur === "queue")
+    html +=
+      queueHtml(d, ui.planLane) + (ui.planLane === "ore" ? oreHtml(d) : "");
+  else if (cur === "timeline") html += scheduleHtml(d);
   else
     html +=
       '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">with the rules below</span></header><div class="list">' +
@@ -85,6 +87,24 @@ function pPlan(d, v) {
         "2 keeps 4 free for war",
       ) +
       fld("Builder Base builders", "bbBuilders", s.bbBuilders, "number") +
+      '<label class="f"><span>Next Town Hall</span><select id="set-nextHall" data-setting="nextHall">' +
+      [
+        ["", "Plan it last"],
+        ["off", "Leave it out"],
+      ]
+        .map(function (o) {
+          return (
+            '<option value="' +
+            o[0] +
+            '"' +
+            ((s.nextHall || "") === o[0] ? " selected" : "") +
+            ">" +
+            o[1] +
+            "</option>"
+          );
+        })
+        .join("") +
+      '</select><span class="tiny">Started so it ends about when your last builder job at this hall does (Builder Hall too)</span></label>' +
       "</div></section>" +
       '<section class="panel"><header><h2>Speed</h2><span class="sub">% of the game time</span></header><div class="fields">' +
       fld(
@@ -286,32 +306,117 @@ function queueHtml(d, lane) {
   }
   return h + "</section>";
 }
-function scheduleHtml(d, lane) {
-  if (lane === "ore") return oreHtml(d);
-  const types = {
-    builder: [
-      ["all", "All"],
-      ["hero", "Heroes"],
-      ["bld", "Buildings"],
-      ["trap", "Traps"],
-    ],
-    lab: [
-      ["all", "All"],
-      ["troop", "Troops"],
-      ["spell", "Spells"],
-      ["siege", "Sieges"],
-    ],
-  }[lane];
-  const allT = d.sch.tasks.filter(function (t) {
-    return t.lane === lane;
+// Timeline: one dated list across workers. Village (Home / Builder Base / All) and worker (Builders / Research /
+// Other) are two sets of chips; Other is the Pet House plus hero equipment, dated by the Ore plan at your income.
+const TL_VIL = [
+  ["h", "Home village"],
+  ["b", "Builder Base"],
+  ["all", "All"],
+];
+const TL_WORK = [
+  ["all", "All"],
+  ["build", "Builders"],
+  ["research", "Research"],
+  ["other", "Other"],
+];
+const TL_LANES = {
+  h: { build: ["builder"], research: ["lab"], other: ["pet", "ore"] },
+  b: { build: ["bb"], research: ["bblab"], other: [] },
+};
+function tlLanes() {
+  const vs = ui.tlVil === "all" ? ["h", "b"] : [ui.tlVil === "b" ? "b" : "h"];
+  const out = [];
+  vs.forEach(function (v) {
+    const m = TL_LANES[v];
+    (ui.tlWork === "all"
+      ? ["build", "research", "other"]
+      : [ui.tlWork]
+    ).forEach(function (w) {
+      (m[w] || []).forEach(function (l) {
+        out.push(l);
+      });
+    });
   });
-  const tt = types ? ui.tlType : "all";
+  return out;
+}
+// Hero equipment has no timer: each piece is done once your monthly ore income covers it and everything before it.
+function oreTasks(d) {
+  const v = V();
+  const inc = (v.profile.ore && v.profile.ore.income) || [33000, 2000, 150];
+  const t0 = d.state.ts || Date.now();
+  return CP.orePlan(d.sum, d.prio.ore, inc)
+    .filter(function (p) {
+      return p.to > p.from;
+    })
+    .map(function (p) {
+      return {
+        id: p.id,
+        name: p.name,
+        cat: "equipment",
+        lane: "ore",
+        from: p.from,
+        to: p.to,
+        end: t0 + Math.round(p.months * 30.44 * CP.DAY * 1000),
+        ore: true,
+      };
+    });
+}
+function chipSet(label, act, cur, opts) {
+  return (
+    '<div class="chips" role="group" aria-label="' +
+    esc(label) +
+    '">' +
+    opts
+      .map(function (o) {
+        return (
+          '<button class="chip" data-act="' +
+          act +
+          '" data-v="' +
+          o[0] +
+          '" aria-pressed="' +
+          (cur === o[0]) +
+          '">' +
+          esc(o[1]) +
+          "</button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function scheduleHtml(d) {
+  const lanes = tlLanes();
+  const types =
+    ui.tlWork === "build"
+      ? [
+          ["all", "All"],
+          ["hero", "Heroes & guardians"],
+          ["bld", "Buildings"],
+          ["trap", "Traps"],
+        ]
+      : ui.tlWork === "research"
+        ? [
+            ["all", "All"],
+            ["troop", "Troops"],
+            ["spell", "Spells"],
+            ["siege", "Sieges"],
+          ]
+        : null;
+  let allT = d.sch.tasks.filter(function (t) {
+    return lanes.indexOf(t.lane) >= 0;
+  });
+  if (lanes.indexOf("ore") >= 0)
+    allT = allT.concat(oreTasks(d)).sort(function (a, b) {
+      return a.end - b.end;
+    });
+  const tt = types && types.some((o) => o[0] === ui.tlType) ? ui.tlType : "all";
   let tasks = allT.filter(function (t) {
     if (tt === "all") return true;
     if (tt === "bld")
       return (
         ["defense", "army", "resource", "other", "townhall"].indexOf(t.cat) >= 0
       );
+    if (tt === "hero") return t.cat === "hero" || t.cat === "guardian";
     return t.cat === tt;
   });
   if (ui.tlQ) {
@@ -321,18 +426,27 @@ function scheduleHtml(d, lane) {
     });
   }
   const show = ui.showAll ? tasks : tasks.slice(0, 40);
+  const timed = tasks.filter(function (t) {
+    return !t.ore;
+  });
   let h =
-    '<section class="panel"><header><h2>Timeline</h2><span class="sub">' +
-    tasks.length +
-    " upgrades" +
-    (tasks.length ? " · last " + day(tasks[tasks.length - 1].end) : "") +
-    "</span></header>" +
+    '<section class="panel tlfilt">' +
+    chipSet("Village", "tlVil", ui.tlVil, TL_VIL) +
+    chipSet("Workers", "tlWork", ui.tlWork, TL_WORK) +
     '<div class="selrow">' +
     '<label class="f" for="tl-q"><span>Find</span><input type="search" id="tl-q" data-input="tlQ" placeholder="Name" value="' +
     esc(ui.tlQ) +
     '"></label>' +
     (types ? selField("tl-type", "tlType", "Show", tt, types) : "") +
-    '</div><div class="list">';
+    "</div></section>" +
+    '<section class="panel"><header><h2>Timeline</h2><span class="sub">' +
+    tasks.length +
+    " upgrades" +
+    (timed.length ? " · last " + day(timed[timed.length - 1].end) : "") +
+    "</span></header>";
+  if (!tasks.length)
+    return h + '<p class="muted">Nothing planned here.</p></section>';
+  h += '<div class="list">';
   let month = "";
   show.forEach(function (t) {
     const m = mf.format(new Date(t.end));
@@ -343,8 +457,9 @@ function scheduleHtml(d, lane) {
         esc(m) +
         "</h3></div>";
     }
-    const cost =
-      t.cost === null || t.cost === undefined
+    const cost = t.ore
+      ? ""
+      : t.cost === null || t.cost === undefined
         ? t.running
           ? ""
           : "? cost"
@@ -352,21 +467,26 @@ function scheduleHtml(d, lane) {
     h +=
       '<div class="li lane-' +
       t.lane +
-      '"><span class="dot"></span><div><div class="t">' +
+      '">' +
+      catIcon(t.cat, "sm") +
+      '<div><div class="t">' +
       esc(t.name) +
       " " +
       t.from +
       " → " +
       t.to +
       (t.running ? ' <span class="pill run">running</span>' : "") +
+      (t.hall ? ' <span class="pill">next hall</span>' : "") +
       fxPills(t) +
       (t.unknown ? ' <span class="pill warn">time guessed</span>' : "") +
       '</div><div class="s">' +
-      (t.running ? "" : esc(sday(t.start)) + " → ") +
-      "done " +
-      esc(sdt(t.end)) +
+      (t.ore
+        ? "about " + esc(sday(t.end)) + " at your ore income"
+        : (t.running ? "" : esc(sday(t.start)) + " → ") +
+          "done " +
+          esc(sdt(t.end))) +
       '</div></div><div class="r">' +
-      CP.fmtDur(t.secs) +
+      (t.ore ? "" : CP.fmtDur(t.secs)) +
       '<div class="s">' +
       cost +
       "</div></div></div>";

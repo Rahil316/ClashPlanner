@@ -2,6 +2,22 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.1.10 — 29 Nov 2026
+
+**Plan**
+
+- The next Town Hall is now planned as the last builder job, started so it finishes about when your last builder upgrade at this Town Hall does (Builder Hall too, when there is a next level). You can turn it off in Rules → Workers.
+- Timeline has two sets of buttons instead of the lane dropdown: Home village / Builder Base / All, and All / Builders / Research / Other. Other is the Pet House and hero equipment (dated by your monthly ore income).
+- "Ore" is now called Hero equipment. Its ore plan is under Queue → Hero equipment.
+
+**Home**
+
+- New **Next 24 hours** panel on Overview: upgrades finishing (and what to start after), planned starts and your own reminders, grouped Today and Tomorrow. It replaces the short reminders panel.
+
+**Look**
+
+- Timeline, Start next, Running and agenda rows show a category icon instead of a coloured dot.
+
 ## 0.1.9 — 29 Nov 2026
 
 **Back button**

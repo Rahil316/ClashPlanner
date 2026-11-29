@@ -77,7 +77,7 @@ document.addEventListener("click", function (ev) {
         });
         if (p.removed) p.removed.ore = [];
       });
-      toast("Ore queue set from the rankings");
+      toast("Equipment queue set from the rankings");
       break;
     case "progCat": {
       const k = b.getAttribute("data-k");
@@ -201,6 +201,14 @@ document.addEventListener("click", function (ev) {
       break;
     case "closeSheet":
       closeSheet();
+      break;
+    case "tlVil":
+    case "tlWork":
+      ui[act] = b.getAttribute("data-v");
+      ui.showAll = false;
+      ui.tlType = "all";
+      saveView();
+      render();
       break;
     case "showAll":
       ui.showAll = !ui.showAll;

@@ -483,6 +483,10 @@ label.f > span {
   --lane: var(--dark);
 }
 
+.lane-ore {
+  --lane: var(--good);
+}
+
 .lane-bb,
 .lane-bblab {
   --lane: var(--muted);
@@ -2219,4 +2223,9 @@ th .ri {
 .chgday .muted {
   font-family: var(--font-body);
   font-size: 12px;
+}
+
+.tlfilt {
+  display: grid;
+  gap: 8px;
 }

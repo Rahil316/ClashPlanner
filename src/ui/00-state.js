@@ -100,6 +100,8 @@ let ui = {
   sortKey: "prio",
   sortDir: 1,
   tlType: "all",
+  tlVil: "h",
+  tlWork: "all",
   tlQ: "",
   calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false },
   hideMaxed: true,
@@ -171,7 +173,7 @@ const SKIP_PREFS = {
   cur: 1,
 };
 const ACT_LABEL = {
-  eqOreQueue: "Ore queue from rankings",
+  eqOreQueue: "Equipment queue from rankings",
   potionFx: "Potion effect changed",
   remDone: "Marked done",
   remAllDone: "Marked done",
@@ -346,3 +348,12 @@ function normalize() {
   if (!APP.cur || !APP.villages[APP.cur])
     APP.cur = Object.keys(APP.villages)[0] || null;
 }
+// Icon for a worker lane (category icons from CAT_ICON), as in the Upgrades groups.
+const LANE_ICO = {
+  builder: "townhall",
+  lab: "spell",
+  pet: "pet",
+  bb: "townhall",
+  bblab: "troop",
+  ore: "equipment",
+};

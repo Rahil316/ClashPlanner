@@ -344,6 +344,27 @@ assert.strictEqual(
   before.busy + 1,
   "a running guardian upgrade counts as a busy builder",
 );
+// The next Town Hall is planned as the last builder job, ending about when the other builder jobs do.
+{
+  const b = sch.tasks.filter((t) => t.lane === "builder");
+  const hall = b.filter((t) => t.hall);
+  assert.strictEqual(hall.length, 1, "one next-hall job");
+  assert.deepStrictEqual([hall[0].from, hall[0].to], [17, 18], "TH17 -> 18");
+  const lastOther = Math.max(...b.filter((t) => !t.hall).map((t) => t.end));
+  assert.ok(hall[0].start < lastOther, "hall starts before the last job ends");
+  assert.ok(
+    Math.abs(hall[0].end - lastOther) < 14 * 86400000,
+    "hall ends near the last job",
+  );
+  const off = CP.schedule(
+    st,
+    db,
+    CP.defaultPriorities(sum),
+    { maxHeroes: 2, nextHall: false },
+    sum,
+  );
+  assert.ok(!off.tasks.some((t) => t.hall), "nextHall off leaves it out");
+}
 console.log(
   "ok —",
   sch.tasks.length,
