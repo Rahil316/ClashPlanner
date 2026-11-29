@@ -116,6 +116,7 @@ document.addEventListener("click", function (ev) {
       go("plan");
       break;
     case "goSub": {
+      if (b.tagName === "A") ev.preventDefault();
       const tb = b.getAttribute("data-tab");
       ui.sub[tb] = b.getAttribute("data-v");
       drawerOpen(false);
@@ -759,7 +760,10 @@ document.addEventListener("change", function (ev) {
     case "sortKey":
       ui.sortKey = t.value;
       ui.sortDir =
-        t.value === "name" || t.value === "pct" || t.value === "default"
+        t.value === "name" ||
+        t.value === "pct" ||
+        t.value === "prio" ||
+        t.value === "game"
           ? 1
           : -1;
       saveView();

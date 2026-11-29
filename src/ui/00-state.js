@@ -97,7 +97,7 @@ let ui = {
   itemsBy: "worker",
   itemsShut: {},
   status: "notmax",
-  sortKey: "default",
+  sortKey: "prio",
   sortDir: 1,
   tlType: "all",
   tlQ: "",

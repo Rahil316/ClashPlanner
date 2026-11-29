@@ -1,31 +1,39 @@
 // ---------- Items ----------
 function pItems(d, v) {
   ui.itemsV = sub("items", [["h"], ["b"]]) === "b" ? "b" : "h";
-  // Game order, plus any category the order list doesn't name (e.g. guardian, crafted) so no row is left out.
+  // The hall itself isn't an upgrade to plan here (it sets the caps), so it's left out.
+  const pool = d.sum.rows.filter(function (r) {
+    return !UPG_HIDE[r.cat];
+  });
+  // Game order with merged categories (guardians with heroes, walls with traps), plus any category the order list
+  // doesn't name (e.g. crafted) so no row is left out.
   const order = CP.CAT_ORDER.concat(
-    d.sum.rows
-      .map(function (r) {
-        return r.cat;
-      })
-      .filter(function (c, i, a) {
-        return CP.CAT_ORDER.indexOf(c) < 0 && a.indexOf(c) === i;
-      }),
-  );
+    pool.map(function (r) {
+      return r.cat;
+    }),
+  )
+    .filter(function (c) {
+      return !UPG_HIDE[c];
+    })
+    .map(upgCatOf)
+    .filter(function (c, i, a) {
+      return a.indexOf(c) === i;
+    });
   const cats = ["all"].concat(
     order.filter(function (c) {
-      return d.sum.rows.some(function (r) {
-        return r.cat === c && r.v === ui.itemsV;
+      return pool.some(function (r) {
+        return upgCat(r) === c && r.v === ui.itemsV;
       });
     }),
   );
   if (cats.indexOf(ui.itemsCat) < 0) ui.itemsCat = "all";
   if (!ui.itemsShut) ui.itemsShut = {};
-  let rows = d.sum.rows.filter(function (r) {
+  let rows = pool.filter(function (r) {
     return r.v === ui.itemsV;
   });
   if (ui.itemsCat !== "all")
     rows = rows.filter(function (r) {
-      return r.cat === ui.itemsCat;
+      return upgCat(r) === ui.itemsCat;
     });
   const isMax = function (r) {
     return r.cap && !r.missing && r.behind === 0;
@@ -68,7 +76,11 @@ function pItems(d, v) {
           return s2 + (k === "D" ? c[k] * 100 : c[k]);
         }, 0);
   };
+  const rank = prioRank(d);
   const keyFn = {
+    prio: function (r) {
+      return rank[r.id] !== undefined ? rank[r.id] : Infinity;
+    },
     name: function (r) {
       return r.name.toLowerCase();
     },
@@ -95,7 +107,8 @@ function pItems(d, v) {
       );
     });
   const sortOpts = [
-    ["default", "Game order"],
+    ["prio", "Upgrade priority"],
+    ["game", "Game order"],
     ["name", "Name"],
     ["behind", "Levels behind"],
     ["time", "Time left"],
@@ -115,7 +128,7 @@ function pItems(d, v) {
     ["none", "No groups"],
   ];
   const catOpts = cats.map(function (c) {
-    return [c, c === "all" ? "All" : CP.CAT_LABEL[c] || c];
+    return [c, c === "all" ? "All" : upgCatLabel(c)];
   });
   const by = ui.itemsBy;
   const list = function (rs, hideCat) {
@@ -172,13 +185,13 @@ function pItems(d, v) {
   if (by === "cat") {
     order.forEach(function (c) {
       const rs = rows.filter(function (r) {
-        return r.cat === c;
+        return upgCat(r) === c;
       });
       if (!rs.length) return;
       const k = ui.itemsV + ":c:" + c;
       const open = !ui.itemsShut[k];
-      const all = d.sum.rows.filter(function (r) {
-        return r.v === ui.itemsV && r.cat === c;
+      const all = pool.filter(function (r) {
+        return r.v === ui.itemsV && upgCat(r) === c;
       });
       const maxed = all.filter(function (r) {
         return r.cap && !r.missing && r.behind === 0;
@@ -187,7 +200,7 @@ function pItems(d, v) {
         k,
         open,
         c,
-        CP.CAT_LABEL[c] || c,
+        upgCatLabel(c),
         maxed +
           " of " +
           all.length +
@@ -195,7 +208,7 @@ function pItems(d, v) {
           (rs.length !== all.length ? " · " + rs.length + " shown" : ""),
         null,
         "",
-        open ? list(rs, true) : "",
+        open ? list(rs, oneCat(rs)) : "",
       );
     });
     return html;
@@ -214,7 +227,7 @@ function pItems(d, v) {
         (+v.settings.unknownDays || 7) * CP.DAY,
       )
     : { cats: [] };
-  const all = d.sum.rows.filter(function (r) {
+  const all = pool.filter(function (r) {
     return r.v === ui.itemsV;
   });
   UPG_GROUPS[ui.itemsV].forEach(function (g) {
@@ -244,6 +257,7 @@ function pItems(d, v) {
       guessed: false,
     };
     P.cats.forEach(function (c) {
+      if (UPG_HIDE[c.cat]) return;
       if (upgGroup({ v: ui.itemsV, cat: c.cat }) !== gid) return;
       agg.tDone += c.tDone;
       agg.tTot += c.tTot;
@@ -365,6 +379,35 @@ function grpHtml(k, open, ico, name, stats, pct, meta, body, lane) {
     body +
     "</section>"
   );
+}
+// Left out of the Upgrades page: the Town Hall and Builder Hall set the caps rather than being something to max.
+const UPG_HIDE = { townhall: 1 };
+// Categories shown together on the Upgrades page (filter and Group by → Category). Rows keep their own label.
+const UPG_CAT_MERGE = { guardian: "hero", wall: "trap" };
+const UPG_CAT_LABEL = { hero: "Heroes & guardians", trap: "Traps & walls" };
+function upgCatOf(c) {
+  return UPG_CAT_MERGE[c] || c;
+}
+function upgCat(r) {
+  return upgCatOf(r.cat);
+}
+function upgCatLabel(c) {
+  return UPG_CAT_LABEL[c] || CP.CAT_LABEL[c] || c;
+}
+// Upgrade priority: when the plan starts each item (running ones first, then by planned start), so the list
+// reads in the same order as the Plan queues. Items not scheduled (e.g. equipment) follow their queue position.
+function prioRank(d) {
+  const rank = {};
+  (d.sch ? d.sch.tasks : []).forEach(function (t) {
+    if (rank[t.id] === undefined || t.start < rank[t.id]) rank[t.id] = t.start;
+  });
+  Object.keys(d.prio || {}).forEach(function (lane) {
+    if (!Array.isArray(d.prio[lane])) return;
+    d.prio[lane].forEach(function (p, i) {
+      if (p && rank[p.id] === undefined) rank[p.id] = 1e15 + i;
+    });
+  });
+  return rank;
 }
 // Upgrades page groups: [id, label, schedule lane (for queue end and wording), icon]. Walls take a builder too.
 const UPG_GROUPS = {

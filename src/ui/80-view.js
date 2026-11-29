@@ -8,9 +8,10 @@ function slug(s) {
 const VIEW_KEY = "clashPlanner.view";
 function saveView() {
   const h = "#" + ui.tab + (ui.sub[ui.tab] ? "/" + ui.sub[ui.tab] : "");
+  navNote();
   if (location.hash !== h) {
     try {
-      history.replaceState(null, "", h);
+      history.replaceState(history.state, "", h);
     } catch (e) {}
   }
   try {
@@ -39,6 +40,121 @@ function saveView() {
     );
   } catch (e) {}
 }
+// ---------- Back button ----------
+// The path through pages and sub-tabs (NAV, newest last) so the phone's back button steps back through it instead
+// of leaving the app. Kept in sessionStorage so it survives a refresh. saveView() records each change of view.
+const NAV_KEY = "clashPlanner.nav";
+let NAV = [];
+let navLast = null;
+let navBacking = false;
+try {
+  NAV = JSON.parse(sessionStorage.getItem(NAV_KEY) || "[]") || [];
+  if (!Array.isArray(NAV)) NAV = [];
+} catch (e) {}
+function navKey() {
+  return { tab: ui.tab, sub: ui.sub[ui.tab] || "" };
+}
+function navSame(a, b) {
+  return a && b && a.tab === b.tab && a.sub === b.sub;
+}
+function navNote() {
+  const k = navKey();
+  if (navLast && !navSame(navLast, k) && !navBacking) {
+    if (!navSame(NAV[NAV.length - 1], navLast)) NAV.push(navLast);
+    if (NAV.length > 50) NAV = NAV.slice(-50);
+    // Coming back to a page already in the path drops the loop (Home → Plan → Home is just Home).
+    for (let i = NAV.length - 1; i >= 0; i--)
+      if (navSame(NAV[i], k)) {
+        NAV = NAV.slice(0, i);
+        break;
+      }
+    try {
+      sessionStorage.setItem(NAV_KEY, JSON.stringify(NAV));
+    } catch (e) {}
+  }
+  navLast = k;
+}
+function showView(k) {
+  navBacking = true;
+  try {
+    ui.tab = k.tab;
+    ui.sub[k.tab] = k.sub;
+    saveView();
+  } finally {
+    navBacking = false;
+  }
+  try {
+    sessionStorage.setItem(NAV_KEY, JSON.stringify(NAV));
+  } catch (e) {}
+  render();
+  const m = document.getElementById("main");
+  if (m) m.scrollTop = 0;
+  showSelectedTab();
+}
+// One step back: close whatever is open on top, else the previous page, else Home. Returns false at the start
+// (Home with nothing behind it), where the next back leaves the app.
+function navBack() {
+  if (document.getElementById("sheet")) {
+    closeSheet();
+    return true;
+  }
+  if (ui.vsheet) {
+    vsheetOpen(false);
+    return true;
+  }
+  if (ui.drawer) {
+    drawerOpen(false);
+    return true;
+  }
+  if (NAV.length) {
+    showView(NAV.pop());
+    return true;
+  }
+  if (ui.tab !== "home") {
+    showView({ tab: "home", sub: ui.sub.home || "" });
+    return true;
+  }
+  return false;
+}
+// The phone's back button: a spare history entry on top ("top") catches it. Back lands on the entry below ("base"),
+// the app steps back itself and puts the spare entry back. At the start, the installed app asks for a second press
+// within 2 s; a browser tab just leaves. Armed on the first tap, since browsers skip history entries a page adds
+// without the user touching it. Not inside Claude (FRAMED): the page there shares the host's history.
+const IS_APP =
+  (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
+  navigator.standalone === true;
+let navArmed = false;
+let exitTimer = null;
+function navArm() {
+  if (navArmed || FRAMED) return;
+  try {
+    history.replaceState({ cp: "base" }, "", location.hash || "#" + ui.tab);
+    history.pushState({ cp: "top" }, "", location.hash);
+    navArmed = true;
+  } catch (e) {}
+}
+["pointerdown", "keydown"].forEach(function (t) {
+  document.addEventListener(t, navArm, { capture: true, passive: true });
+});
+window.addEventListener("popstate", function (ev) {
+  if (!navArmed || !ev.state || ev.state.cp !== "base") return;
+  navArmed = false;
+  const stepped = navBack();
+  // Point this entry's URL at the page now shown, so the hashchange that follows the back changes nothing.
+  saveView();
+  if (stepped) {
+    navArm();
+    return;
+  }
+  if (!IS_APP) {
+    history.back();
+    return;
+  }
+  // Now on the bottom entry: one more back closes the app. Re-arm if it doesn't come within 2 s.
+  toastAct("Press back again to exit");
+  clearTimeout(exitTimer);
+  exitTimer = setTimeout(navArm, 2000);
+});
 // Settings and Backup used to be sub-tabs of Data.
 function oldView(p) {
   if (p[0] === "files" && (p[1] === "settings" || p[1] === "backup"))
@@ -122,7 +238,9 @@ window.addEventListener("hashchange", function () {
     )
       ui.status = it.status;
     if (["worker", "cat", "none"].indexOf(it.by) >= 0) ui.itemsBy = it.by;
-    if (typeof it.sort === "string") ui.sortKey = it.sort;
+    // "default" was Game order; priority is the default now, Game order is "game".
+    if (typeof it.sort === "string")
+      ui.sortKey = it.sort === "default" ? "prio" : it.sort;
     if (it.dir === 1 || it.dir === -1) ui.sortDir = it.dir;
     if (it.shut && typeof it.shut === "object") ui.itemsShut = it.shut;
   } catch (e) {}
@@ -132,4 +250,5 @@ window.addEventListener("hashchange", function () {
     if (p[1]) ui.sub[p[0]] = p[1];
     else if (p[0] === "tools") ui.sub.tools = "";
   }
+  navLast = navKey();
 })();

@@ -2,6 +2,19 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.1.9 — 29 Nov 2026
+
+**Back button**
+
+- The phone's back button now steps back through the pages and tabs you opened, and closes an open sheet, village list or menu first, instead of leaving the app.
+- With nothing left to go back to, it goes to Home. In the installed app, back on Home asks you to press back again to exit.
+
+**Upgrades**
+
+- Sorted by upgrade priority by default: running upgrades first, then in the order your Plan queues start them. Game order is still in the Sort list.
+- Town Hall and Builder Hall are no longer listed: they set the caps rather than being something to max.
+- Heroes and guardians share one category, and so do traps and walls.
+
 ## 0.1.8 — 29 Nov 2026
 
 **Home → Changes**
