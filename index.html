@@ -703,6 +703,30 @@ tr.ov td {
   cursor: default;
 }
 
+/* Plan → Queue, not editing: number, then icon + name, levels and dates */
+.qview .li {
+  grid-template-columns: 22px minmax(0, 1fr);
+}
+
+.qview .qidx {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  align-self: start;
+  padding-top: 3px;
+}
+
+.qview .t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qview .s {
+  margin-left: 32px;
+}
+
 .qadd {
   display: flex;
   gap: 8px;
@@ -5948,7 +5972,7 @@ const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
-const APP_VERSION = "0.2.0";
+const APP_VERSION = "0.2.1";
 const APP_STAGE = "beta";
 const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
@@ -6043,6 +6067,7 @@ let ui = {
   tlType: "all",
   tlVil: "h",
   tlWork: "all",
+  qEdit: false,
   tlQ: "",
   calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false },
   hideMaxed: true,
@@ -9412,13 +9437,21 @@ function queueHtml(d, lane) {
       ).indexOf(r.cat) >= 0 && r.id !== CP.ID.WALL
     );
   });
+  const editing = !!ui.qEdit;
   let h =
-    '<section class="panel"><header><h2>Order</h2><span class="sub">' +
+    '<section class="panel"><header><h2>' +
+    (editing ? "Edit order" : "Order") +
+    '</h2><span class="sub">' +
     list.length +
     " in queue</span>" +
-    '<button class="btn sm" data-act="resetPrio" data-lane="' +
-    lane +
-    '">Reset to suggested</button></header>' +
+    (editing
+      ? '<div class="row"><button class="btn sm" data-act="resetPrio" data-lane="' +
+        lane +
+        '">Reset to suggested</button><button class="btn sm primary" data-act="qEdit" data-v="0">Done</button></div>'
+      : '<button class="btn sm" data-act="qEdit" data-v="1">Edit</button>') +
+    "</header>";
+  if (!editing) return h + queueView(d, lane, list, byId) + "</section>";
+  h +=
     '<p class="small muted">' +
     (lane === "builder"
       ? "Heroes near the top take builders first, up to " +
@@ -9521,6 +9554,70 @@ function queueHtml(d, lane) {
       '">Add to queue</button></div>';
   }
   return h + "</section>";
+}
+// Queue without the controls: number, icon, name, levels and when the plan starts and finishes it. Tap a row for
+// the item; Edit (ui.qEdit) brings back target levels, move and remove buttons, Add and Reset.
+function queueView(d, lane, list, byId) {
+  const when1 = {};
+  d.sch.tasks.forEach(function (t) {
+    if (t.lane !== lane) return;
+    const w = (when1[t.id] = when1[t.id] || { start: Infinity, end: 0 });
+    if (t.running) w.run = true;
+    else w.start = Math.min(w.start, t.start);
+    w.end = Math.max(w.end, t.end);
+  });
+  const nowMs = Date.now();
+  return (
+    '<div class="list qview">' +
+    list
+      .map(function (p, i) {
+        const r = byId[p.id];
+        if (!r) return "";
+        const cur = r.entries.length
+          ? Math.min.apply(
+              null,
+              r.entries.map(function (x) {
+                return x.lvl;
+              }),
+            )
+          : 0;
+        const to = Math.min(p.target || r.cap, r.cap);
+        const w = when1[p.id];
+        let s2 = "";
+        if (w) {
+          if (w.run && w.start === Infinity) s2 = "running";
+          else if (w.start <= nowMs)
+            s2 = (w.run ? "running · " : "") + "start now";
+          else s2 = (w.run ? "running · " : "") + "starts " + sday(w.start);
+          s2 += " · done " + sday(w.end);
+        } else if (lane === "ore") s2 = "by ore income";
+        else s2 = "not planned";
+        return (
+          '<button class="li click lane-' +
+          lane +
+          '" data-act="openItem" data-id="' +
+          esc(r.id) +
+          '"><span class="qidx">' +
+          (i + 1) +
+          "</span>" +
+          '<div><div class="t">' +
+          catIcon(r.cat, "sm") +
+          " " +
+          esc(r.name) +
+          (r.cat === "equipment" ? tierPill(r.id) : "") +
+          '</div><div class="s">L' +
+          cur +
+          (r.entries.length > 1 ? "+" : "") +
+          " → " +
+          to +
+          " · " +
+          esc(s2) +
+          "</div></div></button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
 }
 // Timeline: one dated list across workers. Village (Home / Builder Base / All) and worker (Builders / Research /
 // Other) are two sets of chips; Other is the Pet House plus hero equipment, dated by the Ore plan at your income.
@@ -12457,6 +12554,10 @@ document.addEventListener("click", function (ev) {
       closeSheet();
       toast("Moved to the top of the queue");
       break;
+    case "qEdit":
+      ui.qEdit = b.getAttribute("data-v") === "1";
+      render();
+      break;
     case "resetPrio":
       editPrio(function (p) {
         const d = derive();
@@ -12911,6 +13012,7 @@ document.addEventListener("change", function (ev) {
       break;
     case "planLane":
       ui.planLane = t.value;
+      ui.qEdit = false;
       ui.showAll = false;
       ui.tlType = "all";
       saveView();
@@ -13105,6 +13207,7 @@ function navNote() {
       sessionStorage.setItem(NAV_KEY, JSON.stringify(NAV));
     } catch (e) {}
   }
+  if (!navSame(navLast, k)) ui.qEdit = false;
   navLast = k;
 }
 function showView(k) {
@@ -13137,6 +13240,11 @@ function navBack() {
   }
   if (ui.drawer) {
     drawerOpen(false);
+    return true;
+  }
+  if (ui.qEdit && ui.tab === "plan") {
+    ui.qEdit = false;
+    render();
     return true;
   }
   if (NAV.length) {

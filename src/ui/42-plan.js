@@ -196,13 +196,21 @@ function queueHtml(d, lane) {
       ).indexOf(r.cat) >= 0 && r.id !== CP.ID.WALL
     );
   });
+  const editing = !!ui.qEdit;
   let h =
-    '<section class="panel"><header><h2>Order</h2><span class="sub">' +
+    '<section class="panel"><header><h2>' +
+    (editing ? "Edit order" : "Order") +
+    '</h2><span class="sub">' +
     list.length +
     " in queue</span>" +
-    '<button class="btn sm" data-act="resetPrio" data-lane="' +
-    lane +
-    '">Reset to suggested</button></header>' +
+    (editing
+      ? '<div class="row"><button class="btn sm" data-act="resetPrio" data-lane="' +
+        lane +
+        '">Reset to suggested</button><button class="btn sm primary" data-act="qEdit" data-v="0">Done</button></div>'
+      : '<button class="btn sm" data-act="qEdit" data-v="1">Edit</button>') +
+    "</header>";
+  if (!editing) return h + queueView(d, lane, list, byId) + "</section>";
+  h +=
     '<p class="small muted">' +
     (lane === "builder"
       ? "Heroes near the top take builders first, up to " +
@@ -305,6 +313,70 @@ function queueHtml(d, lane) {
       '">Add to queue</button></div>';
   }
   return h + "</section>";
+}
+// Queue without the controls: number, icon, name, levels and when the plan starts and finishes it. Tap a row for
+// the item; Edit (ui.qEdit) brings back target levels, move and remove buttons, Add and Reset.
+function queueView(d, lane, list, byId) {
+  const when1 = {};
+  d.sch.tasks.forEach(function (t) {
+    if (t.lane !== lane) return;
+    const w = (when1[t.id] = when1[t.id] || { start: Infinity, end: 0 });
+    if (t.running) w.run = true;
+    else w.start = Math.min(w.start, t.start);
+    w.end = Math.max(w.end, t.end);
+  });
+  const nowMs = Date.now();
+  return (
+    '<div class="list qview">' +
+    list
+      .map(function (p, i) {
+        const r = byId[p.id];
+        if (!r) return "";
+        const cur = r.entries.length
+          ? Math.min.apply(
+              null,
+              r.entries.map(function (x) {
+                return x.lvl;
+              }),
+            )
+          : 0;
+        const to = Math.min(p.target || r.cap, r.cap);
+        const w = when1[p.id];
+        let s2 = "";
+        if (w) {
+          if (w.run && w.start === Infinity) s2 = "running";
+          else if (w.start <= nowMs)
+            s2 = (w.run ? "running · " : "") + "start now";
+          else s2 = (w.run ? "running · " : "") + "starts " + sday(w.start);
+          s2 += " · done " + sday(w.end);
+        } else if (lane === "ore") s2 = "by ore income";
+        else s2 = "not planned";
+        return (
+          '<button class="li click lane-' +
+          lane +
+          '" data-act="openItem" data-id="' +
+          esc(r.id) +
+          '"><span class="qidx">' +
+          (i + 1) +
+          "</span>" +
+          '<div><div class="t">' +
+          catIcon(r.cat, "sm") +
+          " " +
+          esc(r.name) +
+          (r.cat === "equipment" ? tierPill(r.id) : "") +
+          '</div><div class="s">L' +
+          cur +
+          (r.entries.length > 1 ? "+" : "") +
+          " → " +
+          to +
+          " · " +
+          esc(s2) +
+          "</div></div></button>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
 }
 // Timeline: one dated list across workers. Village (Home / Builder Base / All) and worker (Builders / Research /
 // Other) are two sets of chips; Other is the Pet House plus hero equipment, dated by the Ore plan at your income.

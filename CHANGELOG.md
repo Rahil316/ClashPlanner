@@ -2,6 +2,13 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.2.1 — 29 Nov 2026
+
+**Plan → Queue**
+
+- The queue is a clean list now: each upgrade with its levels and when the plan starts and finishes it. Tap one to see its details.
+- Tap **Edit** to change target levels, move or remove upgrades, add one or reset to the suggested order; **Done** (or the back button) leaves edit mode.
+
 ## 0.2.0 — 29 Nov 2026
 
 **Fixes and polish**

@@ -264,6 +264,10 @@ document.addEventListener("click", function (ev) {
       closeSheet();
       toast("Moved to the top of the queue");
       break;
+    case "qEdit":
+      ui.qEdit = b.getAttribute("data-v") === "1";
+      render();
+      break;
     case "resetPrio":
       editPrio(function (p) {
         const d = derive();
@@ -718,6 +722,7 @@ document.addEventListener("change", function (ev) {
       break;
     case "planLane":
       ui.planLane = t.value;
+      ui.qEdit = false;
       ui.showAll = false;
       ui.tlType = "all";
       saveView();

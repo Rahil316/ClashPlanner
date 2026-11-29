@@ -102,6 +102,7 @@ let ui = {
   tlType: "all",
   tlVil: "h",
   tlWork: "all",
+  qEdit: false,
   tlQ: "",
   calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false },
   hideMaxed: true,

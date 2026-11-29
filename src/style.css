@@ -680,6 +680,30 @@ tr.ov td {
   cursor: default;
 }
 
+/* Plan → Queue, not editing: number, then icon + name, levels and dates */
+.qview .li {
+  grid-template-columns: 22px minmax(0, 1fr);
+}
+
+.qview .qidx {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  align-self: start;
+  padding-top: 3px;
+}
+
+.qview .t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qview .s {
+  margin-left: 32px;
+}
+
 .qadd {
   display: flex;
   gap: 8px;

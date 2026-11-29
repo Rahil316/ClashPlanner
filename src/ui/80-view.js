@@ -72,6 +72,7 @@ function navNote() {
       sessionStorage.setItem(NAV_KEY, JSON.stringify(NAV));
     } catch (e) {}
   }
+  if (!navSame(navLast, k)) ui.qEdit = false;
   navLast = k;
 }
 function showView(k) {
@@ -104,6 +105,11 @@ function navBack() {
   }
   if (ui.drawer) {
     drawerOpen(false);
+    return true;
+  }
+  if (ui.qEdit && ui.tab === "plan") {
+    ui.qEdit = false;
+    render();
     return true;
   }
   if (NAV.length) {
