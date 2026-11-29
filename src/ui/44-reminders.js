@@ -138,11 +138,24 @@ function dueCount() {
     return 0;
   }
 }
+// Sub-tabs split by base; the worker chips (Builders / Labs) narrow any of them.
 const REM_KINDS = [
   ["all", "All"],
-  ["upgrades", "Upgrades"],
-  ["custom", "My reminders"],
+  ["home", "Home village"],
+  ["bb", "Builder Base"],
+  ["custom", "Mine"],
 ];
+const REM_WORKERS = [
+  ["any", "All workers"],
+  ["build", "Builders"],
+  ["lab", "Labs"],
+];
+const REM_LANES = {
+  home: { builder: 1, lab: 1, pet: 1 },
+  bb: { bb: 1, bblab: 1 },
+  build: { builder: 1, bb: 1 },
+  lab: { lab: 1, pet: 1, bblab: 1 },
+};
 const REM_WINDOWS = [
   ["1", "24 hours"],
   ["3", "3 days"],
@@ -152,7 +165,14 @@ const REM_WINDOWS = [
 ];
 function remKindOk(r, k) {
   if (k === "custom") return r.kind === "custom";
-  if (k === "upgrades") return r.kind !== "custom";
+  if (k === "home" || k === "bb") return !!REM_LANES[k][r.lane];
+  return true;
+}
+// Your own reminders aren't tied to a worker, so the worker chips never hide them.
+function remWorkerOk(r) {
+  if (r.kind === "custom") return true;
+  if (ui.remWk === "build" || ui.remWk === "lab")
+    return !!REM_LANES[ui.remWk][r.lane];
   return true;
 }
 // The village and window filters, without the sub-tab (so each sub-tab can show its own due count).
@@ -164,7 +184,7 @@ function remBase() {
     if (ui.remV !== "all" && r.vid !== ui.remV && r.vid !== "all") return false;
     if (!ui.remDone && r.done) return false;
     if (r.at > w) return false;
-    return true;
+    return remWorkerOk(r);
   });
 }
 // Reads the sub-tab straight from ui.sub, so the list always matches the tab that was just tapped.
@@ -223,18 +243,31 @@ function pReminders(d, v) {
       return [x.id, x.name];
     }),
   );
-  function chip(act, val, cur, label, pre) {
+  function pick(id, ch, label, cur, opts) {
     return (
-      '<button class="chip" data-act="' +
-      act +
-      '" data-v="' +
-      esc(val) +
-      '" aria-pressed="' +
-      (cur === val) +
+      '<label class="f" for="' +
+      id +
+      '"><span>' +
+      label +
+      '</span><select id="' +
+      id +
+      '" data-change="' +
+      ch +
       '">' +
-      (pre || "") +
-      esc(label) +
-      "</button>"
+      opts
+        .map(function (o) {
+          return (
+            '<option value="' +
+            esc(o[0]) +
+            '"' +
+            (cur === o[0] ? " selected" : "") +
+            ">" +
+            esc(o[1]) +
+            "</option>"
+          );
+        })
+        .join("") +
+      "</select></label>"
     );
   }
   const due = function (kk) {
@@ -251,29 +284,12 @@ function pReminders(d, v) {
       }),
     ) +
     '<section class="panel remtop"><header><h1>Reminders</h1><button class="btn sm primary" data-act="remNew">Add reminder</button></header>' +
-    (vids.length > 1
-      ? '<div class="chips" role="group" aria-label="Village">' +
-        vchips
-          .map(function (c) {
-            return chip(
-              "remV",
-              c[0],
-              ui.remV,
-              c[1],
-              c[0] !== "all"
-                ? '<span class="dot" style="background:' +
-                    vColor(c[0]) +
-                    '"></span> '
-                : "",
-            );
-          })
-          .join("") +
-        "</div>"
+    '<div class="remfilt">' +
+    (vids.length > 1 ? pick("rem-v", "remV", "Village", ui.remV, vchips) : "") +
+    pick("rem-w", "remW", "Within", ui.remW, REM_WINDOWS) +
+    (k !== "custom"
+      ? pick("rem-wk", "remWk", "Workers", ui.remWk, REM_WORKERS)
       : "") +
-    '<div class="chips" role="group" aria-label="Show reminders within">' +
-    REM_WINDOWS.map(function (o) {
-      return chip("remW", o[0], ui.remW, o[1]);
-    }).join("") +
     "</div>" +
     '<div class="row small">' +
     (k !== "custom"
@@ -291,17 +307,23 @@ function pReminders(d, v) {
     const wider =
       ui.remW !== "all" &&
       allReminders().some(function (r) {
-        return remKindOk(r, k) && (ui.remDone || !r.done);
+        return remKindOk(r, k) && remWorkerOk(r) && (ui.remDone || !r.done);
       });
     h +=
       '<section class="panel empty"><p class="muted">' +
       (k === "custom"
         ? "No reminders of your own " +
           (ui.remW === "all" ? "yet." : "in the next " + winLabel() + ".")
-        : "Nothing in the next " + winLabel() + ".") +
+        : "Nothing" +
+          (ui.remWk === "build"
+            ? " for builders"
+            : ui.remWk === "lab"
+              ? " for labs"
+              : "") +
+          (ui.remW === "all" ? "." : " in the next " + winLabel() + ".")) +
       '</p><div class="row">' +
       (wider
-        ? '<button class="btn sm" data-act="remW" data-v="all">Show any time</button>'
+        ? '<button class="btn sm" data-act="remAnyTime">Show any time</button>'
         : "") +
       (k === "custom"
         ? '<button class="btn sm primary" data-act="remNew">Add reminder</button>'

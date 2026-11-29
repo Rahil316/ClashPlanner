@@ -924,8 +924,16 @@ details > summary {
   align-items: center;
 }
 
-.remtop .chips {
+.remfilt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
   margin-top: 8px;
+}
+
+.remfilt select {
+  width: 100%;
+  min-width: 0;
 }
 
 .remgrp {

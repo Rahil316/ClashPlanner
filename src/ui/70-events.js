@@ -312,11 +312,6 @@ document.addEventListener("click", function (ev) {
       ui.toolBook = b.getAttribute("data-v");
       render();
       break;
-    case "remV":
-      ui.remV = b.getAttribute("data-v");
-      saveView();
-      render();
-      break;
     case "remNew":
       remForm(null);
       break;
@@ -371,6 +366,11 @@ document.addEventListener("click", function (ev) {
       toast(msg);
       break;
     }
+    case "remAnyTime":
+      ui.remW = "all";
+      saveView();
+      render();
+      break;
     case "remAllDone": {
       const now = Date.now();
       const due = filteredReminders().filter(function (r) {
@@ -384,11 +384,6 @@ document.addEventListener("click", function (ev) {
       toast(due.length + " marked done");
       break;
     }
-    case "remW":
-      ui.remW = b.getAttribute("data-v");
-      saveView();
-      render();
-      break;
     case "remIcs": {
       const r = allReminders().find(function (x) {
         return x.id === id;
@@ -738,6 +733,13 @@ document.addEventListener("change", function (ev) {
       break;
     case "itemsGroup":
       ui.itemsGroup = t.checked;
+      render();
+      break;
+    case "remV":
+    case "remW":
+    case "remWk":
+      ui[k] = t.value;
+      saveView();
       render();
       break;
     case "remDone":

@@ -90,6 +90,7 @@ let ui = {
   tab: "home",
   remV: "all",
   remW: "7",
+  remWk: "any",
   remDone: false,
   remPlanned: true,
   itemsCat: "all",

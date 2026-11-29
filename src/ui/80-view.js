@@ -22,6 +22,7 @@ function saveView() {
         rem: {
           v: ui.remV,
           w: ui.remW,
+          wk: ui.remWk,
           planned: ui.remPlanned,
           done: ui.remDone,
         },
@@ -93,6 +94,12 @@ window.addEventListener("hashchange", function () {
       })
     )
       ui.remW = rm.w;
+    if (
+      REM_WORKERS.some(function (o) {
+        return o[0] === rm.wk;
+      })
+    )
+      ui.remWk = rm.wk;
     if (typeof rm.planned === "boolean") ui.remPlanned = rm.planned;
     if (typeof rm.done === "boolean") ui.remDone = rm.done;
   } catch (e) {}
