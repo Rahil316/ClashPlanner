@@ -162,14 +162,7 @@ function pHome(d, v) {
       (st.bh ? progPanel(d, v, "b") : "") +
       "</div>";
   } else if (cur === "changes") {
-    const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db);
-    const df2 = CP.diff(a, st, d.db);
-    html +=
-      '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' +
-      df2.days.toFixed(1) +
-      " days</span></header>" +
-      diffHtml(df2) +
-      "</section>";
+    html += changesHtml(d, v);
   }
   return html;
 }
@@ -629,6 +622,122 @@ function nextFree(d) {
     });
   return out;
 }
+// Every pair of exports in a row, newest first: what finished in between. Parsed once per village (kept on d).
+function changeLog(d) {
+  if (d.log) return d.log;
+  const v = d.v;
+  const log = [];
+  let prev = null;
+  v.snaps.forEach(function (sn, i) {
+    let st;
+    try {
+      st =
+        i === v.snaps.length - 1 && d.state
+          ? d.state
+          : CP.parseExport(sn.raw, d.db);
+    } catch (e) {
+      return;
+    }
+    if (prev) log.push({ a: prev.ts, b: st.ts, df: CP.diff(prev, st, d.db) });
+    prev = st;
+  });
+  return (d.log = log.reverse());
+}
+const CHG_PAGE = 10;
+function changesHtml(d, v) {
+  const log = changeLog(d);
+  if (!log.length) return "";
+  const latest = log[0];
+  const withDone = log.filter(function (g) {
+    return g.df.done.length;
+  });
+  let ups = 0,
+    lvls = 0;
+  withDone.forEach(function (g) {
+    ups += g.df.done.length;
+    g.df.done.forEach(function (x) {
+      lvls += x.levels;
+    });
+  });
+  const shown = withDone.slice(0, ui.chgN || CHG_PAGE);
+  let h =
+    '<section class="panel"><header><h2>Started since your previous export</h2><span class="sub">' +
+    esc(day(latest.a)) +
+    " → " +
+    esc(day(latest.b)) +
+    "</span></header>" +
+    (latest.df.started.length
+      ? '<div class="list">' +
+        latest.df.started
+          .map(function (x) {
+            return (
+              '<div class="li"><div><div class="t">' +
+              esc(x.name) +
+              " " +
+              x.from +
+              " → " +
+              x.to +
+              '</div><div class="s">done ' +
+              esc(when(x.end)) +
+              '</div></div><div class="r">' +
+              esc(rel(x.end)) +
+              "</div></div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : '<p class="muted small">Nothing new started.</p>') +
+    "</section>" +
+    '<section class="panel"><header><h2>Finished</h2><span class="sub">' +
+    ups +
+    " upgrade" +
+    (ups === 1 ? "" : "s") +
+    ", " +
+    lvls +
+    " level" +
+    (lvls === 1 ? "" : "s") +
+    " since " +
+    esc(day(v.snaps[0].ts)) +
+    "</span></header>" +
+    (withDone.length
+      ? ""
+      : '<p class="muted small">Nothing finished between your exports yet.</p>');
+  shown.forEach(function (g) {
+    const items = g.df.done.slice().sort(function (x, y) {
+      return (y.at || 0) - (x.at || 0);
+    });
+    h +=
+      '<h3 class="chgday">' +
+      esc(day(g.b)) +
+      ' export <span class="muted">· ' +
+      items.length +
+      " finished, " +
+      esc(CP.fmtDur((g.b - g.a) / 1000)) +
+      " after the one before</span></h3>" +
+      '<div class="list">' +
+      items
+        .map(function (x) {
+          return (
+            '<div class="li"><div><div class="t">' +
+            esc(x.name) +
+            (x.levels > 1 ? " +" + x.levels + " levels" : "") +
+            '</div><div class="s">' +
+            esc(lvDelta(x.from, x.to)) +
+            '</div></div><div class="r small muted">' +
+            (x.at ? esc(when(x.at)) : "in between") +
+            "</div></div>"
+          );
+        })
+        .join("") +
+      "</div>";
+  });
+  if (withDone.length > shown.length)
+    h +=
+      '<div class="row"><button class="btn" data-act="chgMore">Show older (' +
+      (withDone.length - shown.length) +
+      " more exports)</button></div>";
+  return h + "</section>";
+}
 function diffHtml(df2) {
   let h = "";
   h +=
@@ -676,6 +785,28 @@ function diffHtml(df2) {
         "</ul>"
       : '<p class="muted small">Nothing new.</p>');
   return h;
+}
+// Only the copies that changed: {8:1,9:1,10:1} → {9:2,10:1} reads "L8 → L9"; a new copy reads "new → L3".
+function lvDelta(from, to) {
+  const a = Object.assign({}, from),
+    b = Object.assign({}, to);
+  Object.keys(b).forEach(function (k) {
+    const n = Math.min(a[k] || 0, b[k]);
+    if (n) {
+      a[k] -= n;
+      b[k] -= n;
+    }
+  });
+  const side = function (m) {
+    const o = {};
+    Object.keys(m).forEach(function (k) {
+      if (m[k] > 0) o[k] = m[k];
+    });
+    return o;
+  };
+  const fa = side(a),
+    fb = side(b);
+  return (Object.keys(fa).length ? lvMap(fa) : "new") + " → " + lvMap(fb);
 }
 function lvMap(m) {
   return (

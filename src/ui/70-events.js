@@ -65,6 +65,7 @@ document.addEventListener("click", function (ev) {
     case "itemsGrp": {
       const k = b.getAttribute("data-k");
       ui.itemsShut[k] = !ui.itemsShut[k];
+      saveView();
       render();
       break;
     }
@@ -99,6 +100,7 @@ document.addEventListener("click", function (ev) {
       go("files");
       break;
     case "switchV":
+      ui.chgN = 0;
       APP.cur = id;
       ui.diffA = ui.diffB = null;
       save();
@@ -109,6 +111,7 @@ document.addEventListener("click", function (ev) {
       ev.preventDefault();
       ui.planLane = lane;
       ui.sub.plan = "queue";
+      saveView();
       ui.showAll = false;
       go("plan");
       break;
@@ -150,10 +153,6 @@ document.addEventListener("click", function (ev) {
       save();
       render();
       break;
-    case "itemsCat":
-      ui.itemsCat = b.getAttribute("data-v");
-      render();
-      break;
     case "sortBy": {
       const k = b.getAttribute("data-v");
       if (ui.sortKey === k) ui.sortDir = -ui.sortDir;
@@ -166,6 +165,7 @@ document.addEventListener("click", function (ev) {
     }
     case "sortDir":
       ui.sortDir = -ui.sortDir;
+      saveView();
       render();
       break;
     case "magicNew":
@@ -195,21 +195,11 @@ document.addEventListener("click", function (ev) {
       ui.sub.plan = "magic";
       go("plan");
       break;
-    case "tlType":
-      ui.tlType = b.getAttribute("data-v");
-      render();
-      break;
     case "openItem":
       openItem(id);
       break;
     case "closeSheet":
       closeSheet();
-      break;
-    case "planLane":
-      ui.planLane = b.getAttribute("data-v");
-      ui.showAll = false;
-      ui.tlType = "all";
-      render();
       break;
     case "showAll":
       ui.showAll = !ui.showAll;
@@ -366,6 +356,10 @@ document.addEventListener("click", function (ev) {
       toast(msg);
       break;
     }
+    case "chgMore":
+      ui.chgN = (ui.chgN || CHG_PAGE) + CHG_PAGE;
+      render();
+      break;
     case "remAnyTime":
       ui.remW = "all";
       saveView();
@@ -713,8 +707,22 @@ document.addEventListener("change", function (ev) {
       save();
       render();
       break;
+    case "planLane":
+      ui.planLane = t.value;
+      ui.showAll = false;
+      ui.tlType = "all";
+      saveView();
+      render();
+      break;
+    case "tlType":
+      ui.tlType = t.value;
+      render();
+      break;
     case "status":
-      ui.status = t.value;
+    case "itemsCat":
+    case "itemsBy":
+      ui[k] = t.value;
+      saveView();
       render();
       break;
     case "mfItem": {
@@ -729,10 +737,6 @@ document.addEventListener("change", function (ev) {
       break;
     case "eqTh":
       ui.eqTh = t.value;
-      render();
-      break;
-    case "itemsGroup":
-      ui.itemsGroup = t.checked;
       render();
       break;
     case "remV":
@@ -758,6 +762,7 @@ document.addEventListener("change", function (ev) {
         t.value === "name" || t.value === "pct" || t.value === "default"
           ? 1
           : -1;
+      saveView();
       render();
       break;
     case "calBB":

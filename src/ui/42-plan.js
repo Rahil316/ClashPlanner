@@ -15,73 +15,89 @@ function pPlan(d, v) {
     }).length + d.fx.auto.length;
   const cur = sub("plan", [["queue"], ["timeline"], ["magic"], ["rules"]]);
   let html = subtabs("plan", [
-    ["queue", "Queue order"],
+    ["queue", "Queue"],
     ["timeline", "Timeline"],
-    ["magic", "Items in effect", fxOn || undefined],
-    ["rules", "Rules & dates"],
+    ["magic", "Items used", fxOn || undefined],
+    ["rules", "Rules"],
   ]);
   if (cur === "magic") return html + magicHtml(d, v);
+  // Queue and Timeline work on one lane at a time, picked here (kept with the view).
   if (cur !== "rules")
     html +=
-      '<div class="chips lanechips" role="group" aria-label="Queue">' +
-      lanes
-        .map(function (l) {
-          return (
-            '<button class="chip" data-act="planLane" data-v="' +
-            l[0] +
-            '" aria-pressed="' +
-            (ui.planLane === l[0]) +
-            '">' +
-            esc(l[1]) +
-            (l[0] !== "ore" && d.sch.laneEnd[l[0]]
-              ? ' <span class="muted tiny">' +
-                esc(day(d.sch.laneEnd[l[0]])) +
-                "</span>"
-              : "") +
-            "</button>"
-          );
-        })
-        .join("") +
+      '<div class="lanepick">' +
+      selField(
+        "plan-lane",
+        "planLane",
+        "Queue",
+        ui.planLane,
+        lanes.map(function (l) {
+          return [
+            l[0],
+            l[1] +
+              (l[0] !== "ore" && d.sch.laneEnd[l[0]]
+                ? " · done " + day(d.sch.laneEnd[l[0]])
+                : ""),
+          ];
+        }),
+      ) +
       "</div>";
   if (cur === "queue") html += queueHtml(d, ui.planLane);
   else if (cur === "timeline") html += scheduleHtml(d, ui.planLane);
   else
     html +=
-      '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">game timers from the Database</span></header><div class="kpis">' +
+      '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">with the rules below</span></header><div class="list">' +
       ["builder", "lab", "pet", "bb", "bblab"]
+        .filter(function (l) {
+          return d.sch.laneEnd[l];
+        })
         .map(function (l) {
-          return kpi(
-            LANE_LABEL[l],
-            d.sch.laneEnd[l] ? day(d.sch.laneEnd[l]) : "—",
-            "queue finishes",
+          return (
+            '<button class="li click" data-act="planQueue" data-lane="' +
+            l +
+            '"><div><div class="t">' +
+            esc(LANE_LABEL[l]) +
+            '</div></div><div class="r"><b>' +
+            esc(day(d.sch.laneEnd[l])) +
+            '</b><div class="s">' +
+            esc(
+              d.sch.laneEnd[l] > Date.now()
+                ? "in " + durShort((d.sch.laneEnd[l] - Date.now()) / 1000)
+                : "done",
+            ) +
+            "</div></div></button>"
           );
         })
         .join("") +
       "</div></section>" +
-      '<section class="panel"><header><h2>Rules and boosts</h2></header><div class="fields">' +
+      '<section class="panel"><header><h2>Workers</h2></header><div class="fields">' +
       fld(
-        "Builders",
+        "Home builders",
         "builders",
         s.builders || d.sch.builders,
         "number",
-        "Home builders, incl. B.O.B",
+        "Including B.O.B",
       ) +
       fld(
-        "Heroes upgrading at once",
+        "Heroes at once",
         "maxHeroes",
         s.maxHeroes,
         "number",
         "2 keeps 4 free for war",
       ) +
+      fld("Builder Base builders", "bbBuilders", s.bbBuilders, "number") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Speed</h2><span class="sub">% of the game time</span></header><div class="fields">' +
       fld(
-        "Builder time %",
+        "Builders",
         "builderPct",
         s.builderPct,
         "number",
         "80 = Gold Pass 20%",
       ) +
-      fld("Lab time %", "labPct", s.labPct, "number") +
-      fld("Pet time %", "petPct", s.petPct, "number") +
+      fld("Laboratory", "labPct", s.labPct, "number") +
+      fld("Pet House", "petPct", s.petPct, "number") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Discount</h2></header><div class="fields">' +
       fld(
         "Cost %",
         "costPct",
@@ -89,19 +105,15 @@ function pPlan(d, v) {
         "number",
         "For upgrades started before the date below",
       ) +
-      fld(
-        "Discount until",
-        "discountUntil",
-        s.discountUntil,
-        "datetime-local",
-      ) +
-      fld("Builder Base builders", "bbBuilders", s.bbBuilders, "number") +
+      fld("Until", "discountUntil", s.discountUntil, "datetime-local") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Missing data</h2></header><div class="fields">' +
       fld(
         "Unknown time (days)",
         "unknownDays",
         s.unknownDays,
         "number",
-        "Used when a time is missing",
+        "Used when the database has no time for a level",
       ) +
       "</div></section>";
   return html;
@@ -165,15 +177,20 @@ function queueHtml(d, lane) {
     );
   });
   let h =
-    '<section class="panel"><header><h2>Queue order</h2><button class="btn sm" data-act="resetPrio" data-lane="' +
+    '<section class="panel"><header><h2>Order</h2><span class="sub">' +
+    list.length +
+    " in queue</span>" +
+    '<button class="btn sm" data-act="resetPrio" data-lane="' +
     lane +
-    '">Reset to suggested</button></header>';
-  if (lane === "builder")
-    h +=
-      '<p class="small muted">Heroes near the top take builders first, up to ' +
-      esc(V().settings.maxHeroes) +
-      " at a time. Each hero upgrades one level at a time.</p>";
-  h += prioNote(lane);
+    '">Reset to suggested</button></header>' +
+    '<p class="small muted">' +
+    (lane === "builder"
+      ? "Heroes near the top take builders first, up to " +
+        esc(V().settings.maxHeroes) +
+        " at a time, one level at a time. "
+      : "") +
+    prioNote(lane) +
+    "</p>";
   h +=
     '<div class="queue">' +
     list
@@ -198,15 +215,39 @@ function queueHtml(d, lane) {
             ">to " +
             L +
             "</option>";
+        const first = i === 0,
+          last = i === list.length - 1;
+        const mv = function (to, label, glyph, off) {
+          return (
+            '<button class="btn icon sm" aria-label="' +
+            label +
+            ": " +
+            esc(r.name) +
+            '" title="' +
+            label +
+            '" data-act="' +
+            (to === "x" ? "prioRemove" : "prioMove") +
+            '" data-lane="' +
+            lane +
+            '" data-i="' +
+            i +
+            '"' +
+            (to === "x" ? "" : ' data-to="' + to + '"') +
+            (off ? " disabled" : "") +
+            ">" +
+            glyph +
+            "</button>"
+          );
+        };
         return (
           '<div class="qi"><span class="idx">' +
           (i + 1) +
-          "</span><span>" +
+          '</span><span class="qn">' +
           esc(r.name) +
           (r.cat === "equipment" ? tierPill(r.id) : "") +
-          ' <span class="muted tiny">' +
+          '<span class="qs">' +
           esc(CP.CAT_LABEL[r.cat] || "") +
-          " · L" +
+          " · now L" +
           cur +
           (r.entries.length > 1 ? "+" : "") +
           "</span></span>" +
@@ -219,30 +260,19 @@ function queueHtml(d, lane) {
           '">' +
           opts +
           "</select>" +
-          '<span class="ctl"><button class="btn icon sm" title="Move to top" aria-label="Move to top" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="top">⤒</button><button class="btn icon sm" aria-label="Move up" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="up">↑</button><button class="btn icon sm" aria-label="Move down" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="down">↓</button><button class="btn icon sm" aria-label="Remove" data-act="prioRemove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '">✕</button></span></div>'
+          '<span class="ctl">' +
+          mv("top", "Move to top", "⤒", first) +
+          mv("up", "Move up", "↑", first) +
+          mv("down", "Move down", "↓", last) +
+          mv("x", "Remove", "✕") +
+          "</span></div>"
         );
       })
       .join("") +
     "</div>";
   if (candidates.length || removed.length) {
     h +=
-      '<div class="row"><select id="prio-add" aria-label="Add to queue">' +
+      '<div class="qadd"><select id="prio-add" aria-label="Add to queue">' +
       candidates
         .map(function (r) {
           return (
@@ -297,27 +327,12 @@ function scheduleHtml(d, lane) {
     " upgrades" +
     (tasks.length ? " · last " + day(tasks[tasks.length - 1].end) : "") +
     "</span></header>" +
-    '<div class="row">' +
-    (types
-      ? '<div class="chips" role="group" aria-label="Show">' +
-        types
-          .map(function (o) {
-            return (
-              '<button class="chip" data-act="tlType" data-v="' +
-              o[0] +
-              '" aria-pressed="' +
-              (tt === o[0]) +
-              '">' +
-              o[1] +
-              "</button>"
-            );
-          })
-          .join("") +
-        "</div>"
-      : "") +
-    '<input type="text" id="tl-q" data-input="tlQ" placeholder="Find in timeline" value="' +
+    '<div class="selrow">' +
+    '<label class="f" for="tl-q"><span>Find</span><input type="search" id="tl-q" data-input="tlQ" placeholder="Name" value="' +
     esc(ui.tlQ) +
-    '" aria-label="Find in timeline"></div><div class="list">';
+    '"></label>' +
+    (types ? selField("tl-type", "tlType", "Show", tt, types) : "") +
+    '</div><div class="list">';
   let month = "";
   show.forEach(function (t) {
     const m = mf.format(new Date(t.end));
@@ -347,9 +362,9 @@ function scheduleHtml(d, lane) {
       fxPills(t) +
       (t.unknown ? ' <span class="pill warn">time guessed</span>' : "") +
       '</div><div class="s">' +
-      (t.running ? "" : "start " + esc(when(t.start)) + " · ") +
+      (t.running ? "" : esc(sday(t.start)) + " → ") +
       "done " +
-      esc(when(t.end)) +
+      esc(sdt(t.end)) +
       '</div></div><div class="r">' +
       CP.fmtDur(t.secs) +
       '<div class="s">' +
@@ -437,8 +452,8 @@ function prioNote(lane) {
   )
     return "";
   return (
-    '<p class="small muted">Suggested order follows community upgrade guides for Town Hall ' +
+    "Suggested order follows community guides for Town Hall " +
     esc(st.th) +
-    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a></p>'
+    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a>'
   );
 }

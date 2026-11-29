@@ -61,6 +61,34 @@ assert.strictEqual(
   1,
   "unlocked equipment diff starts from L1",
 );
+// A running timer that ran out between two exports gives the finish time; the next export shows the level gained.
+{
+  const runId = Object.keys(st.items).find((id) =>
+    st.items[id].entries.some((e) => e.timer > 0 && e.timer < 86400),
+  );
+  const raw3 = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "example-export.json"), "utf8"),
+  );
+  let tmr = 0;
+  Object.keys(raw3).forEach((sec) => {
+    if (!Array.isArray(raw3[sec])) return;
+    raw3[sec].forEach((x) => {
+      if (String(x.data) === runId && x.timer > 0 && !tmr) {
+        tmr = x.timer;
+        x.lvl += 1;
+        delete x.timer;
+      }
+    });
+  });
+  raw3.timestamp += 86400;
+  const fin = CP.diff(st, CP.parseExport(raw3, db), db).done.find(
+    (x) => x.id === runId,
+  );
+  assert.ok(
+    fin && fin.at === st.ts + tmr * 1000,
+    "finish time from the older export's timer",
+  );
+}
 // Time-based progress: between 0 and 100, walls and equipment kept out of the total, higher target is lower.
 const p17 = CP.progressDetail(st, db, {}, "h"),
   p18 = CP.progressDetail(st, db, {}, "h", 18);

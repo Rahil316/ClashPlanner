@@ -395,6 +395,7 @@ button {
 }
 
 input[type="text"],
+input[type="search"],
 input[type="number"],
 input[type="date"],
 input[type="datetime-local"],
@@ -416,6 +417,7 @@ textarea {
 
 label.f {
   display: grid;
+  align-content: start;
   gap: 4px;
   font-size: 13px;
   color: var(--muted);
@@ -427,6 +429,7 @@ label.f > span {
 
 .fields {
   display: grid;
+  align-items: start;
   gap: 10px;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
@@ -640,32 +643,97 @@ tr.ov td {
   gap: 4px;
 }
 
+/* Plan → Queue: number, name on its own line, then target level and move buttons */
 .qi {
   display: grid;
-  grid-template-columns: 22px 1fr auto auto;
-  gap: 6px;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas: "x n n" "x s c";
+  column-gap: 8px;
+  row-gap: 6px;
   align-items: center;
-  padding: 5px 6px;
+  padding: 8px 10px 8px 6px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .qi .idx {
+  grid-area: x;
+  align-self: start;
+  padding-top: 1px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.qi select {
-  padding: 2px 4px;
+.qi .qn {
+  grid-area: n;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.qi .qs {
+  margin-left: 6px;
+  font-weight: 400;
   font-size: 12px;
+  color: var(--muted);
+}
+
+.qi select {
+  grid-area: s;
+  justify-self: start;
+  padding: 3px 6px;
+  font-size: 13px;
 }
 
 .qi .ctl {
+  grid-area: c;
   display: flex;
-  gap: 2px;
+  gap: 4px;
+}
+
+.qi .ctl .btn[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.qadd {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.qadd select {
+  flex: 1;
+  min-width: 0;
+}
+
+.lanepick {
+  max-width: 420px;
+}
+
+.lanepick select {
+  width: 100%;
+}
+
+button.li {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  grid-template-columns: 1fr auto;
+}
+
+button.li:first-child {
+  border-top: 0;
+}
+
+.li .r b {
+  font-weight: 600;
 }
 
 .cal {
@@ -1819,17 +1887,203 @@ th .ri {
   margin-left: 6px;
 }
 
-/* Upgrades grouped by category (header matches Home → Progress) */
+/* Upgrades: filters, collapsible groups, one card per item */
+.ufilt input[type="search"] {
+  width: 100%;
+}
+
+.selrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.selrow select {
+  width: 100%;
+  min-width: 0;
+}
+
+.selrow .sortf {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+}
+
+.selrow .sortf label.f {
+  flex: 1;
+  min-width: 0;
+}
+
+.selrow .sortf .btn {
+  height: 36px;
+  min-width: 36px;
+  font-size: 16px;
+}
+
 .ugrp {
+  gap: 6px;
+}
+
+.ugh {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 14px;
+  grid-template-areas: "i t p c" "b b b b";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 8px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+
+.ugh .cico {
+  grid-area: i;
+}
+
+.ugh .ugt {
+  grid-area: t;
+  display: grid;
+  min-width: 0;
+}
+
+.ugh .ugn {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+.ugh .ugs {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ugh .ugp {
+  grid-area: p;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ugh .chev {
+  grid-area: c;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  transition: transform 0.15s;
+}
+
+.ugh[aria-expanded="true"] .chev {
+  transform: rotate(90deg);
+}
+
+.ugh .track {
+  grid-area: b;
+  display: block;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ugh .fill {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+  border-radius: 4px;
+}
+
+.ugh .fill.lo {
+  background: var(--accent);
+}
+
+.ugm {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ulist {
+  display: grid;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+
+.urow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "n p" "l l" "i i";
+  row-gap: 4px;
+  column-gap: 10px;
+  width: 100%;
+  padding: 10px 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+
+.urow:last-child {
+  border-bottom: 0;
+}
+
+.urow:hover {
+  background: var(--surface-2);
+}
+
+.urow .un {
+  grid-area: n;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.urow .un .muted {
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.urow .upc {
+  grid-area: p;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.urow .ulv {
+  grid-area: l;
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+  align-items: center;
+  font-size: 12px;
 }
 
-.ugrp > .pbar {
-  padding: 2px 0 6px;
+.urow .uin {
+  grid-area: i;
+  font-size: 12px;
+  color: var(--muted);
 }
 
-.ugrp > .pbar[aria-expanded="false"] {
-  padding-bottom: 2px;
+.urow.maxed .un {
+  color: var(--muted);
+}
+
+@media (min-width: 1100px) {
+  .ulist {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .urow:nth-last-child(2):nth-child(odd) {
+    border-bottom: 0;
+  }
 }
 
 /* Start next: what a free builder or lab should take */
@@ -1977,6 +2231,17 @@ th .ri {
 
 .boostedit .fields {
   margin-top: 8px;
+}
+
+/* Home → Changes: one heading per export in the Finished history */
+.chgday {
+  font-size: 14px;
+  margin: 14px 0 2px;
+}
+
+.chgday .muted {
+  font-family: var(--font-body);
+  font-size: 12px;
 }
 
     </style>
@@ -4393,14 +4658,24 @@ function diff(a, b, db) {
       }, 0);
     };
     const gained = sumLv(eb) - sumLv(ea);
-    if (gained > 0)
+    if (gained > 0) {
+      // When the older export had this upgrade running and its timer ran out before the newer one, that is when it
+      // finished (the latest one if several did). Otherwise it was started and finished in between: unknown.
+      let at = null;
+      ea.forEach(function (y) {
+        if (!y.timer) return;
+        const end = a.ts + y.timer * 1000;
+        if (end <= b.ts + 60000 && (at === null || end > at)) at = end;
+      });
       out.done.push({
         id: id,
         name: name,
         levels: gained,
         from: levels(ea),
         to: levels(eb),
+        at: at,
       });
+    }
     const tb = eb.filter(function (x) {
       return x.timer;
     });
@@ -5548,7 +5823,7 @@ const EQ = JSON.parse(document.getElementById("eq-json").textContent);
 const PRIO = JSON.parse(document.getElementById("prio-json").textContent);
 const KEY = "clashPlanner.v1";
 // Filled in by tools/build.py from VERSION in sw.js (changes on --bump). APP_STAGE is shown after it ("" when stable).
-const APP_VERSION = "0.1.7";
+const APP_VERSION = "0.1.8";
 const APP_STAGE = "beta";
 const REPO_URL = "https://github.com/Rahil316/ClashPlanner";
 const TABS = [
@@ -5635,7 +5910,7 @@ let ui = {
   remDone: false,
   remPlanned: true,
   itemsCat: "all",
-  itemsGroup: true,
+  itemsBy: "worker",
   itemsShut: {},
   status: "notmax",
   sortKey: "default",
@@ -6004,6 +6279,23 @@ const df = new Intl.DateTimeFormat(undefined, {
   month: "short",
   year: "numeric",
 });
+// Short forms for dense lists: "6 Dec" and "10 Dec, 02:12" (the month heading carries the year).
+const sdf = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+});
+const sdtf = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+function sday(ms) {
+  return sdf.format(new Date(ms));
+}
+function sdt(ms) {
+  return sdtf.format(new Date(ms));
+}
 const mf = new Intl.DateTimeFormat(undefined, {
   month: "long",
   year: "numeric",
@@ -6964,14 +7256,7 @@ function pHome(d, v) {
       (st.bh ? progPanel(d, v, "b") : "") +
       "</div>";
   } else if (cur === "changes") {
-    const a = CP.parseExport(v.snaps[v.snaps.length - 2].raw, d.db);
-    const df2 = CP.diff(a, st, d.db);
-    html +=
-      '<section class="panel"><header><h2>Since your previous export</h2><span class="sub">' +
-      df2.days.toFixed(1) +
-      " days</span></header>" +
-      diffHtml(df2) +
-      "</section>";
+    html += changesHtml(d, v);
   }
   return html;
 }
@@ -7431,6 +7716,122 @@ function nextFree(d) {
     });
   return out;
 }
+// Every pair of exports in a row, newest first: what finished in between. Parsed once per village (kept on d).
+function changeLog(d) {
+  if (d.log) return d.log;
+  const v = d.v;
+  const log = [];
+  let prev = null;
+  v.snaps.forEach(function (sn, i) {
+    let st;
+    try {
+      st =
+        i === v.snaps.length - 1 && d.state
+          ? d.state
+          : CP.parseExport(sn.raw, d.db);
+    } catch (e) {
+      return;
+    }
+    if (prev) log.push({ a: prev.ts, b: st.ts, df: CP.diff(prev, st, d.db) });
+    prev = st;
+  });
+  return (d.log = log.reverse());
+}
+const CHG_PAGE = 10;
+function changesHtml(d, v) {
+  const log = changeLog(d);
+  if (!log.length) return "";
+  const latest = log[0];
+  const withDone = log.filter(function (g) {
+    return g.df.done.length;
+  });
+  let ups = 0,
+    lvls = 0;
+  withDone.forEach(function (g) {
+    ups += g.df.done.length;
+    g.df.done.forEach(function (x) {
+      lvls += x.levels;
+    });
+  });
+  const shown = withDone.slice(0, ui.chgN || CHG_PAGE);
+  let h =
+    '<section class="panel"><header><h2>Started since your previous export</h2><span class="sub">' +
+    esc(day(latest.a)) +
+    " → " +
+    esc(day(latest.b)) +
+    "</span></header>" +
+    (latest.df.started.length
+      ? '<div class="list">' +
+        latest.df.started
+          .map(function (x) {
+            return (
+              '<div class="li"><div><div class="t">' +
+              esc(x.name) +
+              " " +
+              x.from +
+              " → " +
+              x.to +
+              '</div><div class="s">done ' +
+              esc(when(x.end)) +
+              '</div></div><div class="r">' +
+              esc(rel(x.end)) +
+              "</div></div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : '<p class="muted small">Nothing new started.</p>') +
+    "</section>" +
+    '<section class="panel"><header><h2>Finished</h2><span class="sub">' +
+    ups +
+    " upgrade" +
+    (ups === 1 ? "" : "s") +
+    ", " +
+    lvls +
+    " level" +
+    (lvls === 1 ? "" : "s") +
+    " since " +
+    esc(day(v.snaps[0].ts)) +
+    "</span></header>" +
+    (withDone.length
+      ? ""
+      : '<p class="muted small">Nothing finished between your exports yet.</p>');
+  shown.forEach(function (g) {
+    const items = g.df.done.slice().sort(function (x, y) {
+      return (y.at || 0) - (x.at || 0);
+    });
+    h +=
+      '<h3 class="chgday">' +
+      esc(day(g.b)) +
+      ' export <span class="muted">· ' +
+      items.length +
+      " finished, " +
+      esc(CP.fmtDur((g.b - g.a) / 1000)) +
+      " after the one before</span></h3>" +
+      '<div class="list">' +
+      items
+        .map(function (x) {
+          return (
+            '<div class="li"><div><div class="t">' +
+            esc(x.name) +
+            (x.levels > 1 ? " +" + x.levels + " levels" : "") +
+            '</div><div class="s">' +
+            esc(lvDelta(x.from, x.to)) +
+            '</div></div><div class="r small muted">' +
+            (x.at ? esc(when(x.at)) : "in between") +
+            "</div></div>"
+          );
+        })
+        .join("") +
+      "</div>";
+  });
+  if (withDone.length > shown.length)
+    h +=
+      '<div class="row"><button class="btn" data-act="chgMore">Show older (' +
+      (withDone.length - shown.length) +
+      " more exports)</button></div>";
+  return h + "</section>";
+}
 function diffHtml(df2) {
   let h = "";
   h +=
@@ -7479,6 +7880,28 @@ function diffHtml(df2) {
       : '<p class="muted small">Nothing new.</p>');
   return h;
 }
+// Only the copies that changed: {8:1,9:1,10:1} → {9:2,10:1} reads "L8 → L9"; a new copy reads "new → L3".
+function lvDelta(from, to) {
+  const a = Object.assign({}, from),
+    b = Object.assign({}, to);
+  Object.keys(b).forEach(function (k) {
+    const n = Math.min(a[k] || 0, b[k]);
+    if (n) {
+      a[k] -= n;
+      b[k] -= n;
+    }
+  });
+  const side = function (m) {
+    const o = {};
+    Object.keys(m).forEach(function (k) {
+      if (m[k] > 0) o[k] = m[k];
+    });
+    return o;
+  };
+  const fa = side(a),
+    fb = side(b);
+  return (Object.keys(fa).length ? lvMap(fa) : "new") + " → " + lvMap(fb);
+}
 function lvMap(m) {
   return (
     Object.keys(m)
@@ -7508,6 +7931,8 @@ function pItems(d, v) {
       });
     }),
   );
+  if (cats.indexOf(ui.itemsCat) < 0) ui.itemsCat = "all";
+  if (!ui.itemsShut) ui.itemsShut = {};
   let rows = d.sum.rows.filter(function (r) {
     return r.v === ui.itemsV;
   });
@@ -7583,7 +8008,7 @@ function pItems(d, v) {
       );
     });
   const sortOpts = [
-    ["default", "Default order"],
+    ["default", "Game order"],
     ["name", "Name"],
     ["behind", "Levels behind"],
     ["time", "Time left"],
@@ -7592,119 +8017,102 @@ function pItems(d, v) {
   ];
   const statusOpts = [
     ["notmax", "Not maxed"],
-    ["all", "All"],
-    ["running", "Upgrading or researching"],
+    ["all", "Everything"],
+    ["running", "Upgrading now"],
     ["maxed", "Maxed"],
     ["missing", "Needs data"],
   ];
-  const th = function (label, key, cls) {
-    const on = ui.sortKey === key;
+  const byOpts = [
+    ["worker", "Builder and lab"],
+    ["cat", "Category"],
+    ["none", "No groups"],
+  ];
+  const catOpts = cats.map(function (c) {
+    return [c, c === "all" ? "All" : CP.CAT_LABEL[c] || c];
+  });
+  const by = ui.itemsBy;
+  const list = function (rs, hideCat) {
     return (
-      "<th" +
-      (cls ? ' class="' + cls + '"' : "") +
-      '><button class="thsort" data-act="sortBy" data-v="' +
-      key +
-      '" aria-label="Sort by ' +
-      esc(label) +
-      '">' +
-      esc(label) +
-      (on ? (ui.sortDir > 0 ? " ▲" : " ▼") : "") +
-      "</button></th>"
-    );
-  };
-  const grouped = ui.itemsGroup;
-  // The category line under each name is shown unless every row in the table has the same category.
-  const table = function (list) {
-    const oneCat = list.every(function (r) {
-      return r.cat === list[0].cat;
-    });
-    return (
-      '<div class="tablewrap"><table><thead><tr>' +
-      th("Item", "name") +
-      "<th>Levels</th>" +
-      th("% done", "pct", "n") +
-      th("Behind", "behind", "n") +
-      th("Cost left", "cost", "n") +
-      th("Time left", "time", "n") +
-      "</tr></thead><tbody>" +
-      list
+      '<div class="ulist">' +
+      rs
         .map(function (r) {
-          return itemRow(r, grouped && oneCat);
+          return itemRow(r, hideCat);
         })
         .join("") +
-      "</tbody></table></div>"
+      "</div>"
     );
+  };
+  const oneCat = function (rs) {
+    return rs.every(function (r) {
+      return r.cat === rs[0].cat;
+    });
   };
   let html =
     subtabs("items", [
       ["h", "Home village"],
       ["b", "Builder Base"],
     ]) +
-    '<section class="panel"><header><h1>Upgrades</h1></header>' +
-    '<div class="chips" role="group" aria-label="Category">' +
-    cats
-      .map(function (c) {
-        return (
-          '<button class="chip" data-act="itemsCat" data-v="' +
-          c +
-          '" aria-pressed="' +
-          (ui.itemsCat === c) +
-          '">' +
-          esc(c === "all" ? "All" : CP.CAT_LABEL[c] || c) +
-          "</button>"
-        );
-      })
-      .join("") +
-    "</div>" +
-    '<div class="row"><input type="text" id="items-q" placeholder="Search" value="' +
+    '<section class="panel ufilt"><header><h1>Upgrades</h1><span class="sub">' +
+    rows.length +
+    " shown</span></header>" +
+    '<input type="search" id="items-q" placeholder="Search by name" value="' +
     esc(ui.q) +
     '" data-input="itemsQ" aria-label="Search upgrades">' +
-    '<label class="row small" for="items-status">Show <select id="items-status" data-change="status">' +
-    statusOpts
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.status === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<label class="row small" for="items-sort">Sort <select id="items-sort" data-change="sortKey">' +
-    sortOpts
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.sortKey === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<button class="btn sm" data-act="sortDir" aria-label="Reverse sort order">' +
-    (ui.sortDir > 0 ? "↑ Low to high" : "↓ High to low") +
-    "</button>" +
-    '<label class="row small" for="items-group"><input type="checkbox" id="items-group" data-change="itemsGroup"' +
-    (grouped ? " checked" : "") +
-    "> Group by builder and lab</label></div>" +
-    '<span class="muted small">' +
-    rows.length +
-    " shown · tap a row for levels · tap a column title to sort</span>";
-  if (!grouped) return html + table(rows) + "</section>";
-  html += "</section>";
+    '<div class="selrow">' +
+    selField("items-cat", "itemsCat", "Category", ui.itemsCat, catOpts) +
+    selField("items-status", "status", "Show", ui.status, statusOpts) +
+    selField("items-by", "itemsBy", "Group by", by, byOpts) +
+    '<div class="f sortf">' +
+    selField("items-sort", "sortKey", "Sort", ui.sortKey, sortOpts) +
+    '<button class="btn icon" data-act="sortDir" aria-label="' +
+    (ui.sortDir > 0
+      ? "Low to high. Tap for high to low"
+      : "High to low. Tap for low to high") +
+    '" title="' +
+    (ui.sortDir > 0 ? "Low to high" : "High to low") +
+    '">' +
+    (ui.sortDir > 0 ? "↑" : "↓") +
+    "</button></div></div></section>";
   if (!rows.length)
     return (
       html +
-      '<section class="panel"><p class="muted">Nothing matches.</p></section>'
+      '<section class="panel"><p class="muted">Nothing matches. Try “Everything” under Show, or clear the search.</p></section>'
     );
+  if (by === "none")
+    return (
+      html + '<section class="panel">' + list(rows, oneCat(rows)) + "</section>"
+    );
+  if (by === "cat") {
+    order.forEach(function (c) {
+      const rs = rows.filter(function (r) {
+        return r.cat === c;
+      });
+      if (!rs.length) return;
+      const k = ui.itemsV + ":c:" + c;
+      const open = !ui.itemsShut[k];
+      const all = d.sum.rows.filter(function (r) {
+        return r.v === ui.itemsV && r.cat === c;
+      });
+      const maxed = all.filter(function (r) {
+        return r.cap && !r.missing && r.behind === 0;
+      }).length;
+      html += grpHtml(
+        k,
+        open,
+        c,
+        CP.CAT_LABEL[c] || c,
+        maxed +
+          " of " +
+          all.length +
+          " maxed" +
+          (rs.length !== all.length ? " · " + rs.length + " shown" : ""),
+        null,
+        "",
+        open ? list(rs, true) : "",
+      );
+    });
+    return html;
+  }
   // One section per place that does the work (Builders, Laboratory, Pet House, Blacksmith…), with the same
   // progress numbers as Home → Progress added up over its categories, plus when that queue finishes.
   const st = d.state;
@@ -7724,12 +8132,12 @@ function pItems(d, v) {
   });
   UPG_GROUPS[ui.itemsV].forEach(function (g) {
     const gid = g[0];
-    const list = rows.filter(function (r) {
+    const rs = rows.filter(function (r) {
       return upgGroup(r) === gid;
     });
-    if (!list.length) return;
+    if (!rs.length) return;
     const k = ui.itemsV + ":" + gid;
-    const open = !(ui.itemsShut && ui.itemsShut[k]);
+    const open = !ui.itemsShut[k];
     const gRows = all.filter(function (r) {
       return upgGroup(r) === gid;
     });
@@ -7760,12 +8168,11 @@ function pItems(d, v) {
         return it.pct >= 100;
       }).length;
     });
-    const has = agg.tTot || agg.sumMax;
     const pct = agg.tTot
       ? Math.round((1000 * agg.tDone) / agg.tTot) / 10
       : agg.sumMax
         ? Math.round((1000 * agg.sumL) / agg.sumMax) / 10
-        : 0;
+        : null;
     const stats = [];
     stats.push(
       agg.items
@@ -7782,45 +8189,95 @@ function pItems(d, v) {
           return n + r.running.length;
         }, 0);
     if (busy) stats.push(busy + " " + jobWord(g[2]));
+    if (rs.length !== gRows.length) stats.push(rs.length + " shown");
+    const meta = [];
     if (agg.tTot > agg.tDone)
-      stats.push(
-        durShort(agg.tTot - agg.tDone) +
-          " left" +
-          (agg.guessed ? " (some guessed)" : ""),
+      meta.push(
+        esc(
+          durShort(agg.tTot - agg.tDone) +
+            " of work left" +
+            (agg.guessed ? " (some guessed)" : ""),
+        ),
       );
     if (g[2] && d.sch.laneEnd[g[2]])
-      stats.push("queue done " + day(d.sch.laneEnd[g[2]]));
-    if (list.length !== gRows.length) stats.push(list.length + " shown");
+      meta.push(esc("queue done " + day(d.sch.laneEnd[g[2]])));
     const costTxt = costStr(cost);
-    html +=
-      '<section class="panel ugrp' +
-      (g[2] ? " lane-" + g[2] : "") +
-      '"><button class="bar pbar" data-act="itemsGrp" data-k="' +
-      esc(k) +
-      '" aria-expanded="' +
-      open +
-      '">' +
-      catIcon(g[3], "sm") +
-      '<span class="pl">' +
-      esc(g[1]) +
-      ' <span class="tiny muted">' +
-      esc(stats.join(" · ")) +
-      (costTxt !== "—" ? " · " + costTxt : "") +
-      "</span></span>" +
-      (has
-        ? '<div class="track"><div class="fill' +
-          (pct < 70 ? " lo" : "") +
-          '" style="width:' +
-          pct +
-          '%"></div></div><span class="v">' +
-          pct.toFixed(1) +
-          "%</span>"
-        : '<span class="v"></span>') +
-      '<span class="chev" aria-hidden="true">›</span></button>' +
-      (open ? table(list) : "") +
-      "</section>";
+    if (costTxt !== "—") meta.push(costTxt);
+    html += grpHtml(
+      k,
+      open,
+      g[3],
+      g[1],
+      stats.join(" · "),
+      pct,
+      meta.join(" · "),
+      open ? list(rs, oneCat(rs)) : "",
+      g[2],
+    );
   });
   return html;
+}
+// A labelled dropdown (label above, select below), used for the filter rows.
+function selField(id, ch, label, cur, opts) {
+  return (
+    '<label class="f" for="' +
+    id +
+    '"><span>' +
+    esc(label) +
+    '</span><select id="' +
+    id +
+    '" data-change="' +
+    ch +
+    '">' +
+    opts
+      .map(function (o) {
+        return (
+          '<option value="' +
+          esc(o[0]) +
+          '"' +
+          (cur === o[0] ? " selected" : "") +
+          ">" +
+          esc(o[1]) +
+          "</option>"
+        );
+      })
+      .join("") +
+    "</select></label>"
+  );
+}
+// A collapsible group: icon, name with a short status line, % done (if known) and a bar; when open, a detail
+// line (work left, queue end, cost) and the rows.
+function grpHtml(k, open, ico, name, stats, pct, meta, body, lane) {
+  return (
+    '<section class="panel ugrp' +
+    (lane ? " lane-" + lane : "") +
+    '"><button class="ugh" data-act="itemsGrp" data-k="' +
+    esc(k) +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    catIcon(ico, "sm") +
+    '<span class="ugt"><span class="ugn">' +
+    esc(name) +
+    '</span><span class="ugs">' +
+    esc(stats) +
+    "</span></span>" +
+    (pct !== null
+      ? '<span class="ugp">' + pct.toFixed(1) + "%</span>"
+      : '<span class="ugp"></span>') +
+    '<span class="chev" aria-hidden="true">›</span>' +
+    (pct !== null
+      ? '<span class="track"><span class="fill' +
+        (pct < 70 ? " lo" : "") +
+        '" style="width:' +
+        pct +
+        '%"></span></span>'
+      : "") +
+    "</button>" +
+    (open && meta ? '<div class="ugm">' + meta + "</div>" : "") +
+    body +
+    "</section>"
+  );
 }
 // Upgrades page groups: [id, label, schedule lane (for queue end and wording), icon]. Walls take a builder too.
 const UPG_GROUPS = {
@@ -7864,44 +8321,46 @@ function upgGroup(r) {
     }[r.cat] || "other"
   );
 }
+// One upgrade as a card: name and count, % done on the right, the levels, then behind · cost · time.
 function itemRow(r, hideCat) {
   const cnt =
     r.countCap !== null && r.countCap !== undefined
-      ? ' <span class="muted tiny">' +
+      ? ' <span class="muted">' +
         r.have +
         "/" +
         (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) +
         "</span>"
       : "";
+  const maxed = r.cap && !r.missing && !r.behind;
+  const info = [];
+  if (!hideCat) info.push(esc(CP.CAT_LABEL[r.cat] || r.cat));
+  if (r.behind) info.push(r.behind + " behind");
+  const c = costStr(r.cost);
+  if (c !== "—") info.push(c);
+  if (r.secs) info.push(esc(CP.fmtDur(r.secs)));
   return (
-    '<tr class="click" data-act="openItem" data-id="' +
+    '<button class="urow' +
+    (maxed ? " maxed" : "") +
+    '" data-act="openItem" data-id="' +
     esc(r.id) +
-    '"><td>' +
+    '"><span class="un">' +
     esc(r.name) +
     cnt +
     (r.unv ? ' <span class="pill warn">unverified</span>' : "") +
     (r.unknownCost ? ' <span class="pill warn">missing data</span>' : "") +
     (r.cat === "equipment" ? tierPill(r.id) : "") +
-    (hideCat
-      ? ""
-      : '<div class="muted tiny">' +
-        esc(CP.CAT_LABEL[r.cat] || r.cat) +
-        "</div>") +
-    "</td><td>" +
+    '</span><span class="upc">' +
+    (maxed
+      ? '<span class="pill max">max</span>'
+      : r.locked || !r.sumMax
+        ? "—"
+        : Math.floor((100 * r.sumL) / r.sumMax) + "%") +
+    '</span><span class="ulv">' +
     levelsStr(r) +
-    (r.cap ? ' <span class="muted tiny">max ' + r.cap + "</span>" : "") +
-    '</td><td class="n">' +
-    (r.locked || !r.sumMax
-      ? "—"
-      : Math.floor((100 * r.sumL) / r.sumMax) + "%") +
-    '</td><td class="n">' +
-    (r.behind ||
-      (r.cap && !r.missing ? '<span class="pill max">max</span>' : "")) +
-    '</td><td class="n">' +
-    costStr(r.cost) +
-    '</td><td class="n">' +
-    (r.secs ? CP.fmtDur(r.secs) : "—") +
-    "</td></tr>"
+    (r.cap && !maxed ? ' <span class="muted">→ max ' + r.cap + "</span>" : "") +
+    "</span>" +
+    (info.length ? '<span class="uin">' + info.join(" · ") + "</span>" : "") +
+    "</button>"
   );
 }
 function openItem(id) {
@@ -8492,73 +8951,89 @@ function pPlan(d, v) {
     }).length + d.fx.auto.length;
   const cur = sub("plan", [["queue"], ["timeline"], ["magic"], ["rules"]]);
   let html = subtabs("plan", [
-    ["queue", "Queue order"],
+    ["queue", "Queue"],
     ["timeline", "Timeline"],
-    ["magic", "Items in effect", fxOn || undefined],
-    ["rules", "Rules & dates"],
+    ["magic", "Items used", fxOn || undefined],
+    ["rules", "Rules"],
   ]);
   if (cur === "magic") return html + magicHtml(d, v);
+  // Queue and Timeline work on one lane at a time, picked here (kept with the view).
   if (cur !== "rules")
     html +=
-      '<div class="chips lanechips" role="group" aria-label="Queue">' +
-      lanes
-        .map(function (l) {
-          return (
-            '<button class="chip" data-act="planLane" data-v="' +
-            l[0] +
-            '" aria-pressed="' +
-            (ui.planLane === l[0]) +
-            '">' +
-            esc(l[1]) +
-            (l[0] !== "ore" && d.sch.laneEnd[l[0]]
-              ? ' <span class="muted tiny">' +
-                esc(day(d.sch.laneEnd[l[0]])) +
-                "</span>"
-              : "") +
-            "</button>"
-          );
-        })
-        .join("") +
+      '<div class="lanepick">' +
+      selField(
+        "plan-lane",
+        "planLane",
+        "Queue",
+        ui.planLane,
+        lanes.map(function (l) {
+          return [
+            l[0],
+            l[1] +
+              (l[0] !== "ore" && d.sch.laneEnd[l[0]]
+                ? " · done " + day(d.sch.laneEnd[l[0]])
+                : ""),
+          ];
+        }),
+      ) +
       "</div>";
   if (cur === "queue") html += queueHtml(d, ui.planLane);
   else if (cur === "timeline") html += scheduleHtml(d, ui.planLane);
   else
     html +=
-      '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">game timers from the Database</span></header><div class="kpis">' +
+      '<section class="panel"><header><h2>When each queue finishes</h2><span class="sub">with the rules below</span></header><div class="list">' +
       ["builder", "lab", "pet", "bb", "bblab"]
+        .filter(function (l) {
+          return d.sch.laneEnd[l];
+        })
         .map(function (l) {
-          return kpi(
-            LANE_LABEL[l],
-            d.sch.laneEnd[l] ? day(d.sch.laneEnd[l]) : "—",
-            "queue finishes",
+          return (
+            '<button class="li click" data-act="planQueue" data-lane="' +
+            l +
+            '"><div><div class="t">' +
+            esc(LANE_LABEL[l]) +
+            '</div></div><div class="r"><b>' +
+            esc(day(d.sch.laneEnd[l])) +
+            '</b><div class="s">' +
+            esc(
+              d.sch.laneEnd[l] > Date.now()
+                ? "in " + durShort((d.sch.laneEnd[l] - Date.now()) / 1000)
+                : "done",
+            ) +
+            "</div></div></button>"
           );
         })
         .join("") +
       "</div></section>" +
-      '<section class="panel"><header><h2>Rules and boosts</h2></header><div class="fields">' +
+      '<section class="panel"><header><h2>Workers</h2></header><div class="fields">' +
       fld(
-        "Builders",
+        "Home builders",
         "builders",
         s.builders || d.sch.builders,
         "number",
-        "Home builders, incl. B.O.B",
+        "Including B.O.B",
       ) +
       fld(
-        "Heroes upgrading at once",
+        "Heroes at once",
         "maxHeroes",
         s.maxHeroes,
         "number",
         "2 keeps 4 free for war",
       ) +
+      fld("Builder Base builders", "bbBuilders", s.bbBuilders, "number") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Speed</h2><span class="sub">% of the game time</span></header><div class="fields">' +
       fld(
-        "Builder time %",
+        "Builders",
         "builderPct",
         s.builderPct,
         "number",
         "80 = Gold Pass 20%",
       ) +
-      fld("Lab time %", "labPct", s.labPct, "number") +
-      fld("Pet time %", "petPct", s.petPct, "number") +
+      fld("Laboratory", "labPct", s.labPct, "number") +
+      fld("Pet House", "petPct", s.petPct, "number") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Discount</h2></header><div class="fields">' +
       fld(
         "Cost %",
         "costPct",
@@ -8566,19 +9041,15 @@ function pPlan(d, v) {
         "number",
         "For upgrades started before the date below",
       ) +
-      fld(
-        "Discount until",
-        "discountUntil",
-        s.discountUntil,
-        "datetime-local",
-      ) +
-      fld("Builder Base builders", "bbBuilders", s.bbBuilders, "number") +
+      fld("Until", "discountUntil", s.discountUntil, "datetime-local") +
+      "</div></section>" +
+      '<section class="panel"><header><h2>Missing data</h2></header><div class="fields">' +
       fld(
         "Unknown time (days)",
         "unknownDays",
         s.unknownDays,
         "number",
-        "Used when a time is missing",
+        "Used when the database has no time for a level",
       ) +
       "</div></section>";
   return html;
@@ -8642,15 +9113,20 @@ function queueHtml(d, lane) {
     );
   });
   let h =
-    '<section class="panel"><header><h2>Queue order</h2><button class="btn sm" data-act="resetPrio" data-lane="' +
+    '<section class="panel"><header><h2>Order</h2><span class="sub">' +
+    list.length +
+    " in queue</span>" +
+    '<button class="btn sm" data-act="resetPrio" data-lane="' +
     lane +
-    '">Reset to suggested</button></header>';
-  if (lane === "builder")
-    h +=
-      '<p class="small muted">Heroes near the top take builders first, up to ' +
-      esc(V().settings.maxHeroes) +
-      " at a time. Each hero upgrades one level at a time.</p>";
-  h += prioNote(lane);
+    '">Reset to suggested</button></header>' +
+    '<p class="small muted">' +
+    (lane === "builder"
+      ? "Heroes near the top take builders first, up to " +
+        esc(V().settings.maxHeroes) +
+        " at a time, one level at a time. "
+      : "") +
+    prioNote(lane) +
+    "</p>";
   h +=
     '<div class="queue">' +
     list
@@ -8675,15 +9151,39 @@ function queueHtml(d, lane) {
             ">to " +
             L +
             "</option>";
+        const first = i === 0,
+          last = i === list.length - 1;
+        const mv = function (to, label, glyph, off) {
+          return (
+            '<button class="btn icon sm" aria-label="' +
+            label +
+            ": " +
+            esc(r.name) +
+            '" title="' +
+            label +
+            '" data-act="' +
+            (to === "x" ? "prioRemove" : "prioMove") +
+            '" data-lane="' +
+            lane +
+            '" data-i="' +
+            i +
+            '"' +
+            (to === "x" ? "" : ' data-to="' + to + '"') +
+            (off ? " disabled" : "") +
+            ">" +
+            glyph +
+            "</button>"
+          );
+        };
         return (
           '<div class="qi"><span class="idx">' +
           (i + 1) +
-          "</span><span>" +
+          '</span><span class="qn">' +
           esc(r.name) +
           (r.cat === "equipment" ? tierPill(r.id) : "") +
-          ' <span class="muted tiny">' +
+          '<span class="qs">' +
           esc(CP.CAT_LABEL[r.cat] || "") +
-          " · L" +
+          " · now L" +
           cur +
           (r.entries.length > 1 ? "+" : "") +
           "</span></span>" +
@@ -8696,30 +9196,19 @@ function queueHtml(d, lane) {
           '">' +
           opts +
           "</select>" +
-          '<span class="ctl"><button class="btn icon sm" title="Move to top" aria-label="Move to top" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="top">⤒</button><button class="btn icon sm" aria-label="Move up" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="up">↑</button><button class="btn icon sm" aria-label="Move down" data-act="prioMove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '" data-to="down">↓</button><button class="btn icon sm" aria-label="Remove" data-act="prioRemove" data-lane="' +
-          lane +
-          '" data-i="' +
-          i +
-          '">✕</button></span></div>'
+          '<span class="ctl">' +
+          mv("top", "Move to top", "⤒", first) +
+          mv("up", "Move up", "↑", first) +
+          mv("down", "Move down", "↓", last) +
+          mv("x", "Remove", "✕") +
+          "</span></div>"
         );
       })
       .join("") +
     "</div>";
   if (candidates.length || removed.length) {
     h +=
-      '<div class="row"><select id="prio-add" aria-label="Add to queue">' +
+      '<div class="qadd"><select id="prio-add" aria-label="Add to queue">' +
       candidates
         .map(function (r) {
           return (
@@ -8774,27 +9263,12 @@ function scheduleHtml(d, lane) {
     " upgrades" +
     (tasks.length ? " · last " + day(tasks[tasks.length - 1].end) : "") +
     "</span></header>" +
-    '<div class="row">' +
-    (types
-      ? '<div class="chips" role="group" aria-label="Show">' +
-        types
-          .map(function (o) {
-            return (
-              '<button class="chip" data-act="tlType" data-v="' +
-              o[0] +
-              '" aria-pressed="' +
-              (tt === o[0]) +
-              '">' +
-              o[1] +
-              "</button>"
-            );
-          })
-          .join("") +
-        "</div>"
-      : "") +
-    '<input type="text" id="tl-q" data-input="tlQ" placeholder="Find in timeline" value="' +
+    '<div class="selrow">' +
+    '<label class="f" for="tl-q"><span>Find</span><input type="search" id="tl-q" data-input="tlQ" placeholder="Name" value="' +
     esc(ui.tlQ) +
-    '" aria-label="Find in timeline"></div><div class="list">';
+    '"></label>' +
+    (types ? selField("tl-type", "tlType", "Show", tt, types) : "") +
+    '</div><div class="list">';
   let month = "";
   show.forEach(function (t) {
     const m = mf.format(new Date(t.end));
@@ -8824,9 +9298,9 @@ function scheduleHtml(d, lane) {
       fxPills(t) +
       (t.unknown ? ' <span class="pill warn">time guessed</span>' : "") +
       '</div><div class="s">' +
-      (t.running ? "" : "start " + esc(when(t.start)) + " · ") +
+      (t.running ? "" : esc(sday(t.start)) + " → ") +
       "done " +
-      esc(when(t.end)) +
+      esc(sdt(t.end)) +
       '</div></div><div class="r">' +
       CP.fmtDur(t.secs) +
       '<div class="s">' +
@@ -8914,9 +9388,9 @@ function prioNote(lane) {
   )
     return "";
   return (
-    '<p class="small muted">Suggested order follows community upgrade guides for Town Hall ' +
+    "Suggested order follows community guides for Town Hall " +
     esc(st.th) +
-    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a></p>'
+    ', then the planner\u2019s own order. <a href="#settings/about" data-act="goSub" data-tab="settings" data-v="about">Sources</a>'
   );
 }
 // ---------- Calendar ----------
@@ -11371,6 +11845,7 @@ document.addEventListener("click", function (ev) {
     case "itemsGrp": {
       const k = b.getAttribute("data-k");
       ui.itemsShut[k] = !ui.itemsShut[k];
+      saveView();
       render();
       break;
     }
@@ -11405,6 +11880,7 @@ document.addEventListener("click", function (ev) {
       go("files");
       break;
     case "switchV":
+      ui.chgN = 0;
       APP.cur = id;
       ui.diffA = ui.diffB = null;
       save();
@@ -11415,6 +11891,7 @@ document.addEventListener("click", function (ev) {
       ev.preventDefault();
       ui.planLane = lane;
       ui.sub.plan = "queue";
+      saveView();
       ui.showAll = false;
       go("plan");
       break;
@@ -11456,10 +11933,6 @@ document.addEventListener("click", function (ev) {
       save();
       render();
       break;
-    case "itemsCat":
-      ui.itemsCat = b.getAttribute("data-v");
-      render();
-      break;
     case "sortBy": {
       const k = b.getAttribute("data-v");
       if (ui.sortKey === k) ui.sortDir = -ui.sortDir;
@@ -11472,6 +11945,7 @@ document.addEventListener("click", function (ev) {
     }
     case "sortDir":
       ui.sortDir = -ui.sortDir;
+      saveView();
       render();
       break;
     case "magicNew":
@@ -11501,21 +11975,11 @@ document.addEventListener("click", function (ev) {
       ui.sub.plan = "magic";
       go("plan");
       break;
-    case "tlType":
-      ui.tlType = b.getAttribute("data-v");
-      render();
-      break;
     case "openItem":
       openItem(id);
       break;
     case "closeSheet":
       closeSheet();
-      break;
-    case "planLane":
-      ui.planLane = b.getAttribute("data-v");
-      ui.showAll = false;
-      ui.tlType = "all";
-      render();
       break;
     case "showAll":
       ui.showAll = !ui.showAll;
@@ -11672,6 +12136,10 @@ document.addEventListener("click", function (ev) {
       toast(msg);
       break;
     }
+    case "chgMore":
+      ui.chgN = (ui.chgN || CHG_PAGE) + CHG_PAGE;
+      render();
+      break;
     case "remAnyTime":
       ui.remW = "all";
       saveView();
@@ -12019,8 +12487,22 @@ document.addEventListener("change", function (ev) {
       save();
       render();
       break;
+    case "planLane":
+      ui.planLane = t.value;
+      ui.showAll = false;
+      ui.tlType = "all";
+      saveView();
+      render();
+      break;
+    case "tlType":
+      ui.tlType = t.value;
+      render();
+      break;
     case "status":
-      ui.status = t.value;
+    case "itemsCat":
+    case "itemsBy":
+      ui[k] = t.value;
+      saveView();
       render();
       break;
     case "mfItem": {
@@ -12035,10 +12517,6 @@ document.addEventListener("change", function (ev) {
       break;
     case "eqTh":
       ui.eqTh = t.value;
-      render();
-      break;
-    case "itemsGroup":
-      ui.itemsGroup = t.checked;
       render();
       break;
     case "remV":
@@ -12064,6 +12542,7 @@ document.addEventListener("change", function (ev) {
         t.value === "name" || t.value === "pct" || t.value === "default"
           ? 1
           : -1;
+      saveView();
       render();
       break;
     case "calBB":
@@ -12155,6 +12634,15 @@ function saveView() {
           planned: ui.remPlanned,
           done: ui.remDone,
         },
+        items: {
+          cat: ui.itemsCat,
+          status: ui.status,
+          by: ui.itemsBy,
+          sort: ui.sortKey,
+          dir: ui.sortDir,
+          shut: ui.itemsShut,
+        },
+        plan: { lane: ui.planLane },
       }),
     );
   } catch (e) {}
@@ -12231,6 +12719,20 @@ window.addEventListener("hashchange", function () {
       ui.remWk = rm.wk;
     if (typeof rm.planned === "boolean") ui.remPlanned = rm.planned;
     if (typeof rm.done === "boolean") ui.remDone = rm.done;
+    const pl = (sv && sv.plan) || {};
+    if (["builder", "lab", "pet", "bb", "bblab", "ore"].indexOf(pl.lane) >= 0)
+      ui.planLane = pl.lane;
+    // Upgrades filters, sort and closed groups.
+    const it = (sv && sv.items) || {};
+    if (typeof it.cat === "string") ui.itemsCat = it.cat;
+    if (
+      ["notmax", "all", "running", "maxed", "missing"].indexOf(it.status) >= 0
+    )
+      ui.status = it.status;
+    if (["worker", "cat", "none"].indexOf(it.by) >= 0) ui.itemsBy = it.by;
+    if (typeof it.sort === "string") ui.sortKey = it.sort;
+    if (it.dir === 1 || it.dir === -1) ui.sortDir = it.dir;
+    if (it.shut && typeof it.shut === "object") ui.itemsShut = it.shut;
   } catch (e) {}
   const p = readHash();
   if (p) {

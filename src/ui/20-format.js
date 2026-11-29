@@ -11,6 +11,23 @@ const df = new Intl.DateTimeFormat(undefined, {
   month: "short",
   year: "numeric",
 });
+// Short forms for dense lists: "6 Dec" and "10 Dec, 02:12" (the month heading carries the year).
+const sdf = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+});
+const sdtf = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+function sday(ms) {
+  return sdf.format(new Date(ms));
+}
+function sdt(ms) {
+  return sdtf.format(new Date(ms));
+}
 const mf = new Intl.DateTimeFormat(undefined, {
   month: "long",
   year: "numeric",

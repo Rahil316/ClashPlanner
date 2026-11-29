@@ -94,7 +94,7 @@ let ui = {
   remDone: false,
   remPlanned: true,
   itemsCat: "all",
-  itemsGroup: true,
+  itemsBy: "worker",
   itemsShut: {},
   status: "notmax",
   sortKey: "default",

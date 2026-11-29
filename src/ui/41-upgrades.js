@@ -18,6 +18,8 @@ function pItems(d, v) {
       });
     }),
   );
+  if (cats.indexOf(ui.itemsCat) < 0) ui.itemsCat = "all";
+  if (!ui.itemsShut) ui.itemsShut = {};
   let rows = d.sum.rows.filter(function (r) {
     return r.v === ui.itemsV;
   });
@@ -93,7 +95,7 @@ function pItems(d, v) {
       );
     });
   const sortOpts = [
-    ["default", "Default order"],
+    ["default", "Game order"],
     ["name", "Name"],
     ["behind", "Levels behind"],
     ["time", "Time left"],
@@ -102,119 +104,102 @@ function pItems(d, v) {
   ];
   const statusOpts = [
     ["notmax", "Not maxed"],
-    ["all", "All"],
-    ["running", "Upgrading or researching"],
+    ["all", "Everything"],
+    ["running", "Upgrading now"],
     ["maxed", "Maxed"],
     ["missing", "Needs data"],
   ];
-  const th = function (label, key, cls) {
-    const on = ui.sortKey === key;
+  const byOpts = [
+    ["worker", "Builder and lab"],
+    ["cat", "Category"],
+    ["none", "No groups"],
+  ];
+  const catOpts = cats.map(function (c) {
+    return [c, c === "all" ? "All" : CP.CAT_LABEL[c] || c];
+  });
+  const by = ui.itemsBy;
+  const list = function (rs, hideCat) {
     return (
-      "<th" +
-      (cls ? ' class="' + cls + '"' : "") +
-      '><button class="thsort" data-act="sortBy" data-v="' +
-      key +
-      '" aria-label="Sort by ' +
-      esc(label) +
-      '">' +
-      esc(label) +
-      (on ? (ui.sortDir > 0 ? " ▲" : " ▼") : "") +
-      "</button></th>"
-    );
-  };
-  const grouped = ui.itemsGroup;
-  // The category line under each name is shown unless every row in the table has the same category.
-  const table = function (list) {
-    const oneCat = list.every(function (r) {
-      return r.cat === list[0].cat;
-    });
-    return (
-      '<div class="tablewrap"><table><thead><tr>' +
-      th("Item", "name") +
-      "<th>Levels</th>" +
-      th("% done", "pct", "n") +
-      th("Behind", "behind", "n") +
-      th("Cost left", "cost", "n") +
-      th("Time left", "time", "n") +
-      "</tr></thead><tbody>" +
-      list
+      '<div class="ulist">' +
+      rs
         .map(function (r) {
-          return itemRow(r, grouped && oneCat);
+          return itemRow(r, hideCat);
         })
         .join("") +
-      "</tbody></table></div>"
+      "</div>"
     );
+  };
+  const oneCat = function (rs) {
+    return rs.every(function (r) {
+      return r.cat === rs[0].cat;
+    });
   };
   let html =
     subtabs("items", [
       ["h", "Home village"],
       ["b", "Builder Base"],
     ]) +
-    '<section class="panel"><header><h1>Upgrades</h1></header>' +
-    '<div class="chips" role="group" aria-label="Category">' +
-    cats
-      .map(function (c) {
-        return (
-          '<button class="chip" data-act="itemsCat" data-v="' +
-          c +
-          '" aria-pressed="' +
-          (ui.itemsCat === c) +
-          '">' +
-          esc(c === "all" ? "All" : CP.CAT_LABEL[c] || c) +
-          "</button>"
-        );
-      })
-      .join("") +
-    "</div>" +
-    '<div class="row"><input type="text" id="items-q" placeholder="Search" value="' +
+    '<section class="panel ufilt"><header><h1>Upgrades</h1><span class="sub">' +
+    rows.length +
+    " shown</span></header>" +
+    '<input type="search" id="items-q" placeholder="Search by name" value="' +
     esc(ui.q) +
     '" data-input="itemsQ" aria-label="Search upgrades">' +
-    '<label class="row small" for="items-status">Show <select id="items-status" data-change="status">' +
-    statusOpts
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.status === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<label class="row small" for="items-sort">Sort <select id="items-sort" data-change="sortKey">' +
-    sortOpts
-      .map(function (o) {
-        return (
-          '<option value="' +
-          o[0] +
-          '"' +
-          (ui.sortKey === o[0] ? " selected" : "") +
-          ">" +
-          o[1] +
-          "</option>"
-        );
-      })
-      .join("") +
-    "</select></label>" +
-    '<button class="btn sm" data-act="sortDir" aria-label="Reverse sort order">' +
-    (ui.sortDir > 0 ? "↑ Low to high" : "↓ High to low") +
-    "</button>" +
-    '<label class="row small" for="items-group"><input type="checkbox" id="items-group" data-change="itemsGroup"' +
-    (grouped ? " checked" : "") +
-    "> Group by builder and lab</label></div>" +
-    '<span class="muted small">' +
-    rows.length +
-    " shown · tap a row for levels · tap a column title to sort</span>";
-  if (!grouped) return html + table(rows) + "</section>";
-  html += "</section>";
+    '<div class="selrow">' +
+    selField("items-cat", "itemsCat", "Category", ui.itemsCat, catOpts) +
+    selField("items-status", "status", "Show", ui.status, statusOpts) +
+    selField("items-by", "itemsBy", "Group by", by, byOpts) +
+    '<div class="f sortf">' +
+    selField("items-sort", "sortKey", "Sort", ui.sortKey, sortOpts) +
+    '<button class="btn icon" data-act="sortDir" aria-label="' +
+    (ui.sortDir > 0
+      ? "Low to high. Tap for high to low"
+      : "High to low. Tap for low to high") +
+    '" title="' +
+    (ui.sortDir > 0 ? "Low to high" : "High to low") +
+    '">' +
+    (ui.sortDir > 0 ? "↑" : "↓") +
+    "</button></div></div></section>";
   if (!rows.length)
     return (
       html +
-      '<section class="panel"><p class="muted">Nothing matches.</p></section>'
+      '<section class="panel"><p class="muted">Nothing matches. Try “Everything” under Show, or clear the search.</p></section>'
     );
+  if (by === "none")
+    return (
+      html + '<section class="panel">' + list(rows, oneCat(rows)) + "</section>"
+    );
+  if (by === "cat") {
+    order.forEach(function (c) {
+      const rs = rows.filter(function (r) {
+        return r.cat === c;
+      });
+      if (!rs.length) return;
+      const k = ui.itemsV + ":c:" + c;
+      const open = !ui.itemsShut[k];
+      const all = d.sum.rows.filter(function (r) {
+        return r.v === ui.itemsV && r.cat === c;
+      });
+      const maxed = all.filter(function (r) {
+        return r.cap && !r.missing && r.behind === 0;
+      }).length;
+      html += grpHtml(
+        k,
+        open,
+        c,
+        CP.CAT_LABEL[c] || c,
+        maxed +
+          " of " +
+          all.length +
+          " maxed" +
+          (rs.length !== all.length ? " · " + rs.length + " shown" : ""),
+        null,
+        "",
+        open ? list(rs, true) : "",
+      );
+    });
+    return html;
+  }
   // One section per place that does the work (Builders, Laboratory, Pet House, Blacksmith…), with the same
   // progress numbers as Home → Progress added up over its categories, plus when that queue finishes.
   const st = d.state;
@@ -234,12 +219,12 @@ function pItems(d, v) {
   });
   UPG_GROUPS[ui.itemsV].forEach(function (g) {
     const gid = g[0];
-    const list = rows.filter(function (r) {
+    const rs = rows.filter(function (r) {
       return upgGroup(r) === gid;
     });
-    if (!list.length) return;
+    if (!rs.length) return;
     const k = ui.itemsV + ":" + gid;
-    const open = !(ui.itemsShut && ui.itemsShut[k]);
+    const open = !ui.itemsShut[k];
     const gRows = all.filter(function (r) {
       return upgGroup(r) === gid;
     });
@@ -270,12 +255,11 @@ function pItems(d, v) {
         return it.pct >= 100;
       }).length;
     });
-    const has = agg.tTot || agg.sumMax;
     const pct = agg.tTot
       ? Math.round((1000 * agg.tDone) / agg.tTot) / 10
       : agg.sumMax
         ? Math.round((1000 * agg.sumL) / agg.sumMax) / 10
-        : 0;
+        : null;
     const stats = [];
     stats.push(
       agg.items
@@ -292,45 +276,95 @@ function pItems(d, v) {
           return n + r.running.length;
         }, 0);
     if (busy) stats.push(busy + " " + jobWord(g[2]));
+    if (rs.length !== gRows.length) stats.push(rs.length + " shown");
+    const meta = [];
     if (agg.tTot > agg.tDone)
-      stats.push(
-        durShort(agg.tTot - agg.tDone) +
-          " left" +
-          (agg.guessed ? " (some guessed)" : ""),
+      meta.push(
+        esc(
+          durShort(agg.tTot - agg.tDone) +
+            " of work left" +
+            (agg.guessed ? " (some guessed)" : ""),
+        ),
       );
     if (g[2] && d.sch.laneEnd[g[2]])
-      stats.push("queue done " + day(d.sch.laneEnd[g[2]]));
-    if (list.length !== gRows.length) stats.push(list.length + " shown");
+      meta.push(esc("queue done " + day(d.sch.laneEnd[g[2]])));
     const costTxt = costStr(cost);
-    html +=
-      '<section class="panel ugrp' +
-      (g[2] ? " lane-" + g[2] : "") +
-      '"><button class="bar pbar" data-act="itemsGrp" data-k="' +
-      esc(k) +
-      '" aria-expanded="' +
-      open +
-      '">' +
-      catIcon(g[3], "sm") +
-      '<span class="pl">' +
-      esc(g[1]) +
-      ' <span class="tiny muted">' +
-      esc(stats.join(" · ")) +
-      (costTxt !== "—" ? " · " + costTxt : "") +
-      "</span></span>" +
-      (has
-        ? '<div class="track"><div class="fill' +
-          (pct < 70 ? " lo" : "") +
-          '" style="width:' +
-          pct +
-          '%"></div></div><span class="v">' +
-          pct.toFixed(1) +
-          "%</span>"
-        : '<span class="v"></span>') +
-      '<span class="chev" aria-hidden="true">›</span></button>' +
-      (open ? table(list) : "") +
-      "</section>";
+    if (costTxt !== "—") meta.push(costTxt);
+    html += grpHtml(
+      k,
+      open,
+      g[3],
+      g[1],
+      stats.join(" · "),
+      pct,
+      meta.join(" · "),
+      open ? list(rs, oneCat(rs)) : "",
+      g[2],
+    );
   });
   return html;
+}
+// A labelled dropdown (label above, select below), used for the filter rows.
+function selField(id, ch, label, cur, opts) {
+  return (
+    '<label class="f" for="' +
+    id +
+    '"><span>' +
+    esc(label) +
+    '</span><select id="' +
+    id +
+    '" data-change="' +
+    ch +
+    '">' +
+    opts
+      .map(function (o) {
+        return (
+          '<option value="' +
+          esc(o[0]) +
+          '"' +
+          (cur === o[0] ? " selected" : "") +
+          ">" +
+          esc(o[1]) +
+          "</option>"
+        );
+      })
+      .join("") +
+    "</select></label>"
+  );
+}
+// A collapsible group: icon, name with a short status line, % done (if known) and a bar; when open, a detail
+// line (work left, queue end, cost) and the rows.
+function grpHtml(k, open, ico, name, stats, pct, meta, body, lane) {
+  return (
+    '<section class="panel ugrp' +
+    (lane ? " lane-" + lane : "") +
+    '"><button class="ugh" data-act="itemsGrp" data-k="' +
+    esc(k) +
+    '" aria-expanded="' +
+    open +
+    '">' +
+    catIcon(ico, "sm") +
+    '<span class="ugt"><span class="ugn">' +
+    esc(name) +
+    '</span><span class="ugs">' +
+    esc(stats) +
+    "</span></span>" +
+    (pct !== null
+      ? '<span class="ugp">' + pct.toFixed(1) + "%</span>"
+      : '<span class="ugp"></span>') +
+    '<span class="chev" aria-hidden="true">›</span>' +
+    (pct !== null
+      ? '<span class="track"><span class="fill' +
+        (pct < 70 ? " lo" : "") +
+        '" style="width:' +
+        pct +
+        '%"></span></span>'
+      : "") +
+    "</button>" +
+    (open && meta ? '<div class="ugm">' + meta + "</div>" : "") +
+    body +
+    "</section>"
+  );
 }
 // Upgrades page groups: [id, label, schedule lane (for queue end and wording), icon]. Walls take a builder too.
 const UPG_GROUPS = {
@@ -374,44 +408,46 @@ function upgGroup(r) {
     }[r.cat] || "other"
   );
 }
+// One upgrade as a card: name and count, % done on the right, the levels, then behind · cost · time.
 function itemRow(r, hideCat) {
   const cnt =
     r.countCap !== null && r.countCap !== undefined
-      ? ' <span class="muted tiny">' +
+      ? ' <span class="muted">' +
         r.have +
         "/" +
         (r.countAfterMerges !== undefined ? r.countAfterMerges : r.countCap) +
         "</span>"
       : "";
+  const maxed = r.cap && !r.missing && !r.behind;
+  const info = [];
+  if (!hideCat) info.push(esc(CP.CAT_LABEL[r.cat] || r.cat));
+  if (r.behind) info.push(r.behind + " behind");
+  const c = costStr(r.cost);
+  if (c !== "—") info.push(c);
+  if (r.secs) info.push(esc(CP.fmtDur(r.secs)));
   return (
-    '<tr class="click" data-act="openItem" data-id="' +
+    '<button class="urow' +
+    (maxed ? " maxed" : "") +
+    '" data-act="openItem" data-id="' +
     esc(r.id) +
-    '"><td>' +
+    '"><span class="un">' +
     esc(r.name) +
     cnt +
     (r.unv ? ' <span class="pill warn">unverified</span>' : "") +
     (r.unknownCost ? ' <span class="pill warn">missing data</span>' : "") +
     (r.cat === "equipment" ? tierPill(r.id) : "") +
-    (hideCat
-      ? ""
-      : '<div class="muted tiny">' +
-        esc(CP.CAT_LABEL[r.cat] || r.cat) +
-        "</div>") +
-    "</td><td>" +
+    '</span><span class="upc">' +
+    (maxed
+      ? '<span class="pill max">max</span>'
+      : r.locked || !r.sumMax
+        ? "—"
+        : Math.floor((100 * r.sumL) / r.sumMax) + "%") +
+    '</span><span class="ulv">' +
     levelsStr(r) +
-    (r.cap ? ' <span class="muted tiny">max ' + r.cap + "</span>" : "") +
-    '</td><td class="n">' +
-    (r.locked || !r.sumMax
-      ? "—"
-      : Math.floor((100 * r.sumL) / r.sumMax) + "%") +
-    '</td><td class="n">' +
-    (r.behind ||
-      (r.cap && !r.missing ? '<span class="pill max">max</span>' : "")) +
-    '</td><td class="n">' +
-    costStr(r.cost) +
-    '</td><td class="n">' +
-    (r.secs ? CP.fmtDur(r.secs) : "—") +
-    "</td></tr>"
+    (r.cap && !maxed ? ' <span class="muted">→ max ' + r.cap + "</span>" : "") +
+    "</span>" +
+    (info.length ? '<span class="uin">' + info.join(" · ") + "</span>" : "") +
+    "</button>"
   );
 }
 function openItem(id) {

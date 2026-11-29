@@ -26,6 +26,15 @@ function saveView() {
           planned: ui.remPlanned,
           done: ui.remDone,
         },
+        items: {
+          cat: ui.itemsCat,
+          status: ui.status,
+          by: ui.itemsBy,
+          sort: ui.sortKey,
+          dir: ui.sortDir,
+          shut: ui.itemsShut,
+        },
+        plan: { lane: ui.planLane },
       }),
     );
   } catch (e) {}
@@ -102,6 +111,20 @@ window.addEventListener("hashchange", function () {
       ui.remWk = rm.wk;
     if (typeof rm.planned === "boolean") ui.remPlanned = rm.planned;
     if (typeof rm.done === "boolean") ui.remDone = rm.done;
+    const pl = (sv && sv.plan) || {};
+    if (["builder", "lab", "pet", "bb", "bblab", "ore"].indexOf(pl.lane) >= 0)
+      ui.planLane = pl.lane;
+    // Upgrades filters, sort and closed groups.
+    const it = (sv && sv.items) || {};
+    if (typeof it.cat === "string") ui.itemsCat = it.cat;
+    if (
+      ["notmax", "all", "running", "maxed", "missing"].indexOf(it.status) >= 0
+    )
+      ui.status = it.status;
+    if (["worker", "cat", "none"].indexOf(it.by) >= 0) ui.itemsBy = it.by;
+    if (typeof it.sort === "string") ui.sortKey = it.sort;
+    if (it.dir === 1 || it.dir === -1) ui.sortDir = it.dir;
+    if (it.shut && typeof it.shut === "object") ui.itemsShut = it.shut;
   } catch (e) {}
   const p = readHash();
   if (p) {

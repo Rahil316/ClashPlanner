@@ -24,14 +24,24 @@ function diff(a, b, db) {
       }, 0);
     };
     const gained = sumLv(eb) - sumLv(ea);
-    if (gained > 0)
+    if (gained > 0) {
+      // When the older export had this upgrade running and its timer ran out before the newer one, that is when it
+      // finished (the latest one if several did). Otherwise it was started and finished in between: unknown.
+      let at = null;
+      ea.forEach(function (y) {
+        if (!y.timer) return;
+        const end = a.ts + y.timer * 1000;
+        if (end <= b.ts + 60000 && (at === null || end > at)) at = end;
+      });
       out.done.push({
         id: id,
         name: name,
         levels: gained,
         from: levels(ea),
         to: levels(eb),
+        at: at,
       });
+    }
     const tb = eb.filter(function (x) {
       return x.timer;
     });
