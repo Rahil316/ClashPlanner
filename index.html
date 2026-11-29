@@ -6210,7 +6210,7 @@ function deriveFor(vid) {
     unknownDays: +s.unknownDays || 7,
     manual: v.manual,
   };
-  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items in effect).
+  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items used).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
     boosts: APP.ov.magic,
@@ -7194,7 +7194,7 @@ function pHome(d, v) {
     });
     if (fxOn.length || d.fx.auto.length)
       html +=
-        '<section class="panel"><header><h2>Items in effect</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
+        '<section class="panel"><header><h2>Items used</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
         fxOn
           .map(function (u) {
             return '<span class="pill fx">' + esc(u.def.n) + "</span>";
@@ -8476,7 +8476,7 @@ function openItem(id) {
     '">Use export</button></div></details>';
   sheet(h);
 }
-// ---------- Items in effect (Plan) ----------
+// ---------- Items used (Plan) ----------
 // Magic items you used since the export (potions, books, hammers, helpers) change the timeline. The export can't show
 // them, so they're logged here per village (v.magic) and fed to the scheduler via CP.magicEffects in deriveFor().
 // Helpers assigned in game are read from the export and counted automatically (setting autoHelpers).
@@ -8615,7 +8615,7 @@ function magicHtml(d, v) {
   });
   const auto = v.settings.autoHelpers !== "off";
   let h =
-    '<section class="panel"><header><div><h1>Items in effect</h1><div class="sub">Magic items used since the export from ' +
+    '<section class="panel"><header><div><h1>Items used</h1><div class="sub">Magic items used since the export from ' +
     esc(when(st.ts)) +
     ". They move your timeline, start-next suggestions and reminders.</div></div>" +
     '<button class="btn primary" data-act="magicNew">Add item used</button></header>';
@@ -10452,7 +10452,7 @@ function pTools(d, v) {
   ];
   if (tcur === "items")
     h +=
-      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items in effect</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
+      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items used</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
       mi
         .map(function (n) {
           const k = n.replace(/\W/g, "");
@@ -11203,6 +11203,8 @@ function aboutHtml() {
     "</span></header>" +
     '<p class="small">An upgrade planner for Clash of Clans. Paste your village export to see what is left to max, plan your builders, Laboratory, Pet House and Ore, and get reminders when upgrades finish.</p>' +
     '<div class="row">' +
+    extLink(REPO_URL + "/blob/main/CHANGELOG.md", "What's new") +
+    " · " +
     extLink(REPO_URL, "Source code") +
     " · " +
     extLink(REPO_URL + "/issues", "Report a problem") +

@@ -1,4 +1,4 @@
-// ---------- Items in effect (Plan) ----------
+// ---------- Items used (Plan) ----------
 // Magic items you used since the export (potions, books, hammers, helpers) change the timeline. The export can't show
 // them, so they're logged here per village (v.magic) and fed to the scheduler via CP.magicEffects in deriveFor().
 // Helpers assigned in game are read from the export and counted automatically (setting autoHelpers).
@@ -137,7 +137,7 @@ function magicHtml(d, v) {
   });
   const auto = v.settings.autoHelpers !== "off";
   let h =
-    '<section class="panel"><header><div><h1>Items in effect</h1><div class="sub">Magic items used since the export from ' +
+    '<section class="panel"><header><div><h1>Items used</h1><div class="sub">Magic items used since the export from ' +
     esc(when(st.ts)) +
     ". They move your timeline, start-next suggestions and reminders.</div></div>" +
     '<button class="btn primary" data-act="magicNew">Add item used</button></header>';

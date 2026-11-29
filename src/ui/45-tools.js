@@ -293,7 +293,7 @@ function pTools(d, v) {
   ];
   if (tcur === "items")
     h +=
-      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items in effect</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
+      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items used</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
       mi
         .map(function (n) {
           const k = n.replace(/\W/g, "");

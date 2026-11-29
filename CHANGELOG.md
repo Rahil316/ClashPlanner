@@ -1,0 +1,87 @@
+# Changelog
+
+What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
+
+## 0.1.8 — 29 Nov 2026
+
+**Home → Changes**
+
+- _Finished_ now covers your whole export history, not just the last two exports: one heading per export, newest first, 10 at a time with **Show older**.
+- Shows when each upgrade finished, when the older export had its timer running ("in between" when it was started and finished between exports).
+- Buildings with several copies show only the copy that changed ("L8 → L9" instead of "L8, L9, L10 → 2×L9, L10").
+
+**Upgrades**
+
+- Search, then one row of dropdowns: Category, Show, Group by and Sort (with a ↑/↓ button). The long row of category buttons is gone.
+- Each item is a card: name and count, % done or "max", levels with "→ max N", then category, levels behind, cost and time. No more table cut off on phones.
+- Group by builder and lab, by category, or not at all. Cleaner group headers with maxed count, jobs running, % done, work left, queue end and cost.
+- Filters, sort and closed groups are remembered.
+
+**Plan**
+
+- Shorter tabs: Queue, Timeline, Items used, Rules.
+- The queue to show is picked from a dropdown, with when each queue finishes, and is remembered.
+- Queue rows give the name its own line; move buttons that can't do anything are greyed out.
+- Timeline: Find and Show side by side, shorter dates.
+- Rules: a list of when each queue finishes (tap to open it), and settings split into Workers, Speed, Discount and Missing data. Form fields line up.
+- "Items in effect" is now called **Items used** everywhere, to match its tab.
+
+**About**
+
+- **Settings → About → What's new** opens this changelog.
+
+## 0.1.7 — 29 Nov 2026
+
+**Reminders**
+
+- Tabs are now **All**, **Home village**, **Builder Base** and **Mine**. The old _Upgrades_ tab was just All without your own reminders.
+- Village, time window and a new **Workers** filter (Builders or Labs) sit in one row of dropdowns.
+
+## 0.1.6 — 29 Nov 2026
+
+**Village switcher**
+
+- Tap your village name at the top (now with a ▾) to open the village list under the header: switch, edit, **Paste** a new export or **Add village**.
+- A ☰ button opens the menu, which now holds only pages, Undo/Redo and About.
+- "Always ask" for the village on open shows the village list.
+
+**Reminders**
+
+- Fixed: tabs needed a second tap before the list changed.
+- Fixed: the time window reset every time the app was reopened. All filters are now remembered.
+- Each tab shows how many reminders are due.
+- **Mark all done** on _Due now_, and an **Undo** after marking one done.
+- Free-builder reminders say **Started** instead of Done.
+- Clearer empty lists, with a way to widen the time window or add a reminder.
+
+## 0.1.5 — 29 Nov 2026
+
+The first numbered version (shown as "beta").
+
+- **Workers** checklist at the top of Home → Overview: one row per builder, lab, Pet House and Builder Base worker, ticked when busy, with what to start when one is free.
+- **Suggested upgrade order by Town Hall** from community guides (buildings, heroes, lab and pets), with sources in Settings → About. Your own queue order is kept; **Reset to suggested** applies it.
+- Running Longshot, Smasher and Logger upgrades (Town Hall 18 guardians) now count as busy builders.
+- Logging a potion asks only for the item and time; potion speeds can be changed in Tools → Magic items.
+- Calendar and Reminders moved to icons in the header on phones; the bottom bar has Home, Upgrades, Plan and Tools.
+- New **Settings → About**: version, how your data stays on the device, data sources and the Supercell fan content notice.
+- Toasts fit their text and can be dismissed with × or Escape.
+- New home screen icon on Android.
+
+## Before version numbers — 28 Nov 2026
+
+The first day of the app.
+
+- Installable web app: paste your village export and see your levels, what's left to max, and costs and times.
+- Several villages side by side, each with its full export history; the clipboard is checked for a newer export when you open the app.
+- **Progress** measured in upgrade time toward any Town Hall or Builder Hall, with walls and hero equipment shown on their own. Hero equipment at level 1 counts as not unlocked.
+- **Running** grouped by builders and labs, with icons and time bars.
+- **Upgrades** grouped by who does the work: Builders, Laboratory, Pet House, Blacksmith and Helpers.
+- **Plan**: ordered queues, a scheduler with a start and finish date for every upgrade, the heroes-at-once rule for war, and Gold Pass and discount settings.
+- **Start next** suggestions wherever a builder or lab is free.
+- **Items in effect** (now Items used): potions, books, hammers and helpers move your dates.
+- **Calendar** with month and agenda views and phone calendar export.
+- **Reminders** for every village in one list, with your own reminders, calendar export and in-app notifications.
+- **Tools**: hero equipment advice from community tier lists, Book advice, wall calculator, progress report between exports.
+- **Database** health, ID map and corrections that survive updates.
+- Undo and redo for every change, kept scroll positions, short amounts with resource icons.
+- Backup and restore, and a warning with a fix when browser storage fills up.

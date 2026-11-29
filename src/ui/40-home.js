@@ -100,7 +100,7 @@ function pHome(d, v) {
     });
     if (fxOn.length || d.fx.auto.length)
       html +=
-        '<section class="panel"><header><h2>Items in effect</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
+        '<section class="panel"><header><h2>Items used</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
         fxOn
           .map(function (u) {
             return '<span class="pill fx">' + esc(u.def.n) + "</span>";

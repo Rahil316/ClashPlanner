@@ -46,7 +46,7 @@ function deriveFor(vid) {
     unknownDays: +s.unknownDays || 7,
     manual: v.manual,
   };
-  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items in effect).
+  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items used).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
     boosts: APP.ov.magic,

@@ -209,6 +209,8 @@ function aboutHtml() {
     "</span></header>" +
     '<p class="small">An upgrade planner for Clash of Clans. Paste your village export to see what is left to max, plan your builders, Laboratory, Pet House and Ore, and get reminders when upgrades finish.</p>' +
     '<div class="row">' +
+    extLink(REPO_URL + "/blob/main/CHANGELOG.md", "What's new") +
+    " · " +
     extLink(REPO_URL, "Source code") +
     " · " +
     extLink(REPO_URL + "/issues", "Report a problem") +
