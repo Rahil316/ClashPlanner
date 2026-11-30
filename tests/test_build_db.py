@@ -159,8 +159,17 @@ class BadInputStops(Base):
             B.get_files('a' * 40, hashes, d)
 
     def test_only_github_is_fetched(self):
-        with self.assertRaises(SystemExit):
-            B.fetch('https://example.com/data.json')
+        calls = []
+        real = B.urllib.request.urlopen
+        B.urllib.request.urlopen = lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError('offline'))
+        try:
+            for url in ('https://example.com/data.json', 'http://raw.githubusercontent.com/x',
+                        'https://raw.githubusercontent.com.evil.io/x'):
+                with self.assertRaises(SystemExit, msg=url):
+                    B.fetch(url)
+        finally:
+            B.urllib.request.urlopen = real
+        self.assertEqual(calls, [], 'refused before any download is tried')
 
     def test_finished_database_is_checked(self):
         ents, _ = self.convert(raw(buildings=[TH, CANNON]))

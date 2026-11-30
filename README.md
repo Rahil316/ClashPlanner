@@ -93,6 +93,7 @@ Build and test:
 ```sh
 node tests/test_core.js          # smoke test, data checks and error log tests
 python3 tests/test_build_db.py   # database converter tests
+node tests/test_browser.js       # the built app in headless Chrome (skipped without Chrome)
 python3 tools/build.py --bump        # rebuild and bump the patch version (0.1.4 -> 0.1.5)
 python3 tools/build.py --bump:0.2.0  # rebuild with an exact version
 ```

@@ -116,6 +116,12 @@ assert.strictEqual(
   10,
   "Electro Dragon 10 at TH19",
 );
+// Troop caps follow the Lab as well as the Town Hall (level 5 needs Lab 12).
+assert.strictEqual(
+  CP.capOf(db.ent("4000059"), Object.assign({}, g17, { lab: 12 })),
+  5,
+  "Electro Dragon 5 with Lab 12",
+);
 // IDs from the game's own text keys: TID_GEAR_MONOLITH_ARROW and TID_GEAR_TITLE_ELECTRO_ATTACK.
 assert.deepStrictEqual(
   [db.ent("90000016").n, db.ent("90000016").hero],

@@ -15,7 +15,7 @@ What changed in each version of Clash Planner, newest first. The version is show
 
 - New **Error log** in Settings → About: if the app runs into an error, it is noted there on your device (never sent anywhere), with a button to copy the details into a problem report.
 - If the app can't start, you now get a message with Reload and Copy details instead of a page stuck on "Loading…". Your villages stay saved.
-- **Database → Data health** also lists entries that don't make sense, for example a level edited to a time that isn't a time.
+- **Database → Data health** also lists entries that don't make sense, for example a level edited to a time that isn't a time. Its note no longer says Town Hall 19 is missing.
 
 ## 0.2.3 — 30 Nov 2026
 

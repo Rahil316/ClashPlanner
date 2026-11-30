@@ -178,7 +178,9 @@ function pHealth(d, v) {
       : '<p class="muted small">No warnings.</p>') +
     "</div></section>";
   // database gaps grouped
+  // Every kind dbGaps and validateDB return must be here, or it is counted but never listed.
   const kinds = {
+    invalid: "Broken entries",
     "no-levels": "Entries with no levels",
     cost: "Missing costs",
     time: "Missing times",
@@ -214,7 +216,9 @@ function pHealth(d, v) {
         );
       })
       .join("") +
-    '<p class="small muted">The built-in data stops before the 16 Nov 2026 update, so TH19 levels and some new items are missing. Add them with Fix or in Edit entries.</p></section>';
+    '<p class="small muted">Costs and times come from the game’s own data (as of ' +
+    esc(BASE.version) +
+    "). If your in-game timer differs, correct the level with Fix or in Edit entries.</p></section>";
   return h;
 }
 function pKeyMap(d, v) {
