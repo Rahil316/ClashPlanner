@@ -4086,6 +4086,8 @@ function parseExport(raw, db) {
   const unknown = {};
   const lockedEq = [];
   let crafting = null;
+  // Crafting Station module upgrades take a builder. Their timers sit inside the station entry, which isn't an item.
+  const craftRun = [];
   let th = 0,
     bh = 0,
     thWeapon = null;
@@ -4093,6 +4095,32 @@ function parseExport(raw, db) {
     (j[sec] || []).forEach(function (x) {
       if (x.data === 1000097 && x.types) {
         crafting = x.types;
+        // The timer sits on the module being upgraded; also read one on a defense or the station in case it moves.
+        if (x.timer)
+          craftRun.push({
+            def: null,
+            mod: null,
+            lvl: x.lvl || 0,
+            timer: x.timer,
+          });
+        x.types.forEach(function (t) {
+          if (t.timer)
+            craftRun.push({
+              def: t.data,
+              mod: null,
+              lvl: t.lvl || 0,
+              timer: t.timer,
+            });
+          (t.modules || []).forEach(function (m) {
+            if (m.timer)
+              craftRun.push({
+                def: t.data,
+                mod: m.data,
+                lvl: m.lvl || 0,
+                timer: m.timer,
+              });
+          });
+        });
         return;
       }
       let id = String(x.data);
@@ -4141,6 +4169,7 @@ function parseExport(raw, db) {
     items: items,
     unknown: Object.values(unknown),
     crafting: crafting,
+    craftRun: craftRun,
     lockedEq: lockedEq,
     boosts: j.boosts || {},
     misc: {
@@ -4866,6 +4895,42 @@ function schedule(state, db, prio, settings, sum) {
       });
       slot.last = tasks[tasks.length - 1];
     });
+  });
+  // Crafting Station module upgrades hold a builder too (crafted defenses have no rows in the summary).
+  (state.craftRun || []).forEach(function (c) {
+    if (!c.timer || !lanes.builder.length) return;
+    const de = c.def ? db.ent(String(c.def)) : null;
+    const me =
+      de && de.mods && c.mod
+        ? de.mods.find(function (m) {
+            return m.id === c.mod;
+          })
+        : null;
+    const id = de ? String(c.def) : ID.CS;
+    const key =
+      "r:" + id + (c.mod ? "." + c.mod : "") + "|" + c.lvl + "|" + c.timer;
+    const re = finishAt("builder", key, 0, c.timer);
+    const slot = lanes.builder.reduce(function (a, b) {
+      return a.free <= b.free ? a : b;
+    });
+    slot.free = Math.max(slot.free, re.end);
+    const row = me ? lvRow(me, c.lvl + 1) : null;
+    tasks.push({
+      id: id,
+      name: de ? de.n + (me ? " " + me.n : "") : "Crafting Station",
+      cat: "crafted",
+      lane: "builder",
+      from: c.lvl,
+      to: c.lvl + 1,
+      start: t0,
+      end: t0 + Math.round(re.end * 1000),
+      running: true,
+      secs: Math.round(re.end),
+      timer: c.timer,
+      total: row && row[3] ? row[3] : undefined,
+      fx: re.src.length ? re.src : undefined,
+    });
+    slot.last = tasks[tasks.length - 1];
   });
   const heroBusy = {}; // hero id -> until (sec)
   sum.rows.forEach(function (r) {
@@ -8354,7 +8419,7 @@ function runningHtml(d, v, running) {
 function runLi(d, t, now) {
   const e = d.db.ent(t.id);
   const row = e ? CP.lvRow(e, t.to) : null;
-  const total = row && row[3] ? row[3] : 0;
+  const total = row && row[3] ? row[3] : t.total || 0;
   const rem = Math.max(0, (t.end - now) / 1000);
   const done = rem <= 0;
   const pct = done

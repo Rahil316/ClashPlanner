@@ -23,6 +23,8 @@ function parseExport(raw, db) {
   const unknown = {};
   const lockedEq = [];
   let crafting = null;
+  // Crafting Station module upgrades take a builder. Their timers sit inside the station entry, which isn't an item.
+  const craftRun = [];
   let th = 0,
     bh = 0,
     thWeapon = null;
@@ -30,6 +32,32 @@ function parseExport(raw, db) {
     (j[sec] || []).forEach(function (x) {
       if (x.data === 1000097 && x.types) {
         crafting = x.types;
+        // The timer sits on the module being upgraded; also read one on a defense or the station in case it moves.
+        if (x.timer)
+          craftRun.push({
+            def: null,
+            mod: null,
+            lvl: x.lvl || 0,
+            timer: x.timer,
+          });
+        x.types.forEach(function (t) {
+          if (t.timer)
+            craftRun.push({
+              def: t.data,
+              mod: null,
+              lvl: t.lvl || 0,
+              timer: t.timer,
+            });
+          (t.modules || []).forEach(function (m) {
+            if (m.timer)
+              craftRun.push({
+                def: t.data,
+                mod: m.data,
+                lvl: m.lvl || 0,
+                timer: m.timer,
+              });
+          });
+        });
         return;
       }
       let id = String(x.data);
@@ -78,6 +106,7 @@ function parseExport(raw, db) {
     items: items,
     unknown: Object.values(unknown),
     crafting: crafting,
+    craftRun: craftRun,
     lockedEq: lockedEq,
     boosts: j.boosts || {},
     misc: {

@@ -151,6 +151,42 @@ function schedule(state, db, prio, settings, sum) {
       slot.last = tasks[tasks.length - 1];
     });
   });
+  // Crafting Station module upgrades hold a builder too (crafted defenses have no rows in the summary).
+  (state.craftRun || []).forEach(function (c) {
+    if (!c.timer || !lanes.builder.length) return;
+    const de = c.def ? db.ent(String(c.def)) : null;
+    const me =
+      de && de.mods && c.mod
+        ? de.mods.find(function (m) {
+            return m.id === c.mod;
+          })
+        : null;
+    const id = de ? String(c.def) : ID.CS;
+    const key =
+      "r:" + id + (c.mod ? "." + c.mod : "") + "|" + c.lvl + "|" + c.timer;
+    const re = finishAt("builder", key, 0, c.timer);
+    const slot = lanes.builder.reduce(function (a, b) {
+      return a.free <= b.free ? a : b;
+    });
+    slot.free = Math.max(slot.free, re.end);
+    const row = me ? lvRow(me, c.lvl + 1) : null;
+    tasks.push({
+      id: id,
+      name: de ? de.n + (me ? " " + me.n : "") : "Crafting Station",
+      cat: "crafted",
+      lane: "builder",
+      from: c.lvl,
+      to: c.lvl + 1,
+      start: t0,
+      end: t0 + Math.round(re.end * 1000),
+      running: true,
+      secs: Math.round(re.end),
+      timer: c.timer,
+      total: row && row[3] ? row[3] : undefined,
+      fx: re.src.length ? re.src : undefined,
+    });
+    slot.last = tasks[tasks.length - 1];
+  });
   const heroBusy = {}; // hero id -> until (sec)
   sum.rows.forEach(function (r) {
     if (r.cat === "hero")

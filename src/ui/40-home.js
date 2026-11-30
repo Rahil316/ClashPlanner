@@ -450,7 +450,7 @@ function runningHtml(d, v, running) {
 function runLi(d, t, now) {
   const e = d.db.ent(t.id);
   const row = e ? CP.lvRow(e, t.to) : null;
-  const total = row && row[3] ? row[3] : 0;
+  const total = row && row[3] ? row[3] : t.total || 0;
   const rem = Math.max(0, (t.end - now) / 1000);
   const done = rem <= 0;
   const pct = done

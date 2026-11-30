@@ -402,6 +402,36 @@ assert.strictEqual(
   );
   assert.ok(!off.tasks.some((t) => t.hall), "nextHall off leaves it out");
 }
+// A Crafting Station module upgrade holds a builder (its timer sits inside the station entry).
+{
+  const j = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "example-export.json"), "utf8"),
+  );
+  const cs = j.buildings.find((x) => x.data === 1000097);
+  cs.types[0].modules[1].timer = 90000; // Hot Candle, module 2 at level 2
+  const st2 = CP.parseExport(j, db);
+  assert.strictEqual(st2.craftRun.length, 1, "module timer read");
+  const sum2 = CP.summarize(st2, db, {});
+  const pr = CP.defaultPriorities(sum2);
+  // 7 builders, 6 busy in the example: the 7th is on the Crafting Station, so none is free.
+  const base = CP.schedule(st, db, pr, { maxHeroes: 2, builders: 7 }, sum);
+  const s2 = CP.schedule(st2, db, pr, { maxHeroes: 2, builders: 7 }, sum2);
+  const run = s2.tasks.find((t) => t.running && t.cat === "crafted");
+  assert.ok(run && run.lane === "builder", "crafted upgrade on a builder");
+  assert.strictEqual(run.from, 2, "crafted module level");
+  assert.strictEqual(run.end, st2.ts + 90000 * 1000, "crafted finish time");
+  const at = st2.ts + 1000;
+  assert.strictEqual(
+    CP.startNow(base, at).builder.free,
+    1,
+    "one free without it",
+  );
+  assert.strictEqual(
+    CP.startNow(s2, at).builder.free,
+    0,
+    "crafted upgrade counts as a busy builder",
+  );
+}
 console.log(
   "ok —",
   sch.tasks.length,
