@@ -2278,6 +2278,88 @@ th .ri {
   gap: 8px;
 }
 
+/* Slim bar at the top of a page: title, a short note, then actions (e.g. the filter button) on the right */
+.pagebar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.pagebar h1 {
+  font-size: 22px;
+}
+
+.pagebar .filtbtn {
+  margin-left: auto;
+  align-self: center;
+}
+
+.calhead {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.calhead h1 {
+  font-size: 20px;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calhead .row {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.filtbtn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+}
+
+.filtbtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.filtbtn .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* Bottom-sheet option rows: icon, label, control on the right */
+.optlist {
+  display: grid;
+}
+
+.optrow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.optrow:first-child {
+  border-top: 0;
+}
+
+.optrow input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+.filtbtn .badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
     </style>
   </head>
 
@@ -6083,6 +6165,7 @@ let ui = {
   qEdit: false,
   tlQ: "",
   calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false },
+  calDays: 60,
   hideMaxed: true,
   itemsV: "h",
   q: "",
@@ -9938,39 +10021,14 @@ function pCalendar(d, v) {
     (byDay[k] = byDay[k] || []).push(t);
   });
   const ccur = sub("calendar", [["month"], ["agenda"]]);
-  const lanesRow =
-    '<div class="row small">' +
-    [
-      ["builder", "Builders"],
-      ["lab", "Lab"],
-      ["pet", "Pets"],
-      ["bb", "Builder Base"],
-      ["bblab", "Star Lab"],
-    ]
-      .map(function (o) {
-        return (
-          '<label class="row lane-' +
-          o[0] +
-          '" for="cal-' +
-          o[0] +
-          '"><input type="checkbox" id="cal-' +
-          o[0] +
-          '" data-calLane="' +
-          o[0] +
-          '"' +
-          (ui.calLanes[o[0]] ? " checked" : "") +
-          '><span class="dot"></span>' +
-          o[1] +
-          "</label>"
-        );
-      })
-      .join("") +
-    '<button class="btn sm" data-act="ics">Export to phone calendar</button></div>';
+  const filt = filterBtn("calOpts", calLaneList().length);
   if (ccur === "agenda") {
     const nowMs = Date.now();
     const upcoming = tasks
       .filter(function (t) {
-        return t.end >= nowMs - 3600000 && t.end <= nowMs + 60 * 86400000;
+        return (
+          t.end >= nowMs - 3600000 && t.end <= nowMs + ui.calDays * 86400000
+        );
       })
       .sort(function (a, b) {
         return a.end - b.end;
@@ -9980,11 +10038,13 @@ function pCalendar(d, v) {
         ["month", "Month"],
         ["agenda", "Agenda"],
       ]) +
-      '<section class="panel"><header><h1>Next 60 days</h1><span class="sub">' +
+      '<div class="pagebar"><h1>Next ' +
+      ui.calDays +
+      ' days</h1><span class="sub">' +
       upcoming.length +
-      " finishes</span></header>" +
-      lanesRow +
-      "</section>" +
+      " finishes</span>" +
+      filt +
+      "</div>" +
       freePanel(d, calLaneList());
     let dk = "";
     let open = false;
@@ -10009,7 +10069,9 @@ function pCalendar(d, v) {
     if (open) ag += "</div></section>";
     if (!upcoming.length)
       ag +=
-        '<section class="panel"><p class="muted">Nothing finishes in the next 60 days.</p></section>';
+        '<section class="panel"><p class="muted">Nothing finishes in the next ' +
+        ui.calDays +
+        " days.</p></section>";
     return ag;
   }
   let h =
@@ -10017,10 +10079,11 @@ function pCalendar(d, v) {
       ["month", "Month"],
       ["agenda", "Agenda"],
     ]) +
-    '<section class="panel"><header><h1>' +
+    '<section class="panel"><header class="calhead"><h1>' +
     esc(mf.format(first)) +
-    '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button></div></header>' +
-    lanesRow +
+    '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button>' +
+    filt +
+    "</div></header>" +
     '<div class="cal">' +
     ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
       .map(function (x) {
@@ -10081,7 +10144,7 @@ function pCalendar(d, v) {
   });
   h +=
     '<section class="panel"><header><h2>' +
-    esc(selK) +
+    esc(dayLabel(new Date(selK).getTime())) +
     '</h2><span class="sub">' +
     sel.length +
     ' finishing</span></header><div class="list">' +
@@ -10099,6 +10162,71 @@ function calLaneList() {
   return ["builder", "lab", "pet", "bb", "bblab"].filter(function (l) {
     return ui.calLanes[l];
   });
+}
+
+const CAL_LANES = [
+  ["builder", "Builders"],
+  ["lab", "Laboratory"],
+  ["pet", "Pet House"],
+  ["bb", "Builder Base builders"],
+  ["bblab", "Star Laboratory"],
+];
+// A filter icon button; `n` (if any) shows as a small count on it.
+function filterBtn(act, n) {
+  return (
+    '<button class="btn sm icon filtbtn" data-act="' +
+    act +
+    '" aria-label="Filters and options' +
+    (n ? ", " + n + " on" : "") +
+    '" title="Filters and options">' +
+    icon('<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>') +
+    (n ? '<b class="badge" aria-hidden="true">' + n + "</b>" : "") +
+    "</button>"
+  );
+}
+// Calendar filters and options in a bottom sheet, so the page is the calendar, not its controls.
+function calOptsSheet() {
+  sheet(
+    '<header><h2>Filters and options</h2><button class="btn sm primary" data-act="closeSheet">Done</button></header>' +
+      '<h3 class="small muted">Show finishes from</h3><div class="optlist">' +
+      CAL_LANES.map(function (o) {
+        return (
+          '<label class="optrow lane-' +
+          o[0] +
+          '" for="cal-' +
+          o[0] +
+          '">' +
+          catIcon(LANE_ICO[o[0]], "sm") +
+          "<span>" +
+          esc(o[1]) +
+          '</span><input type="checkbox" id="cal-' +
+          o[0] +
+          '" data-calLane="' +
+          o[0] +
+          '"' +
+          (ui.calLanes[o[0]] ? " checked" : "") +
+          "></label>"
+        );
+      }).join("") +
+      "</div>" +
+      '<label class="f" for="cal-days"><span>Agenda covers</span><select id="cal-days" data-change="calDays">' +
+      [14, 30, 60, 90]
+        .map(function (n) {
+          return (
+            '<option value="' +
+            n +
+            '"' +
+            (ui.calDays === n ? " selected" : "") +
+            ">Next " +
+            n +
+            " days</option>"
+          );
+        })
+        .join("") +
+      "</select></label>" +
+      '<div class="row"><button class="btn" data-act="ics">Export to phone calendar</button></div>' +
+      '<p class="tiny muted">The export has the finishes from the workers ticked above, each with an alarm, so your phone reminds you even with the app closed.</p>',
+  );
 }
 // ---------- Reminders ----------
 const LANE_FREE = {
@@ -12595,6 +12723,9 @@ document.addEventListener("click", function (ev) {
       render();
       break;
     }
+    case "calOpts":
+      calOptsSheet();
+      break;
     case "calToday":
       ui.calMonth = null;
       ui.calSel = null;
@@ -12972,6 +13103,7 @@ document.addEventListener("change", function (ev) {
         "field");
   if (t.hasAttribute("data-callane")) {
     ui.calLanes[t.getAttribute("data-callane")] = t.checked;
+    saveView();
     render();
     return;
   }
@@ -13028,6 +13160,11 @@ document.addEventListener("change", function (ev) {
     case "startVid":
       APP.prefs.startVid = t.value;
       save();
+      render();
+      break;
+    case "calDays":
+      ui.calDays = +t.value || 60;
+      saveView();
       render();
       break;
     case "planLane":
@@ -13191,6 +13328,7 @@ function saveView() {
           shut: ui.itemsShut,
         },
         plan: { lane: ui.planLane, tlv: ui.tlVil, tlw: ui.tlWork },
+        cal: { lanes: ui.calLanes, days: ui.calDays },
       }),
     );
   } catch (e) {}
@@ -13394,6 +13532,13 @@ window.addEventListener("hashchange", function () {
     if (["h", "b", "all"].indexOf(pl.tlv) >= 0) ui.tlVil = pl.tlv;
     if (["all", "build", "research", "other"].indexOf(pl.tlw) >= 0)
       ui.tlWork = pl.tlw;
+    // Calendar filters: which workers, how many days the agenda covers.
+    const cl = (sv && sv.cal) || {};
+    if (cl.lanes && typeof cl.lanes === "object")
+      Object.keys(ui.calLanes).forEach(function (k) {
+        if (typeof cl.lanes[k] === "boolean") ui.calLanes[k] = cl.lanes[k];
+      });
+    if ([14, 30, 60, 90].indexOf(cl.days) >= 0) ui.calDays = cl.days;
     // Upgrades filters, sort and closed groups.
     const it = (sv && sv.items) || {};
     if (typeof it.cat === "string") ui.itemsCat = it.cat;

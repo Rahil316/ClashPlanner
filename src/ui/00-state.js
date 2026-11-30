@@ -105,6 +105,7 @@ let ui = {
   qEdit: false,
   tlQ: "",
   calLanes: { builder: true, lab: true, pet: true, bb: false, bblab: false },
+  calDays: 60,
   hideMaxed: true,
   itemsV: "h",
   q: "",

@@ -2254,3 +2254,85 @@ th .ri {
   display: grid;
   gap: 8px;
 }
+
+/* Slim bar at the top of a page: title, a short note, then actions (e.g. the filter button) on the right */
+.pagebar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.pagebar h1 {
+  font-size: 22px;
+}
+
+.pagebar .filtbtn {
+  margin-left: auto;
+  align-self: center;
+}
+
+.calhead {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.calhead h1 {
+  font-size: 20px;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calhead .row {
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.filtbtn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+}
+
+.filtbtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.filtbtn .badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* Bottom-sheet option rows: icon, label, control on the right */
+.optlist {
+  display: grid;
+}
+
+.optrow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.optrow:first-child {
+  border-top: 0;
+}
+
+.optrow input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+
+.filtbtn .badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

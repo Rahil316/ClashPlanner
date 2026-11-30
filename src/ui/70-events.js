@@ -285,6 +285,9 @@ document.addEventListener("click", function (ev) {
       render();
       break;
     }
+    case "calOpts":
+      calOptsSheet();
+      break;
     case "calToday":
       ui.calMonth = null;
       ui.calSel = null;
@@ -662,6 +665,7 @@ document.addEventListener("change", function (ev) {
         "field");
   if (t.hasAttribute("data-callane")) {
     ui.calLanes[t.getAttribute("data-callane")] = t.checked;
+    saveView();
     render();
     return;
   }
@@ -718,6 +722,11 @@ document.addEventListener("change", function (ev) {
     case "startVid":
       APP.prefs.startVid = t.value;
       save();
+      render();
+      break;
+    case "calDays":
+      ui.calDays = +t.value || 60;
+      saveView();
       render();
       break;
     case "planLane":

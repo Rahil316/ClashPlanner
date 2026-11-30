@@ -16,39 +16,14 @@ function pCalendar(d, v) {
     (byDay[k] = byDay[k] || []).push(t);
   });
   const ccur = sub("calendar", [["month"], ["agenda"]]);
-  const lanesRow =
-    '<div class="row small">' +
-    [
-      ["builder", "Builders"],
-      ["lab", "Lab"],
-      ["pet", "Pets"],
-      ["bb", "Builder Base"],
-      ["bblab", "Star Lab"],
-    ]
-      .map(function (o) {
-        return (
-          '<label class="row lane-' +
-          o[0] +
-          '" for="cal-' +
-          o[0] +
-          '"><input type="checkbox" id="cal-' +
-          o[0] +
-          '" data-calLane="' +
-          o[0] +
-          '"' +
-          (ui.calLanes[o[0]] ? " checked" : "") +
-          '><span class="dot"></span>' +
-          o[1] +
-          "</label>"
-        );
-      })
-      .join("") +
-    '<button class="btn sm" data-act="ics">Export to phone calendar</button></div>';
+  const filt = filterBtn("calOpts", calLaneList().length);
   if (ccur === "agenda") {
     const nowMs = Date.now();
     const upcoming = tasks
       .filter(function (t) {
-        return t.end >= nowMs - 3600000 && t.end <= nowMs + 60 * 86400000;
+        return (
+          t.end >= nowMs - 3600000 && t.end <= nowMs + ui.calDays * 86400000
+        );
       })
       .sort(function (a, b) {
         return a.end - b.end;
@@ -58,11 +33,13 @@ function pCalendar(d, v) {
         ["month", "Month"],
         ["agenda", "Agenda"],
       ]) +
-      '<section class="panel"><header><h1>Next 60 days</h1><span class="sub">' +
+      '<div class="pagebar"><h1>Next ' +
+      ui.calDays +
+      ' days</h1><span class="sub">' +
       upcoming.length +
-      " finishes</span></header>" +
-      lanesRow +
-      "</section>" +
+      " finishes</span>" +
+      filt +
+      "</div>" +
       freePanel(d, calLaneList());
     let dk = "";
     let open = false;
@@ -87,7 +64,9 @@ function pCalendar(d, v) {
     if (open) ag += "</div></section>";
     if (!upcoming.length)
       ag +=
-        '<section class="panel"><p class="muted">Nothing finishes in the next 60 days.</p></section>';
+        '<section class="panel"><p class="muted">Nothing finishes in the next ' +
+        ui.calDays +
+        " days.</p></section>";
     return ag;
   }
   let h =
@@ -95,10 +74,11 @@ function pCalendar(d, v) {
       ["month", "Month"],
       ["agenda", "Agenda"],
     ]) +
-    '<section class="panel"><header><h1>' +
+    '<section class="panel"><header class="calhead"><h1>' +
     esc(mf.format(first)) +
-    '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button></div></header>' +
-    lanesRow +
+    '</h1><div class="row"><button class="btn sm" data-act="calMove" data-v="-1" aria-label="Previous month">‹</button><button class="btn sm" data-act="calToday">Today</button><button class="btn sm" data-act="calMove" data-v="1" aria-label="Next month">›</button>' +
+    filt +
+    "</div></header>" +
     '<div class="cal">' +
     ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
       .map(function (x) {
@@ -159,7 +139,7 @@ function pCalendar(d, v) {
   });
   h +=
     '<section class="panel"><header><h2>' +
-    esc(selK) +
+    esc(dayLabel(new Date(selK).getTime())) +
     '</h2><span class="sub">' +
     sel.length +
     ' finishing</span></header><div class="list">' +
@@ -177,4 +157,69 @@ function calLaneList() {
   return ["builder", "lab", "pet", "bb", "bblab"].filter(function (l) {
     return ui.calLanes[l];
   });
+}
+
+const CAL_LANES = [
+  ["builder", "Builders"],
+  ["lab", "Laboratory"],
+  ["pet", "Pet House"],
+  ["bb", "Builder Base builders"],
+  ["bblab", "Star Laboratory"],
+];
+// A filter icon button; `n` (if any) shows as a small count on it.
+function filterBtn(act, n) {
+  return (
+    '<button class="btn sm icon filtbtn" data-act="' +
+    act +
+    '" aria-label="Filters and options' +
+    (n ? ", " + n + " on" : "") +
+    '" title="Filters and options">' +
+    icon('<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>') +
+    (n ? '<b class="badge" aria-hidden="true">' + n + "</b>" : "") +
+    "</button>"
+  );
+}
+// Calendar filters and options in a bottom sheet, so the page is the calendar, not its controls.
+function calOptsSheet() {
+  sheet(
+    '<header><h2>Filters and options</h2><button class="btn sm primary" data-act="closeSheet">Done</button></header>' +
+      '<h3 class="small muted">Show finishes from</h3><div class="optlist">' +
+      CAL_LANES.map(function (o) {
+        return (
+          '<label class="optrow lane-' +
+          o[0] +
+          '" for="cal-' +
+          o[0] +
+          '">' +
+          catIcon(LANE_ICO[o[0]], "sm") +
+          "<span>" +
+          esc(o[1]) +
+          '</span><input type="checkbox" id="cal-' +
+          o[0] +
+          '" data-calLane="' +
+          o[0] +
+          '"' +
+          (ui.calLanes[o[0]] ? " checked" : "") +
+          "></label>"
+        );
+      }).join("") +
+      "</div>" +
+      '<label class="f" for="cal-days"><span>Agenda covers</span><select id="cal-days" data-change="calDays">' +
+      [14, 30, 60, 90]
+        .map(function (n) {
+          return (
+            '<option value="' +
+            n +
+            '"' +
+            (ui.calDays === n ? " selected" : "") +
+            ">Next " +
+            n +
+            " days</option>"
+          );
+        })
+        .join("") +
+      "</select></label>" +
+      '<div class="row"><button class="btn" data-act="ics">Export to phone calendar</button></div>' +
+      '<p class="tiny muted">The export has the finishes from the workers ticked above, each with an alarm, so your phone reminds you even with the app closed.</p>',
+  );
 }

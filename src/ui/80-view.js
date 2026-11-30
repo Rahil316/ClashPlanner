@@ -36,6 +36,7 @@ function saveView() {
           shut: ui.itemsShut,
         },
         plan: { lane: ui.planLane, tlv: ui.tlVil, tlw: ui.tlWork },
+        cal: { lanes: ui.calLanes, days: ui.calDays },
       }),
     );
   } catch (e) {}
@@ -239,6 +240,13 @@ window.addEventListener("hashchange", function () {
     if (["h", "b", "all"].indexOf(pl.tlv) >= 0) ui.tlVil = pl.tlv;
     if (["all", "build", "research", "other"].indexOf(pl.tlw) >= 0)
       ui.tlWork = pl.tlw;
+    // Calendar filters: which workers, how many days the agenda covers.
+    const cl = (sv && sv.cal) || {};
+    if (cl.lanes && typeof cl.lanes === "object")
+      Object.keys(ui.calLanes).forEach(function (k) {
+        if (typeof cl.lanes[k] === "boolean") ui.calLanes[k] = cl.lanes[k];
+      });
+    if ([14, 30, 60, 90].indexOf(cl.days) >= 0) ui.calDays = cl.days;
     // Upgrades filters, sort and closed groups.
     const it = (sv && sv.items) || {};
     if (typeof it.cat === "string") ui.itemsCat = it.cat;
