@@ -35,6 +35,7 @@ function importExportText(text, nameHint) {
       profile: { ore: { income: [33000, 2000, 150] }, items: {} },
       settings: deepClone(DEFAULT_SETTINGS),
       manual: {},
+      magic: [],
     };
   }
   const v = APP.villages[vid];

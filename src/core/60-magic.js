@@ -92,7 +92,7 @@ const MAGIC = {
   },
 };
 const LAB_SECS = { units: 1, spells: 1, siege_machines: 1 };
-// What a boost item does: the user's edited values (Tools → Magic items, opts.boosts), else the catalogue's.
+// What a boost item does: the user's edited values (Plan → Magic items, opts.boosts), else the catalogue's.
 // "Other boost" has no known value, so its speed and minutes come from the log entry.
 function boostOf(item, m, boosts) {
   const def = MAGIC[item];

@@ -8,12 +8,6 @@ const TOOLS = [
     icon: CAT_ICON.equipment,
   },
   {
-    id: "books",
-    name: "Where to use a book",
-    desc: "Which upgrade a book or hammer saves the most time on.",
-    icon: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h13v-3M9 7h6"/>',
-  },
-  {
     id: "report",
     name: "Progress report",
     desc: "What finished and what started between two of your exports.",
@@ -27,12 +21,6 @@ const TOOLS = [
     name: "Wall calculator",
     desc: "Gold and Elixir left for walls, in storage refills and Wall Rings.",
     icon: CAT_ICON.wall,
-  },
-  {
-    id: "items",
-    name: "Magic items",
-    desc: "Count your potions, books, hammers and rings. The export doesn't include them.",
-    icon: CAT_ICON.spell,
   },
   {
     id: "helpers",
@@ -92,48 +80,6 @@ function pTools(d, v) {
   const tcur = tool.id;
   if (tcur === "equip") return toolHead(tool) + equipHtml(d, v);
   let h = toolHead(tool) + '<div class="grid2">';
-  // books
-  const opts = CP.bookOptions(ui.toolBook, d.sum, d.settings);
-  if (tcur === "books")
-    h +=
-      '<section class="panel"><header><h2>Where to use a book</h2></header><div class="chips">' +
-      Object.keys(CP.BOOKS)
-        .map(function (k) {
-          return (
-            '<button class="chip" data-act="toolBook" data-v="' +
-            k +
-            '" aria-pressed="' +
-            (ui.toolBook === k) +
-            '">' +
-            esc(CP.BOOKS[k].label) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>" +
-      '<p class="small muted">A book finishes the time left. Biggest saving first. Running = use now; next = start it, then book it; later = a longer step further up the levels.</p><div class="list">' +
-      (opts.length
-        ? opts
-            .map(function (o) {
-              return (
-                '<div class="li"><span class="pill ' +
-                (o.running ? "run" : "") +
-                '">' +
-                (o.running ? "running" : o.later ? "later" : "next") +
-                '</span><div><div class="t">' +
-                esc(o.name) +
-                " " +
-                o.from +
-                " → " +
-                o.to +
-                '</div></div><div class="r">' +
-                CP.fmtDur(o.secs) +
-                "</div></div>"
-              );
-            })
-            .join("")
-        : '<p class="muted">Nothing left to use it on.</p>') +
-      "</div></section>";
   // walls
   const s = v.settings;
   const w = CP.wallCalc(d.sum, d.db, {
@@ -273,49 +219,10 @@ function pTools(d, v) {
         })
         .join("") +
       "</div></section>";
-  // magic items inventory
-  const inv = v.profile.items;
-  const mi = [
-    "Book of Building",
-    "Book of Fighting",
-    "Book of Spells",
-    "Book of Heroes",
-    "Book of Everything",
-    "Hammer of Building",
-    "Hammer of Fighting",
-    "Hammer of Spells",
-    "Hammer of Heroes",
-    "Builder Potion",
-    "Research Potion",
-    "Pet Potion",
-    "Hero Potion",
-    "Wall Ring",
-  ];
-  if (tcur === "items")
-    h +=
-      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items used</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
-      mi
-        .map(function (n) {
-          const k = n.replace(/\W/g, "");
-          return (
-            '<label class="f"><span>' +
-            esc(n) +
-            '</span><input type="number" min="0" id="mi-' +
-            k +
-            '" data-mi="' +
-            esc(n) +
-            '" value="' +
-            esc(inv[n] || "") +
-            '"></label>'
-          );
-        })
-        .join("") +
-      "</div>" +
-      boostEditHtml() +
-      "</section>";
   return h + "</div>";
 }
-// Speed and length of each potion, used for every logged use. Game values by default; edited only here, tucked away.
+// Speed and length of each potion, used for every logged use. Game values by default; edited only here (Plan → Magic
+// items → Inventory), tucked away.
 function boostEditHtml() {
   const ov = APP.ov.magic || {};
   const keys = Object.keys(CP.MAGIC).filter(function (k) {

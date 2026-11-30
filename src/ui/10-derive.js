@@ -47,7 +47,7 @@ function deriveFor(vid) {
     nextHall: s.nextHall !== "off",
     manual: v.manual,
   };
-  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items used).
+  // Magic items used since the export, plus helpers the export shows assigned (Plan → Magic items).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
     boosts: APP.ov.magic,

@@ -166,6 +166,9 @@ window.addEventListener("popstate", function (ev) {
 function oldView(p) {
   if (p[0] === "files" && (p[1] === "settings" || p[1] === "backup"))
     return ["settings", p[1] === "backup" ? "backup" : "general"];
+  // Magic items and the book finder moved from Tools to Plan → Magic items.
+  if (p[0] === "tools" && (p[1] === "items" || p[1] === "books"))
+    return ["plan", "magic"];
   return p;
 }
 function readHash() {
@@ -215,6 +218,14 @@ window.addEventListener("hashchange", function () {
         const p = oldView(["files", ui.sub.files]);
         ui.tab = p[0];
         if (p[0] === "settings") ui.sub.settings = p[1];
+      }
+      if (
+        sv.tab === "tools" &&
+        (ui.sub.tools === "items" || ui.sub.tools === "books")
+      ) {
+        ui.tab = "plan";
+        ui.sub.plan = "magic";
+        ui.sub.tools = "";
       }
     }
     // Reminder filters (village, time window, planned, done) are kept with the view.

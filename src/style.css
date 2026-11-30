@@ -2232,7 +2232,7 @@ th .ri {
   white-space: nowrap;
 }
 
-/* Tools → Magic items: potion effects, folded away */
+/* Plan → Magic items: potion effects, folded away */
 .boostedit {
   margin-top: 6px;
   border-top: 1px solid var(--line);
@@ -2344,4 +2344,84 @@ th .ri {
 .filtbtn .badge {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+/* Workers rows: the row (tap → Running) and a + button to log an item used on that worker */
+.workers .wkrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workers .wkrow .wk {
+  flex: 1;
+  min-width: 0;
+}
+
+.workers .wk {
+  grid-template-areas: "mark t" "mark s" "mark fx";
+}
+
+.workers .wfx {
+  grid-area: fx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.workers .wkadd {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.workers .wkadd svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Slim export line at the top of Overview */
+.expbar .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.expbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+/* Plan → Magic items → Inventory: label and a small number box per item, two columns on wider screens */
+.invh {
+  margin: 8px 0 2px;
+}
+
+.invgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 16px;
+}
+
+.invrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.invrow input {
+  width: 72px;
+  text-align: right;
 }

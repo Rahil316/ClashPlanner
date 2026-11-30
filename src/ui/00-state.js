@@ -117,7 +117,6 @@ let ui = {
   mapF: "all",
   mapV: "all",
   mapQ: "",
-  toolBook: "building",
   diffA: null,
   diffB: null,
   planLane: "builder",

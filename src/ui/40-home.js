@@ -36,74 +36,20 @@ function pHome(d, v) {
       '). <a href="#database" data-act="dbView" data-v="health">Name them in Database</a> so they show up properly.</div>';
   if (cur === "overview") {
     const next = nextFree(d);
-    const heroesBehind = sum.rows
-      .filter(function (r) {
-        return r.cat === "hero" && r.v === "h";
-      })
-      .reduce(function (s2, r) {
-        return s2 + r.behind;
-      }, 0);
     const age = (Date.now() - st.ts) / 1000;
-    html += workersHtml(d) + dayAgendaHtml(d);
+    // One slim line for the export; the village name and tag are in the header, the dates in Progress.
     html +=
-      '<section class="panel"><header><div><h1>' +
-      esc(v.name) +
-      '</h1><div class="sub">' +
-      esc(st.tag) +
-      " · Town Hall " +
-      st.th +
-      (st.bh ? " · Builder Hall " + st.bh : "") +
-      " · export from " +
-      when(st.ts) +
+      '<div class="expbar"><span>Export from ' +
+      esc(when(st.ts)) +
       (age > 86400
         ? ' <span class="pill warn">' + CP.fmtDur(age) + " old</span>"
         : "") +
-      "</div></div>" +
-      '<div class="row">' +
+      "</span>" +
       (CAN_CLIP
-        ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>'
-        : "") +
-      '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new export</button></div></header>' +
-      '<div class="kpis">' +
-      kpi(
-        "Max TH" + st.th + " (builders)",
-        sch.capEnd.builder ? day(sch.capEnd.builder) : "—",
-        sch.builders +
-          " builders · " +
-          v.settings.maxHeroes +
-          " heroes at once",
-      ) +
-      kpi(
-        "Lab done",
-        sch.laneEnd.lab ? day(sch.laneEnd.lab) : "—",
-        "every queued research",
-      ) +
-      kpi(
-        "Pets done",
-        sch.laneEnd.pet ? day(sch.laneEnd.pet) : "—",
-        "Pet House queue",
-      ) +
-      kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps") +
-      "</div></section>";
-    const fxOn = d.fx.used.filter(function (u) {
-      return u.on;
-    });
-    if (fxOn.length || d.fx.auto.length)
-      html +=
-        '<section class="panel"><header><h2>Items used</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
-        fxOn
-          .map(function (u) {
-            return '<span class="pill fx">' + esc(u.def.n) + "</span>";
-          })
-          .concat(
-            d.fx.auto.map(function (a) {
-              return (
-                '<span class="pill fx">' + esc(a.n) + " L" + a.lvl + "</span>"
-              );
-            }),
-          )
-          .join(" ") +
-        '</div><p class="tiny muted">Counted in the dates on this page.</p></section>';
+        ? '<button class="btn sm" data-act="pasteClip">Paste new</button>'
+        : '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new</button>') +
+      "</div>";
+    html += workersHtml(d) + dayAgendaHtml(d);
     const nowMs = Date.now();
     const freeTxt = freeSummary(freeNow(d), ["builder", "lab", "pet"]);
     html +=
@@ -149,6 +95,7 @@ function pHome(d, v) {
     html += runningHtml(d, v, running);
   } else if (cur === "progress") {
     html +=
+      doneByHtml(d, v) +
       '<div class="grid2">' +
       progPanel(d, v, "h") +
       (st.bh ? progPanel(d, v, "b") : "") +
@@ -157,6 +104,57 @@ function pHome(d, v) {
     html += changesHtml(d, v);
   }
   return html;
+}
+// Progress: when each queue is done with the plan as it stands (moved here from Overview).
+function doneByHtml(d, v) {
+  const sch = d.sch,
+    st = d.state;
+  const heroesBehind = d.sum.rows
+    .filter(function (r) {
+      return r.cat === "hero" && r.v === "h";
+    })
+    .reduce(function (s2, r) {
+      return s2 + r.behind;
+    }, 0);
+  const hall = sch.tasks.find(function (t) {
+    return t.hall && t.lane === "builder";
+  });
+  const k = [];
+  if (sch.capEnd.builder)
+    k.push(
+      kpi(
+        "Max TH" + st.th + " (builders)",
+        day(sch.capEnd.builder),
+        sch.builders +
+          " builders · " +
+          v.settings.maxHeroes +
+          " heroes at once",
+      ),
+    );
+  if (hall)
+    k.push(
+      kpi("Town Hall " + hall.to, day(hall.end), "started " + day(hall.start)),
+    );
+  if (sch.laneEnd.lab)
+    k.push(
+      kpi("Laboratory done", day(sch.laneEnd.lab), "every queued research"),
+    );
+  if (sch.laneEnd.pet)
+    k.push(kpi("Pets done", day(sch.laneEnd.pet), "Pet House queue"));
+  k.push(kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps"));
+  if (sch.capEnd.bb)
+    k.push(
+      kpi("Builder Base done", day(sch.capEnd.bb), "BH" + st.bh + " builders"),
+    );
+  if (sch.laneEnd.bblab)
+    k.push(
+      kpi("Star Lab done", day(sch.laneEnd.bblab), "every queued research"),
+    );
+  return (
+    '<section class="panel"><header><h2>When it\'s done</h2><span class="sub">with your Plan and Rules</span></header><div class="kpis">' +
+    k.join("") +
+    "</div></section>"
+  );
 }
 // Overview: what happens in the next 24 hours in this village: upgrades finishing (with what starts after), planned
 // starts that don't follow a finish, and your own reminders (overdue ones too). Grouped Today / Tomorrow.
@@ -284,8 +282,9 @@ function workersHtml(d) {
           (t.from === 0 ? "(build new)" : t.from + " → " + t.to)
         : "nothing ready in your queue";
     }
+    const fxs = laneFx(d, lane, now);
     return (
-      '<li><button class="wk' +
+      '<li class="wkrow"><button class="wk' +
       (ok ? " ok" : " idle") +
       '" data-act="sub" data-page="home" data-v="running" aria-label="' +
       esc(L[1] + ": " + state + (more ? ", " + more : "")) +
@@ -303,7 +302,24 @@ function workersHtml(d) {
           ) +
           "</span>"
         : "") +
-      "</span></button></li>"
+      "</span>" +
+      (fxs.length
+        ? '<span class="wfx">' +
+          fxs
+            .map(function (x) {
+              return '<span class="pill fx">' + esc(x) + "</span>";
+            })
+            .join("") +
+          "</span>"
+        : "") +
+      "</button>" +
+      '<button class="btn icon wkadd" data-act="magicNew" data-lane="' +
+      lane +
+      '" aria-label="Add a magic item or helper used on ' +
+      esc(L[1]) +
+      '" title="Add item used">' +
+      icon('<path d="M12 5v14M5 12h14"/>') +
+      "</button></li>"
     );
   });
   return (
@@ -317,6 +333,37 @@ function workersHtml(d) {
     (idle ? staleNote(d) : "") +
     "</section>"
   );
+}
+// Magic items working on a lane right now: potions until their hour ends (or from when they start), helpers on
+// their upgrade. Shown as pills on the Workers rows.
+function laneFx(d, lane, now) {
+  const out = [];
+  d.fx.used.forEach(function (u) {
+    if (!u.on) return;
+    const def = u.def,
+      m = u.m;
+    if (def.kind === "boost") {
+      const lanes = def.pickLane && m.lane ? [m.lane] : def.lanes;
+      if (lanes.indexOf(lane) < 0) return;
+      const item = Object.keys(CP.MAGIC).find(function (k) {
+        return CP.MAGIC[k] === def;
+      });
+      const b = CP.boostOf(item, m, def.pickLane ? null : APP.ov.magic);
+      const end = m.at + b.mins * 60000;
+      if (end <= now) return;
+      out.push(
+        def.n +
+          (m.at > now
+            ? " from " + tf.format(new Date(m.at))
+            : " · " + CP.fmtDur((end - now) / 1000) + " left"),
+      );
+    } else if (def.kind === "helper" && def.lanes[0] === lane)
+      out.push(def.n + " L" + (+m.lvl || 1));
+  });
+  d.fx.auto.forEach(function (a) {
+    if (CP.HELPERS[a.helper].lane === lane) out.push(a.n + " L" + a.lvl);
+  });
+  return out;
 }
 const RUN_LANES = [
   ["builder", "Builders"],

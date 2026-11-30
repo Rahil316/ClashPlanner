@@ -1,26 +1,22 @@
-// ---------- Items used (Plan) ----------
+// ---------- Magic items (Plan) ----------
 // Magic items you used since the export (potions, books, hammers, helpers) change the timeline. The export can't show
 // them, so they're logged here per village (v.magic) and fed to the scheduler via CP.magicEffects in deriveFor().
 // Helpers assigned in game are read from the export and counted automatically (setting autoHelpers).
+// Books and hammers aren't logged: they finish an upgrade outright, and the next export shows it. Only items that
+// change how fast running upgrades go are tracked (potions, helpers, other boosts). Older logs with books still count.
 const MAGIC_GROUPS = [
   ["Potions", ["builderPotion", "researchPotion", "petPotion", "clockPotion"]],
-  [
-    "Books",
-    [
-      "bookBuilding",
-      "bookFighting",
-      "bookSpells",
-      "bookHeroes",
-      "bookEverything",
-    ],
-  ],
-  [
-    "Hammers",
-    ["hammerBuilding", "hammerFighting", "hammerSpells", "hammerHeroes"],
-  ],
   ["Helpers", ["apprentice", "assistant"]],
   ["Other", ["otherBoost"]],
 ];
+// What can be logged from a worker's + button on Overview.
+const LANE_ITEMS = {
+  builder: ["builderPotion", "apprentice", "otherBoost"],
+  lab: ["researchPotion", "assistant", "otherBoost"],
+  pet: ["petPotion", "otherBoost"],
+  bb: ["clockPotion", "otherBoost"],
+  bblab: ["clockPotion", "otherBoost"],
+};
 const HELPER_CATS = {
   builder: [
     "hero",
@@ -126,22 +122,96 @@ function magicTargets(d, def, at) {
   });
   return out;
 }
+// Plan → Magic items: what you have (Inventory), what's working now (In effect) and where your items would save the
+// most time (Recommended).
 function magicHtml(d, v) {
+  return (
+    magicInvHtml(v) + magicOnHtml(d, v) + magicRecoHtml(d, v) + magicOldHtml(d)
+  );
+}
+// The export doesn't carry the magic items you own, so they're counted by hand here (v.profile.items, by name).
+const INV_GROUPS = [
+  [
+    "Potions",
+    ["Builder Potion", "Research Potion", "Pet Potion", "Clock Tower Potion"],
+  ],
+  [
+    "Books",
+    [
+      "Book of Building",
+      "Book of Fighting",
+      "Book of Spells",
+      "Book of Heroes",
+      "Book of Everything",
+    ],
+  ],
+  [
+    "Hammers",
+    [
+      "Hammer of Building",
+      "Hammer of Fighting",
+      "Hammer of Spells",
+      "Hammer of Heroes",
+    ],
+  ],
+  ["Other", ["Wall Ring", "Hero Potion"]],
+];
+function magicInvHtml(v) {
+  const inv = v.profile.items;
+  const total = INV_GROUPS.reduce(function (n, g) {
+    return (
+      n +
+      g[1].reduce(function (m, k) {
+        return m + (+inv[k] || 0);
+      }, 0)
+    );
+  }, 0);
+  return (
+    '<section class="panel"><header><h2>Inventory</h2><span class="sub">' +
+    (total ? total + " items" : "not in the export, so count them here") +
+    "</span></header>" +
+    INV_GROUPS.map(function (g) {
+      return (
+        '<h3 class="small muted invh">' +
+        esc(g[0]) +
+        '</h3><div class="invgrid">' +
+        g[1]
+          .map(function (n) {
+            return (
+              '<label class="invrow" for="mi-' +
+              n.replace(/\W/g, "") +
+              '"><span>' +
+              esc(n) +
+              '</span><input type="number" min="0" inputmode="numeric" id="mi-' +
+              n.replace(/\W/g, "") +
+              '" data-mi="' +
+              esc(n) +
+              '" value="' +
+              esc(inv[n] || "") +
+              '" placeholder="0"></label>'
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    }).join("") +
+    boostEditHtml() +
+    "</section>"
+  );
+}
+function magicOnHtml(d, v) {
   const st = d.state;
   const fx = d.fx;
   const on = fx.used.filter(function (u) {
     return u.on;
   });
-  const old = fx.used.filter(function (u) {
-    return !u.on;
-  });
   const auto = v.settings.autoHelpers !== "off";
   let h =
-    '<section class="panel"><header><div><h1>Items used</h1><div class="sub">Magic items used since the export from ' +
+    '<section class="panel"><header><h2>In effect</h2><button class="btn sm primary" data-act="magicNew">Add item used</button></header>' +
+    '<p class="small muted">Potions and helpers since the export from ' +
     esc(when(st.ts)) +
-    ". They move your timeline, start-next suggestions and reminders.</div></div>" +
-    '<button class="btn primary" data-act="magicNew">Add item used</button></header>';
-  // What the items change, lane by lane, against the same plan without them.
+    ". They move your timeline, start-next suggestions and reminders. Books and hammers aren't needed here: they finish the upgrade, and your next export shows it.</p>";
+  // How much sooner each queue finishes than the same plan without them.
   if (on.length || fx.auto.length) {
     const base = CP.schedule(
       st,
@@ -150,125 +220,287 @@ function magicHtml(d, v) {
       Object.assign({}, d.settings, { effects: null }),
       d.sum,
     );
-    const rows = ["builder", "lab", "pet", "bb", "bblab"].filter(function (l) {
-      return (
-        base.laneEnd[l] &&
-        d.sch.laneEnd[l] &&
-        base.laneEnd[l] - d.sch.laneEnd[l] >= 60000
+    const gain = ["builder", "lab", "pet", "bb", "bblab"]
+      .filter(function (l) {
+        return (
+          base.laneEnd[l] &&
+          d.sch.laneEnd[l] &&
+          base.laneEnd[l] - d.sch.laneEnd[l] >= 60000
+        );
+      })
+      .map(function (l) {
+        return (
+          LANE_LABEL[l] +
+          " " +
+          CP.fmtDur((base.laneEnd[l] - d.sch.laneEnd[l]) / 1000) +
+          " sooner"
+        );
+      });
+    if (gain.length)
+      h += '<p class="small"><b>' + esc(gain.join(" · ")) + "</b></p>";
+  }
+  const rows = on.map(function (u) {
+    const m = u.m;
+    const missed = m.target && !d.sch.applied[m.target];
+    return (
+      '<div class="li">' +
+      catIcon(u.def.kind === "helper" ? "helper" : "spell", "sm") +
+      '<div><div class="t">' +
+      esc(u.def.n) +
+      '</div><div class="s">' +
+      esc(when(m.at)) +
+      " · " +
+      esc(magicWhat(u.def, m)) +
+      "</div>" +
+      (missed
+        ? '<div class="s"><span class="pill warn">not counted</span> That upgrade isn\'t in the plan any more. Remove this, or import a fresh export.</div>'
+        : "") +
+      '</div><div class="r"><button class="btn sm" data-act="magicDel" data-id="' +
+      esc(m.id) +
+      '" aria-label="Remove ' +
+      esc(u.def.n) +
+      '">Remove</button></div></div>'
+    );
+  });
+  if (auto)
+    fx.auto.forEach(function (a) {
+      const r = d.sum.rows.find(function (x) {
+        return x.id === a.id;
+      });
+      rows.push(
+        '<div class="li">' +
+          catIcon("helper", "sm") +
+          '<div><div class="t">' +
+          esc(a.n) +
+          ' <span class="muted">L' +
+          a.lvl +
+          ' · from your export</span></div><div class="s">On ' +
+          esc(r ? r.name : a.id) +
+          " " +
+          a.from +
+          " → " +
+          (a.from + 1) +
+          " · " +
+          a.lvl +
+          " h off per day · next help " +
+          esc(when(a.first)) +
+          '</div></div><div class="r"></div></div>',
       );
     });
-    h += rows.length
-      ? '<div class="kpis">' +
-        rows
-          .map(function (l) {
-            return kpi(
-              LANE_LABEL[l] + " queue done",
-              day(d.sch.laneEnd[l]),
-              CP.fmtDur((base.laneEnd[l] - d.sch.laneEnd[l]) / 1000) +
-                " sooner",
+  h += rows.length
+    ? '<div class="list">' + rows.join("") + "</div>"
+    : '<p class="muted small">Nothing in effect. Used a potion or moved a helper in game after the export? Add it so the plan counts it.</p>';
+  h +=
+    '<label class="optrow small" for="auto-helpers"><span></span><span>Count helpers assigned in the export (their level in hours off their upgrade, once a day)</span><input type="checkbox" id="auto-helpers" data-change="autoHelpers"' +
+    (auto ? " checked" : "") +
+    "></label>";
+  return h + "</section>";
+}
+// Where the items you own would do the most: books on the longest running upgrade, hammers on the longest next
+// level, potions when every worker they speed up is busy.
+const HAMMER_BOOK = {
+  "Hammer of Building": "building",
+  "Hammer of Fighting": "fighting",
+  "Hammer of Spells": "spells",
+  "Hammer of Heroes": "heroes",
+};
+const BOOK_KIND = {
+  "Book of Building": "building",
+  "Book of Fighting": "fighting",
+  "Book of Spells": "spells",
+  "Book of Heroes": "heroes",
+  "Book of Everything": "everything",
+};
+const POTION_LANES = {
+  builderPotion: ["builder"],
+  researchPotion: ["lab"],
+  petPotion: ["pet"],
+  clockPotion: ["bb", "bblab"],
+};
+function magicReco(d, v) {
+  const inv = v.profile.items;
+  const f = freeNow(d);
+  const now = Date.now();
+  const out = [];
+  Object.keys(POTION_LANES).forEach(function (k) {
+    const def = CP.MAGIC[k];
+    const n = +inv[def.n] || 0;
+    if (!n) return;
+    const b = CP.boostOf(k, {}, APP.ov.magic);
+    const lanes = POTION_LANES[k].filter(function (l) {
+      return f[l];
+    });
+    if (!lanes.length) return;
+    const slots = lanes.reduce(function (s2, l) {
+      return s2 + f[l].slots;
+    }, 0);
+    const busy = lanes.reduce(function (s2, l) {
+      return s2 + f[l].busy;
+    }, 0);
+    // A job that ends inside the potion's time only gets the part before it ends.
+    const save = d.sch.tasks
+      .filter(function (t) {
+        return t.running && lanes.indexOf(t.lane) >= 0 && t.end > now;
+      })
+      .reduce(function (s2, t) {
+        return s2 + Math.min((b.x - 1) * b.mins * 60, (t.end - now) / 1000);
+      }, 0);
+    const full = slots * (b.x - 1) * b.mins * 60;
+    const all = busy >= slots;
+    out.push({
+      n: def.n,
+      have: n,
+      icon: "spell",
+      lane: lanes[0],
+      now: all,
+      secs: all ? save : full,
+      what: all
+        ? "Good time now: all " +
+          (slots > 1 ? slots + " " : "") +
+          LANE_LABEL[lanes[0]].toLowerCase() +
+          (lanes.length > 1 ? " and Star Lab" : "") +
+          " busy. Saves about " +
+          CP.fmtDur(save) +
+          " of work."
+        : (slots === 1
+            ? "Use once the " +
+              LANE_LABEL[lanes[0]] +
+              " is busy (it's free now)."
+            : "Wait until every builder is busy (" +
+              (slots - busy) +
+              " free now).") +
+          " Then it saves up to " +
+          CP.fmtDur(full) +
+          ".",
+    });
+  });
+  Object.keys(BOOK_KIND).forEach(function (n) {
+    const have = +inv[n] || 0;
+    if (!have) return;
+    const opts = CP.bookOptions(BOOK_KIND[n], d.sum, d.settings);
+    const o =
+      opts.find(function (x) {
+        return x.running;
+      }) || opts[0];
+    if (!o) return;
+    out.push({
+      n: n,
+      have: have,
+      icon: "equipment",
+      now: !!o.running,
+      secs: o.secs,
+      what:
+        (o.running
+          ? "Use on "
+          : o.later
+            ? "Save it for "
+            : "Start, then use on ") +
+        o.name +
+        " " +
+        o.from +
+        " → " +
+        o.to +
+        (o.running ? " (upgrading now)" : "") +
+        ". Saves " +
+        CP.fmtDur(o.secs) +
+        ".",
+    });
+  });
+  Object.keys(HAMMER_BOOK).forEach(function (n) {
+    const have = +inv[n] || 0;
+    if (!have) return;
+    const o = CP.bookOptions(HAMMER_BOOK[n], d.sum, d.settings).filter(
+      function (x) {
+        return !x.running && !x.later;
+      },
+    )[0];
+    if (!o) return;
+    out.push({
+      n: n,
+      have: have,
+      icon: "equipment",
+      now: true,
+      secs: o.secs,
+      what:
+        "Use on " +
+        o.name +
+        " " +
+        o.from +
+        " → " +
+        o.to +
+        ": done at once, no builder needed. Saves " +
+        CP.fmtDur(o.secs) +
+        ".",
+    });
+  });
+  if (+inv["Wall Ring"] > 0)
+    out.push({
+      n: "Wall Ring",
+      have: +inv["Wall Ring"],
+      icon: "wall",
+      now: false,
+      secs: 0,
+      what: "Each one upgrades a wall piece. Tools → Wall calculator shows how many you'd need.",
+    });
+  return out.sort(function (a, b2) {
+    return b2.now - a.now || b2.secs - a.secs;
+  });
+}
+function magicRecoHtml(d, v) {
+  const rs = magicReco(d, v);
+  return (
+    '<section class="panel"><header><h2>Recommended use</h2><span class="sub">for your inventory</span></header>' +
+    (rs.length
+      ? '<div class="list">' +
+        rs
+          .map(function (r) {
+            return (
+              '<div class="li' +
+              (r.lane ? " lane-" + r.lane : "") +
+              '">' +
+              catIcon(r.icon, "sm") +
+              '<div><div class="t">' +
+              esc(r.n) +
+              ' <span class="muted">×' +
+              r.have +
+              "</span>" +
+              (r.now ? ' <span class="pill max">use now</span>' : "") +
+              '</div><div class="s">' +
+              esc(r.what) +
+              "</div></div></div>"
             );
           })
           .join("") +
-        "</div>"
-      : "";
-  }
-  h +=
-    '<div class="list">' +
-    (on.length
-      ? on
-          .map(function (u) {
-            const m = u.m;
-            const missed = m.target && !d.sch.applied[m.target];
-            return (
-              '<div class="li">' +
-              catIcon(
-                u.def.kind === "helper"
-                  ? "helper"
-                  : u.def.kind === "boost"
-                    ? "spell"
-                    : "equipment",
-              ) +
-              '<div><div class="t">' +
-              esc(u.def.n) +
-              '</div><div class="s">' +
-              esc(when(m.at)) +
-              " · " +
-              esc(magicWhat(u.def, m)) +
-              "</div>" +
-              (missed
-                ? '<div class="s"><span class="pill warn">not counted</span> That upgrade isn\'t in the plan any more. Remove this, or import a fresh export.</div>'
-                : "") +
-              '</div><div class="r"><button class="btn sm" data-act="magicDel" data-id="' +
-              esc(m.id) +
-              '" aria-label="Remove ' +
-              esc(u.def.n) +
-              '">Remove</button></div></div>'
-            );
-          })
-          .join("")
-      : '<p class="muted small">Nothing logged since this export. Used a potion, book, hammer or moved a helper in game? Add it so the plan counts it.</p>') +
-    "</div></section>";
-  // Helpers from the export.
-  h +=
-    '<section class="panel"><header><h2>Helpers from your export</h2><label class="row small" for="auto-helpers"><input type="checkbox" id="auto-helpers" data-change="autoHelpers"' +
-    (auto ? " checked" : "") +
-    "> Count them</label></header>";
-  if (!auto)
-    h +=
-      "<p class=\"small muted\">Helpers aren't counted. Turn this on to take their daily hours off the upgrades they're assigned to.</p>";
-  else if (fx.auto.length)
-    h +=
-      '<div class="list">' +
-      fx.auto
-        .map(function (a) {
-          const r = d.sum.rows.find(function (x) {
-            return x.id === a.id;
-          });
-          return (
-            '<div class="li">' +
-            catIcon("helper") +
-            '<div><div class="t">' +
-            esc(a.n) +
-            ' <span class="muted">L' +
-            a.lvl +
-            '</span></div><div class="s">On ' +
-            esc(r ? r.name : a.id) +
-            " " +
-            a.from +
-            " → " +
-            (a.from + 1) +
-            " · " +
-            a.lvl +
-            " h off per day · next help " +
-            esc(when(a.first)) +
-            '</div></div><div class="r"></div></div>'
-          );
-        })
-        .join("") +
-      "</div>";
-  else
-    h +=
-      "<p class=\"small muted\">The export doesn't show Builder's Apprentice or Lab Assistant assigned to anything. If you assigned one after the export, add it above.</p>";
-  h +=
-    '<p class="tiny muted">Each helper works once a day on its upgrade: its level in hours, until the upgrade is done. A helper you add above replaces what the export shows for it.</p></section>';
-  if (old.length)
-    h +=
-      '<section class="panel"><header><h2>Already in your export</h2><button class="btn sm" data-act="magicClearOld">Clear these</button></header><p class="small muted">Used before the export was copied, so its timers already include them.</p><div class="list">' +
-      old
-        .map(function (u) {
-          return (
-            '<div class="li done"><span class="dot"></span><div><div class="t">' +
-            esc(u.def.n) +
-            '</div><div class="s">' +
-            esc(when(u.m.at)) +
-            " · " +
-            esc(magicWhat(u.def, u.m)) +
-            '</div></div><div class="r"></div></div>'
-          );
-        })
-        .join("") +
-      "</div></section>";
-  return h;
+        "</div>" +
+        staleNote(d)
+      : '<p class="muted small">Count your potions, books and hammers under Inventory and this shows where each saves the most time.</p>') +
+    "</section>"
+  );
+}
+function magicOldHtml(d) {
+  const old = d.fx.used.filter(function (u) {
+    return !u.on;
+  });
+  if (!old.length) return "";
+  return (
+    '<section class="panel"><header><h2>Already in your export</h2><button class="btn sm" data-act="magicClearOld">Clear these</button></header><p class="small muted">Used before the export was copied, so its timers already include them.</p><div class="list">' +
+    old
+      .map(function (u) {
+        return (
+          '<div class="li done">' +
+          catIcon(u.def.kind === "helper" ? "helper" : "spell", "sm") +
+          '<div><div class="t">' +
+          esc(u.def.n) +
+          '</div><div class="s">' +
+          esc(when(u.m.at)) +
+          " · " +
+          esc(magicWhat(u.def, u.m)) +
+          '</div></div><div class="r"></div></div>'
+        );
+      })
+      .join("") +
+    "</div></section>"
+  );
 }
 // The add form keeps its draft in ui.mf so changing the item can redraw the fields that depend on it.
 function magicForm(draft) {
@@ -278,6 +510,7 @@ function magicForm(draft) {
     { item: "builderPotion", at: Date.now(), target: "", lane: "builder" },
     draft || ui.mf || {},
   ));
+  const only = mf.forLane ? LANE_ITEMS[mf.forLane] : null;
   const def = CP.MAGIC[mf.item];
   const local = new Date(mf.at - new Date(mf.at).getTimezoneOffset() * 60000)
     .toISOString()
@@ -285,11 +518,15 @@ function magicForm(draft) {
   let f =
     '<label class="f" style="grid-column:1/-1"><span>Item</span><select id="mf-item" data-change="mfItem">' +
     MAGIC_GROUPS.map(function (g) {
+      const ks = g[1].filter(function (k) {
+        return !only || only.indexOf(k) >= 0;
+      });
+      if (!ks.length) return "";
       return (
         '<optgroup label="' +
         esc(g[0]) +
         '">' +
-        g[1]
+        ks
           .map(function (k) {
             const n = CP.MAGIC[k].n;
             const have = +(v.profile.items[n] || 0);
@@ -313,7 +550,7 @@ function magicForm(draft) {
     esc(local) +
     '"></label>';
   if (def.kind === "boost") {
-    if (def.pickLane)
+    if (def.pickLane && !mf.forLane)
       f +=
         '<label class="f"><span>Speeds up</span><select id="mf-lane">' +
         ["builder", "lab", "pet", "bb", "bblab"]
@@ -330,7 +567,7 @@ function magicForm(draft) {
           })
           .join("") +
         "</select></label>";
-    // Known items: their speed and length are fixed (edit them in Tools → Magic items); only "Other boost" asks.
+    // Known items: their speed and length are fixed (edit them in Plan → Magic items); only "Other boost" asks.
     if (def.pickLane)
       f +=
         '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
@@ -381,14 +618,18 @@ function magicForm(draft) {
       ? def.pickLane
         ? "Speeds up every upgrade running there for that time."
         : magicWhat(def, {}) +
-          ": speeds up every upgrade running there. Different in your game? Change it in Tools → Magic items."
+          ": speeds up every upgrade running there. Different in your game? Change it in Plan → Magic items."
       : def.kind === "helper"
         ? "From this time, takes its level in hours off that upgrade once a day until it's done."
         : def.idle
           ? "That copy goes up one level at once, without using a builder or the lab."
           : "That upgrade counts as done at the time you used it.";
   sheet(
-    '<header><h2>Add item used</h2><button class="btn sm" data-act="closeSheet">Close</button></header><div class="fields">' +
+    "<header><h2>" +
+      (mf.forLane
+        ? "Item used · " + esc(LANE_LABEL[mf.forLane])
+        : "Add item used") +
+      '</h2><button class="btn sm" data-act="closeSheet">Close</button></header><div class="fields">' +
       f +
       '</div><p class="small muted">' +
       esc(hint) +
@@ -426,7 +667,7 @@ function magicSave() {
     if (def.pickLane) {
       rec.x = +mf.x || def.x;
       rec.mins = +mf.mins || def.mins;
-      rec.lane = mf.lane || "builder";
+      rec.lane = mf.forLane || mf.lane || "builder";
     }
   } else {
     if (!mf.target) {

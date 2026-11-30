@@ -17,7 +17,7 @@ function pPlan(d, v) {
   let html = subtabs("plan", [
     ["queue", "Queue"],
     ["timeline", "Timeline"],
-    ["magic", "Items used", fxOn || undefined],
+    ["magic", "Magic items", fxOn || undefined],
     ["rules", "Rules"],
   ]);
   if (cur === "magic") return html + magicHtml(d, v);

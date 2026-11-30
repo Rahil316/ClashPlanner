@@ -171,7 +171,10 @@ document.addEventListener("click", function (ev) {
       break;
     case "magicNew":
       ui.mf = null;
-      magicForm();
+      // From a Workers row: only the items that work on that worker.
+      magicForm(
+        lane ? { forLane: lane, item: LANE_ITEMS[lane][0], lane: lane } : null,
+      );
       break;
     case "magicSave":
       magicSave();
@@ -314,10 +317,6 @@ document.addEventListener("click", function (ev) {
       );
       break;
     }
-    case "toolBook":
-      ui.toolBook = b.getAttribute("data-v");
-      render();
-      break;
     case "remNew":
       remForm(null);
       break;
@@ -697,6 +696,7 @@ document.addEventListener("change", function (ev) {
   if (t.hasAttribute("data-mi")) {
     v.profile.items[t.getAttribute("data-mi")] = +t.value || 0;
     save();
+    render(); // Recommended use follows the counts
     return;
   }
   if (t.hasAttribute("data-vfield")) {
@@ -750,7 +750,7 @@ document.addEventListener("change", function (ev) {
       break;
     case "mfItem": {
       const mf = magicRead();
-      magicForm({ item: mf.item, at: mf.at });
+      magicForm({ item: mf.item, at: mf.at, forLane: mf.forLane });
       break;
     }
     case "autoHelpers":

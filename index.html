@@ -2255,7 +2255,7 @@ th .ri {
   white-space: nowrap;
 }
 
-/* Tools → Magic items: potion effects, folded away */
+/* Plan → Magic items: potion effects, folded away */
 .boostedit {
   margin-top: 6px;
   border-top: 1px solid var(--line);
@@ -2367,6 +2367,86 @@ th .ri {
 .filtbtn .badge {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+/* Workers rows: the row (tap → Running) and a + button to log an item used on that worker */
+.workers .wkrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.workers .wkrow .wk {
+  flex: 1;
+  min-width: 0;
+}
+
+.workers .wk {
+  grid-template-areas: "mark t" "mark s" "mark fx";
+}
+
+.workers .wfx {
+  grid-area: fx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.workers .wkadd {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.workers .wkadd svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Slim export line at the top of Overview */
+.expbar .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.expbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+/* Plan → Magic items → Inventory: label and a small number box per item, two columns on wider screens */
+.invh {
+  margin: 8px 0 2px;
+}
+
+.invgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 16px;
+}
+
+.invrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.invrow input {
+  width: 72px;
+  text-align: right;
 }
 
     </style>
@@ -5047,7 +5127,7 @@ const MAGIC = {
   },
 };
 const LAB_SECS = { units: 1, spells: 1, siege_machines: 1 };
-// What a boost item does: the user's edited values (Tools → Magic items, opts.boosts), else the catalogue's.
+// What a boost item does: the user's edited values (Plan → Magic items, opts.boosts), else the catalogue's.
 // "Other boost" has no known value, so its speed and minutes come from the log entry.
 function boostOf(item, m, boosts) {
   const def = MAGIC[item];
@@ -6186,7 +6266,6 @@ let ui = {
   mapF: "all",
   mapV: "all",
   mapQ: "",
-  toolBook: "building",
   diffA: null,
   diffB: null,
   planLane: "builder",
@@ -6477,7 +6556,7 @@ function deriveFor(vid) {
     nextHall: s.nextHall !== "off",
     manual: v.manual,
   };
-  // Magic items used since the export, plus helpers the export shows assigned (Plan → Items used).
+  // Magic items used since the export, plus helpers the export shows assigned (Plan → Magic items).
   const fx = CP.magicEffects(state, v.magic, {
     autoHelpers: s.autoHelpers !== "off",
     boosts: APP.ov.magic,
@@ -7437,74 +7516,20 @@ function pHome(d, v) {
       '). <a href="#database" data-act="dbView" data-v="health">Name them in Database</a> so they show up properly.</div>';
   if (cur === "overview") {
     const next = nextFree(d);
-    const heroesBehind = sum.rows
-      .filter(function (r) {
-        return r.cat === "hero" && r.v === "h";
-      })
-      .reduce(function (s2, r) {
-        return s2 + r.behind;
-      }, 0);
     const age = (Date.now() - st.ts) / 1000;
-    html += workersHtml(d) + dayAgendaHtml(d);
+    // One slim line for the export; the village name and tag are in the header, the dates in Progress.
     html +=
-      '<section class="panel"><header><div><h1>' +
-      esc(v.name) +
-      '</h1><div class="sub">' +
-      esc(st.tag) +
-      " · Town Hall " +
-      st.th +
-      (st.bh ? " · Builder Hall " + st.bh : "") +
-      " · export from " +
-      when(st.ts) +
+      '<div class="expbar"><span>Export from ' +
+      esc(when(st.ts)) +
       (age > 86400
         ? ' <span class="pill warn">' + CP.fmtDur(age) + " old</span>"
         : "") +
-      "</div></div>" +
-      '<div class="row">' +
+      "</span>" +
       (CAN_CLIP
-        ? '<button class="btn sm primary" data-act="pasteClip">Paste export</button>'
-        : "") +
-      '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new export</button></div></header>' +
-      '<div class="kpis">' +
-      kpi(
-        "Max TH" + st.th + " (builders)",
-        sch.capEnd.builder ? day(sch.capEnd.builder) : "—",
-        sch.builders +
-          " builders · " +
-          v.settings.maxHeroes +
-          " heroes at once",
-      ) +
-      kpi(
-        "Lab done",
-        sch.laneEnd.lab ? day(sch.laneEnd.lab) : "—",
-        "every queued research",
-      ) +
-      kpi(
-        "Pets done",
-        sch.laneEnd.pet ? day(sch.laneEnd.pet) : "—",
-        "Pet House queue",
-      ) +
-      kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps") +
-      "</div></section>";
-    const fxOn = d.fx.used.filter(function (u) {
-      return u.on;
-    });
-    if (fxOn.length || d.fx.auto.length)
-      html +=
-        '<section class="panel"><header><h2>Items used</h2><a class="btn sm" href="#plan/magic" data-act="magicGo">Change</a></header><div class="row">' +
-        fxOn
-          .map(function (u) {
-            return '<span class="pill fx">' + esc(u.def.n) + "</span>";
-          })
-          .concat(
-            d.fx.auto.map(function (a) {
-              return (
-                '<span class="pill fx">' + esc(a.n) + " L" + a.lvl + "</span>"
-              );
-            }),
-          )
-          .join(" ") +
-        '</div><p class="tiny muted">Counted in the dates on this page.</p></section>';
+        ? '<button class="btn sm" data-act="pasteClip">Paste new</button>'
+        : '<button class="btn sm" data-act="goSub" data-tab="files" data-v="import">Import new</button>') +
+      "</div>";
+    html += workersHtml(d) + dayAgendaHtml(d);
     const nowMs = Date.now();
     const freeTxt = freeSummary(freeNow(d), ["builder", "lab", "pet"]);
     html +=
@@ -7550,6 +7575,7 @@ function pHome(d, v) {
     html += runningHtml(d, v, running);
   } else if (cur === "progress") {
     html +=
+      doneByHtml(d, v) +
       '<div class="grid2">' +
       progPanel(d, v, "h") +
       (st.bh ? progPanel(d, v, "b") : "") +
@@ -7558,6 +7584,57 @@ function pHome(d, v) {
     html += changesHtml(d, v);
   }
   return html;
+}
+// Progress: when each queue is done with the plan as it stands (moved here from Overview).
+function doneByHtml(d, v) {
+  const sch = d.sch,
+    st = d.state;
+  const heroesBehind = d.sum.rows
+    .filter(function (r) {
+      return r.cat === "hero" && r.v === "h";
+    })
+    .reduce(function (s2, r) {
+      return s2 + r.behind;
+    }, 0);
+  const hall = sch.tasks.find(function (t) {
+    return t.hall && t.lane === "builder";
+  });
+  const k = [];
+  if (sch.capEnd.builder)
+    k.push(
+      kpi(
+        "Max TH" + st.th + " (builders)",
+        day(sch.capEnd.builder),
+        sch.builders +
+          " builders · " +
+          v.settings.maxHeroes +
+          " heroes at once",
+      ),
+    );
+  if (hall)
+    k.push(
+      kpi("Town Hall " + hall.to, day(hall.end), "started " + day(hall.start)),
+    );
+  if (sch.laneEnd.lab)
+    k.push(
+      kpi("Laboratory done", day(sch.laneEnd.lab), "every queued research"),
+    );
+  if (sch.laneEnd.pet)
+    k.push(kpi("Pets done", day(sch.laneEnd.pet), "Pet House queue"));
+  k.push(kpi("Hero levels left", heroesBehind, "to TH" + st.th + " caps"));
+  if (sch.capEnd.bb)
+    k.push(
+      kpi("Builder Base done", day(sch.capEnd.bb), "BH" + st.bh + " builders"),
+    );
+  if (sch.laneEnd.bblab)
+    k.push(
+      kpi("Star Lab done", day(sch.laneEnd.bblab), "every queued research"),
+    );
+  return (
+    '<section class="panel"><header><h2>When it\'s done</h2><span class="sub">with your Plan and Rules</span></header><div class="kpis">' +
+    k.join("") +
+    "</div></section>"
+  );
 }
 // Overview: what happens in the next 24 hours in this village: upgrades finishing (with what starts after), planned
 // starts that don't follow a finish, and your own reminders (overdue ones too). Grouped Today / Tomorrow.
@@ -7685,8 +7762,9 @@ function workersHtml(d) {
           (t.from === 0 ? "(build new)" : t.from + " → " + t.to)
         : "nothing ready in your queue";
     }
+    const fxs = laneFx(d, lane, now);
     return (
-      '<li><button class="wk' +
+      '<li class="wkrow"><button class="wk' +
       (ok ? " ok" : " idle") +
       '" data-act="sub" data-page="home" data-v="running" aria-label="' +
       esc(L[1] + ": " + state + (more ? ", " + more : "")) +
@@ -7704,7 +7782,24 @@ function workersHtml(d) {
           ) +
           "</span>"
         : "") +
-      "</span></button></li>"
+      "</span>" +
+      (fxs.length
+        ? '<span class="wfx">' +
+          fxs
+            .map(function (x) {
+              return '<span class="pill fx">' + esc(x) + "</span>";
+            })
+            .join("") +
+          "</span>"
+        : "") +
+      "</button>" +
+      '<button class="btn icon wkadd" data-act="magicNew" data-lane="' +
+      lane +
+      '" aria-label="Add a magic item or helper used on ' +
+      esc(L[1]) +
+      '" title="Add item used">' +
+      icon('<path d="M12 5v14M5 12h14"/>') +
+      "</button></li>"
     );
   });
   return (
@@ -7718,6 +7813,37 @@ function workersHtml(d) {
     (idle ? staleNote(d) : "") +
     "</section>"
   );
+}
+// Magic items working on a lane right now: potions until their hour ends (or from when they start), helpers on
+// their upgrade. Shown as pills on the Workers rows.
+function laneFx(d, lane, now) {
+  const out = [];
+  d.fx.used.forEach(function (u) {
+    if (!u.on) return;
+    const def = u.def,
+      m = u.m;
+    if (def.kind === "boost") {
+      const lanes = def.pickLane && m.lane ? [m.lane] : def.lanes;
+      if (lanes.indexOf(lane) < 0) return;
+      const item = Object.keys(CP.MAGIC).find(function (k) {
+        return CP.MAGIC[k] === def;
+      });
+      const b = CP.boostOf(item, m, def.pickLane ? null : APP.ov.magic);
+      const end = m.at + b.mins * 60000;
+      if (end <= now) return;
+      out.push(
+        def.n +
+          (m.at > now
+            ? " from " + tf.format(new Date(m.at))
+            : " · " + CP.fmtDur((end - now) / 1000) + " left"),
+      );
+    } else if (def.kind === "helper" && def.lanes[0] === lane)
+      out.push(def.n + " L" + (+m.lvl || 1));
+  });
+  d.fx.auto.forEach(function (a) {
+    if (CP.HELPERS[a.helper].lane === lane) out.push(a.n + " L" + a.lvl);
+  });
+  return out;
 }
 const RUN_LANES = [
   ["builder", "Builders"],
@@ -8906,29 +9032,25 @@ function openItem(id) {
     '">Use export</button></div></details>';
   sheet(h);
 }
-// ---------- Items used (Plan) ----------
+// ---------- Magic items (Plan) ----------
 // Magic items you used since the export (potions, books, hammers, helpers) change the timeline. The export can't show
 // them, so they're logged here per village (v.magic) and fed to the scheduler via CP.magicEffects in deriveFor().
 // Helpers assigned in game are read from the export and counted automatically (setting autoHelpers).
+// Books and hammers aren't logged: they finish an upgrade outright, and the next export shows it. Only items that
+// change how fast running upgrades go are tracked (potions, helpers, other boosts). Older logs with books still count.
 const MAGIC_GROUPS = [
   ["Potions", ["builderPotion", "researchPotion", "petPotion", "clockPotion"]],
-  [
-    "Books",
-    [
-      "bookBuilding",
-      "bookFighting",
-      "bookSpells",
-      "bookHeroes",
-      "bookEverything",
-    ],
-  ],
-  [
-    "Hammers",
-    ["hammerBuilding", "hammerFighting", "hammerSpells", "hammerHeroes"],
-  ],
   ["Helpers", ["apprentice", "assistant"]],
   ["Other", ["otherBoost"]],
 ];
+// What can be logged from a worker's + button on Overview.
+const LANE_ITEMS = {
+  builder: ["builderPotion", "apprentice", "otherBoost"],
+  lab: ["researchPotion", "assistant", "otherBoost"],
+  pet: ["petPotion", "otherBoost"],
+  bb: ["clockPotion", "otherBoost"],
+  bblab: ["clockPotion", "otherBoost"],
+};
 const HELPER_CATS = {
   builder: [
     "hero",
@@ -9034,22 +9156,96 @@ function magicTargets(d, def, at) {
   });
   return out;
 }
+// Plan → Magic items: what you have (Inventory), what's working now (In effect) and where your items would save the
+// most time (Recommended).
 function magicHtml(d, v) {
+  return (
+    magicInvHtml(v) + magicOnHtml(d, v) + magicRecoHtml(d, v) + magicOldHtml(d)
+  );
+}
+// The export doesn't carry the magic items you own, so they're counted by hand here (v.profile.items, by name).
+const INV_GROUPS = [
+  [
+    "Potions",
+    ["Builder Potion", "Research Potion", "Pet Potion", "Clock Tower Potion"],
+  ],
+  [
+    "Books",
+    [
+      "Book of Building",
+      "Book of Fighting",
+      "Book of Spells",
+      "Book of Heroes",
+      "Book of Everything",
+    ],
+  ],
+  [
+    "Hammers",
+    [
+      "Hammer of Building",
+      "Hammer of Fighting",
+      "Hammer of Spells",
+      "Hammer of Heroes",
+    ],
+  ],
+  ["Other", ["Wall Ring", "Hero Potion"]],
+];
+function magicInvHtml(v) {
+  const inv = v.profile.items;
+  const total = INV_GROUPS.reduce(function (n, g) {
+    return (
+      n +
+      g[1].reduce(function (m, k) {
+        return m + (+inv[k] || 0);
+      }, 0)
+    );
+  }, 0);
+  return (
+    '<section class="panel"><header><h2>Inventory</h2><span class="sub">' +
+    (total ? total + " items" : "not in the export, so count them here") +
+    "</span></header>" +
+    INV_GROUPS.map(function (g) {
+      return (
+        '<h3 class="small muted invh">' +
+        esc(g[0]) +
+        '</h3><div class="invgrid">' +
+        g[1]
+          .map(function (n) {
+            return (
+              '<label class="invrow" for="mi-' +
+              n.replace(/\W/g, "") +
+              '"><span>' +
+              esc(n) +
+              '</span><input type="number" min="0" inputmode="numeric" id="mi-' +
+              n.replace(/\W/g, "") +
+              '" data-mi="' +
+              esc(n) +
+              '" value="' +
+              esc(inv[n] || "") +
+              '" placeholder="0"></label>'
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    }).join("") +
+    boostEditHtml() +
+    "</section>"
+  );
+}
+function magicOnHtml(d, v) {
   const st = d.state;
   const fx = d.fx;
   const on = fx.used.filter(function (u) {
     return u.on;
   });
-  const old = fx.used.filter(function (u) {
-    return !u.on;
-  });
   const auto = v.settings.autoHelpers !== "off";
   let h =
-    '<section class="panel"><header><div><h1>Items used</h1><div class="sub">Magic items used since the export from ' +
+    '<section class="panel"><header><h2>In effect</h2><button class="btn sm primary" data-act="magicNew">Add item used</button></header>' +
+    '<p class="small muted">Potions and helpers since the export from ' +
     esc(when(st.ts)) +
-    ". They move your timeline, start-next suggestions and reminders.</div></div>" +
-    '<button class="btn primary" data-act="magicNew">Add item used</button></header>';
-  // What the items change, lane by lane, against the same plan without them.
+    ". They move your timeline, start-next suggestions and reminders. Books and hammers aren't needed here: they finish the upgrade, and your next export shows it.</p>";
+  // How much sooner each queue finishes than the same plan without them.
   if (on.length || fx.auto.length) {
     const base = CP.schedule(
       st,
@@ -9058,125 +9254,287 @@ function magicHtml(d, v) {
       Object.assign({}, d.settings, { effects: null }),
       d.sum,
     );
-    const rows = ["builder", "lab", "pet", "bb", "bblab"].filter(function (l) {
-      return (
-        base.laneEnd[l] &&
-        d.sch.laneEnd[l] &&
-        base.laneEnd[l] - d.sch.laneEnd[l] >= 60000
+    const gain = ["builder", "lab", "pet", "bb", "bblab"]
+      .filter(function (l) {
+        return (
+          base.laneEnd[l] &&
+          d.sch.laneEnd[l] &&
+          base.laneEnd[l] - d.sch.laneEnd[l] >= 60000
+        );
+      })
+      .map(function (l) {
+        return (
+          LANE_LABEL[l] +
+          " " +
+          CP.fmtDur((base.laneEnd[l] - d.sch.laneEnd[l]) / 1000) +
+          " sooner"
+        );
+      });
+    if (gain.length)
+      h += '<p class="small"><b>' + esc(gain.join(" · ")) + "</b></p>";
+  }
+  const rows = on.map(function (u) {
+    const m = u.m;
+    const missed = m.target && !d.sch.applied[m.target];
+    return (
+      '<div class="li">' +
+      catIcon(u.def.kind === "helper" ? "helper" : "spell", "sm") +
+      '<div><div class="t">' +
+      esc(u.def.n) +
+      '</div><div class="s">' +
+      esc(when(m.at)) +
+      " · " +
+      esc(magicWhat(u.def, m)) +
+      "</div>" +
+      (missed
+        ? '<div class="s"><span class="pill warn">not counted</span> That upgrade isn\'t in the plan any more. Remove this, or import a fresh export.</div>'
+        : "") +
+      '</div><div class="r"><button class="btn sm" data-act="magicDel" data-id="' +
+      esc(m.id) +
+      '" aria-label="Remove ' +
+      esc(u.def.n) +
+      '">Remove</button></div></div>'
+    );
+  });
+  if (auto)
+    fx.auto.forEach(function (a) {
+      const r = d.sum.rows.find(function (x) {
+        return x.id === a.id;
+      });
+      rows.push(
+        '<div class="li">' +
+          catIcon("helper", "sm") +
+          '<div><div class="t">' +
+          esc(a.n) +
+          ' <span class="muted">L' +
+          a.lvl +
+          ' · from your export</span></div><div class="s">On ' +
+          esc(r ? r.name : a.id) +
+          " " +
+          a.from +
+          " → " +
+          (a.from + 1) +
+          " · " +
+          a.lvl +
+          " h off per day · next help " +
+          esc(when(a.first)) +
+          '</div></div><div class="r"></div></div>',
       );
     });
-    h += rows.length
-      ? '<div class="kpis">' +
-        rows
-          .map(function (l) {
-            return kpi(
-              LANE_LABEL[l] + " queue done",
-              day(d.sch.laneEnd[l]),
-              CP.fmtDur((base.laneEnd[l] - d.sch.laneEnd[l]) / 1000) +
-                " sooner",
+  h += rows.length
+    ? '<div class="list">' + rows.join("") + "</div>"
+    : '<p class="muted small">Nothing in effect. Used a potion or moved a helper in game after the export? Add it so the plan counts it.</p>';
+  h +=
+    '<label class="optrow small" for="auto-helpers"><span></span><span>Count helpers assigned in the export (their level in hours off their upgrade, once a day)</span><input type="checkbox" id="auto-helpers" data-change="autoHelpers"' +
+    (auto ? " checked" : "") +
+    "></label>";
+  return h + "</section>";
+}
+// Where the items you own would do the most: books on the longest running upgrade, hammers on the longest next
+// level, potions when every worker they speed up is busy.
+const HAMMER_BOOK = {
+  "Hammer of Building": "building",
+  "Hammer of Fighting": "fighting",
+  "Hammer of Spells": "spells",
+  "Hammer of Heroes": "heroes",
+};
+const BOOK_KIND = {
+  "Book of Building": "building",
+  "Book of Fighting": "fighting",
+  "Book of Spells": "spells",
+  "Book of Heroes": "heroes",
+  "Book of Everything": "everything",
+};
+const POTION_LANES = {
+  builderPotion: ["builder"],
+  researchPotion: ["lab"],
+  petPotion: ["pet"],
+  clockPotion: ["bb", "bblab"],
+};
+function magicReco(d, v) {
+  const inv = v.profile.items;
+  const f = freeNow(d);
+  const now = Date.now();
+  const out = [];
+  Object.keys(POTION_LANES).forEach(function (k) {
+    const def = CP.MAGIC[k];
+    const n = +inv[def.n] || 0;
+    if (!n) return;
+    const b = CP.boostOf(k, {}, APP.ov.magic);
+    const lanes = POTION_LANES[k].filter(function (l) {
+      return f[l];
+    });
+    if (!lanes.length) return;
+    const slots = lanes.reduce(function (s2, l) {
+      return s2 + f[l].slots;
+    }, 0);
+    const busy = lanes.reduce(function (s2, l) {
+      return s2 + f[l].busy;
+    }, 0);
+    // A job that ends inside the potion's time only gets the part before it ends.
+    const save = d.sch.tasks
+      .filter(function (t) {
+        return t.running && lanes.indexOf(t.lane) >= 0 && t.end > now;
+      })
+      .reduce(function (s2, t) {
+        return s2 + Math.min((b.x - 1) * b.mins * 60, (t.end - now) / 1000);
+      }, 0);
+    const full = slots * (b.x - 1) * b.mins * 60;
+    const all = busy >= slots;
+    out.push({
+      n: def.n,
+      have: n,
+      icon: "spell",
+      lane: lanes[0],
+      now: all,
+      secs: all ? save : full,
+      what: all
+        ? "Good time now: all " +
+          (slots > 1 ? slots + " " : "") +
+          LANE_LABEL[lanes[0]].toLowerCase() +
+          (lanes.length > 1 ? " and Star Lab" : "") +
+          " busy. Saves about " +
+          CP.fmtDur(save) +
+          " of work."
+        : (slots === 1
+            ? "Use once the " +
+              LANE_LABEL[lanes[0]] +
+              " is busy (it's free now)."
+            : "Wait until every builder is busy (" +
+              (slots - busy) +
+              " free now).") +
+          " Then it saves up to " +
+          CP.fmtDur(full) +
+          ".",
+    });
+  });
+  Object.keys(BOOK_KIND).forEach(function (n) {
+    const have = +inv[n] || 0;
+    if (!have) return;
+    const opts = CP.bookOptions(BOOK_KIND[n], d.sum, d.settings);
+    const o =
+      opts.find(function (x) {
+        return x.running;
+      }) || opts[0];
+    if (!o) return;
+    out.push({
+      n: n,
+      have: have,
+      icon: "equipment",
+      now: !!o.running,
+      secs: o.secs,
+      what:
+        (o.running
+          ? "Use on "
+          : o.later
+            ? "Save it for "
+            : "Start, then use on ") +
+        o.name +
+        " " +
+        o.from +
+        " → " +
+        o.to +
+        (o.running ? " (upgrading now)" : "") +
+        ". Saves " +
+        CP.fmtDur(o.secs) +
+        ".",
+    });
+  });
+  Object.keys(HAMMER_BOOK).forEach(function (n) {
+    const have = +inv[n] || 0;
+    if (!have) return;
+    const o = CP.bookOptions(HAMMER_BOOK[n], d.sum, d.settings).filter(
+      function (x) {
+        return !x.running && !x.later;
+      },
+    )[0];
+    if (!o) return;
+    out.push({
+      n: n,
+      have: have,
+      icon: "equipment",
+      now: true,
+      secs: o.secs,
+      what:
+        "Use on " +
+        o.name +
+        " " +
+        o.from +
+        " → " +
+        o.to +
+        ": done at once, no builder needed. Saves " +
+        CP.fmtDur(o.secs) +
+        ".",
+    });
+  });
+  if (+inv["Wall Ring"] > 0)
+    out.push({
+      n: "Wall Ring",
+      have: +inv["Wall Ring"],
+      icon: "wall",
+      now: false,
+      secs: 0,
+      what: "Each one upgrades a wall piece. Tools → Wall calculator shows how many you'd need.",
+    });
+  return out.sort(function (a, b2) {
+    return b2.now - a.now || b2.secs - a.secs;
+  });
+}
+function magicRecoHtml(d, v) {
+  const rs = magicReco(d, v);
+  return (
+    '<section class="panel"><header><h2>Recommended use</h2><span class="sub">for your inventory</span></header>' +
+    (rs.length
+      ? '<div class="list">' +
+        rs
+          .map(function (r) {
+            return (
+              '<div class="li' +
+              (r.lane ? " lane-" + r.lane : "") +
+              '">' +
+              catIcon(r.icon, "sm") +
+              '<div><div class="t">' +
+              esc(r.n) +
+              ' <span class="muted">×' +
+              r.have +
+              "</span>" +
+              (r.now ? ' <span class="pill max">use now</span>' : "") +
+              '</div><div class="s">' +
+              esc(r.what) +
+              "</div></div></div>"
             );
           })
           .join("") +
-        "</div>"
-      : "";
-  }
-  h +=
-    '<div class="list">' +
-    (on.length
-      ? on
-          .map(function (u) {
-            const m = u.m;
-            const missed = m.target && !d.sch.applied[m.target];
-            return (
-              '<div class="li">' +
-              catIcon(
-                u.def.kind === "helper"
-                  ? "helper"
-                  : u.def.kind === "boost"
-                    ? "spell"
-                    : "equipment",
-              ) +
-              '<div><div class="t">' +
-              esc(u.def.n) +
-              '</div><div class="s">' +
-              esc(when(m.at)) +
-              " · " +
-              esc(magicWhat(u.def, m)) +
-              "</div>" +
-              (missed
-                ? '<div class="s"><span class="pill warn">not counted</span> That upgrade isn\'t in the plan any more. Remove this, or import a fresh export.</div>'
-                : "") +
-              '</div><div class="r"><button class="btn sm" data-act="magicDel" data-id="' +
-              esc(m.id) +
-              '" aria-label="Remove ' +
-              esc(u.def.n) +
-              '">Remove</button></div></div>'
-            );
-          })
-          .join("")
-      : '<p class="muted small">Nothing logged since this export. Used a potion, book, hammer or moved a helper in game? Add it so the plan counts it.</p>') +
-    "</div></section>";
-  // Helpers from the export.
-  h +=
-    '<section class="panel"><header><h2>Helpers from your export</h2><label class="row small" for="auto-helpers"><input type="checkbox" id="auto-helpers" data-change="autoHelpers"' +
-    (auto ? " checked" : "") +
-    "> Count them</label></header>";
-  if (!auto)
-    h +=
-      "<p class=\"small muted\">Helpers aren't counted. Turn this on to take their daily hours off the upgrades they're assigned to.</p>";
-  else if (fx.auto.length)
-    h +=
-      '<div class="list">' +
-      fx.auto
-        .map(function (a) {
-          const r = d.sum.rows.find(function (x) {
-            return x.id === a.id;
-          });
-          return (
-            '<div class="li">' +
-            catIcon("helper") +
-            '<div><div class="t">' +
-            esc(a.n) +
-            ' <span class="muted">L' +
-            a.lvl +
-            '</span></div><div class="s">On ' +
-            esc(r ? r.name : a.id) +
-            " " +
-            a.from +
-            " → " +
-            (a.from + 1) +
-            " · " +
-            a.lvl +
-            " h off per day · next help " +
-            esc(when(a.first)) +
-            '</div></div><div class="r"></div></div>'
-          );
-        })
-        .join("") +
-      "</div>";
-  else
-    h +=
-      "<p class=\"small muted\">The export doesn't show Builder's Apprentice or Lab Assistant assigned to anything. If you assigned one after the export, add it above.</p>";
-  h +=
-    '<p class="tiny muted">Each helper works once a day on its upgrade: its level in hours, until the upgrade is done. A helper you add above replaces what the export shows for it.</p></section>';
-  if (old.length)
-    h +=
-      '<section class="panel"><header><h2>Already in your export</h2><button class="btn sm" data-act="magicClearOld">Clear these</button></header><p class="small muted">Used before the export was copied, so its timers already include them.</p><div class="list">' +
-      old
-        .map(function (u) {
-          return (
-            '<div class="li done"><span class="dot"></span><div><div class="t">' +
-            esc(u.def.n) +
-            '</div><div class="s">' +
-            esc(when(u.m.at)) +
-            " · " +
-            esc(magicWhat(u.def, u.m)) +
-            '</div></div><div class="r"></div></div>'
-          );
-        })
-        .join("") +
-      "</div></section>";
-  return h;
+        "</div>" +
+        staleNote(d)
+      : '<p class="muted small">Count your potions, books and hammers under Inventory and this shows where each saves the most time.</p>') +
+    "</section>"
+  );
+}
+function magicOldHtml(d) {
+  const old = d.fx.used.filter(function (u) {
+    return !u.on;
+  });
+  if (!old.length) return "";
+  return (
+    '<section class="panel"><header><h2>Already in your export</h2><button class="btn sm" data-act="magicClearOld">Clear these</button></header><p class="small muted">Used before the export was copied, so its timers already include them.</p><div class="list">' +
+    old
+      .map(function (u) {
+        return (
+          '<div class="li done">' +
+          catIcon(u.def.kind === "helper" ? "helper" : "spell", "sm") +
+          '<div><div class="t">' +
+          esc(u.def.n) +
+          '</div><div class="s">' +
+          esc(when(u.m.at)) +
+          " · " +
+          esc(magicWhat(u.def, u.m)) +
+          '</div></div><div class="r"></div></div>'
+        );
+      })
+      .join("") +
+    "</div></section>"
+  );
 }
 // The add form keeps its draft in ui.mf so changing the item can redraw the fields that depend on it.
 function magicForm(draft) {
@@ -9186,6 +9544,7 @@ function magicForm(draft) {
     { item: "builderPotion", at: Date.now(), target: "", lane: "builder" },
     draft || ui.mf || {},
   ));
+  const only = mf.forLane ? LANE_ITEMS[mf.forLane] : null;
   const def = CP.MAGIC[mf.item];
   const local = new Date(mf.at - new Date(mf.at).getTimezoneOffset() * 60000)
     .toISOString()
@@ -9193,11 +9552,15 @@ function magicForm(draft) {
   let f =
     '<label class="f" style="grid-column:1/-1"><span>Item</span><select id="mf-item" data-change="mfItem">' +
     MAGIC_GROUPS.map(function (g) {
+      const ks = g[1].filter(function (k) {
+        return !only || only.indexOf(k) >= 0;
+      });
+      if (!ks.length) return "";
       return (
         '<optgroup label="' +
         esc(g[0]) +
         '">' +
-        g[1]
+        ks
           .map(function (k) {
             const n = CP.MAGIC[k].n;
             const have = +(v.profile.items[n] || 0);
@@ -9221,7 +9584,7 @@ function magicForm(draft) {
     esc(local) +
     '"></label>';
   if (def.kind === "boost") {
-    if (def.pickLane)
+    if (def.pickLane && !mf.forLane)
       f +=
         '<label class="f"><span>Speeds up</span><select id="mf-lane">' +
         ["builder", "lab", "pet", "bb", "bblab"]
@@ -9238,7 +9601,7 @@ function magicForm(draft) {
           })
           .join("") +
         "</select></label>";
-    // Known items: their speed and length are fixed (edit them in Tools → Magic items); only "Other boost" asks.
+    // Known items: their speed and length are fixed (edit them in Plan → Magic items); only "Other boost" asks.
     if (def.pickLane)
       f +=
         '<label class="f"><span>Speed (×)</span><input type="number" min="1" step="0.5" id="mf-x" value="' +
@@ -9289,14 +9652,18 @@ function magicForm(draft) {
       ? def.pickLane
         ? "Speeds up every upgrade running there for that time."
         : magicWhat(def, {}) +
-          ": speeds up every upgrade running there. Different in your game? Change it in Tools → Magic items."
+          ": speeds up every upgrade running there. Different in your game? Change it in Plan → Magic items."
       : def.kind === "helper"
         ? "From this time, takes its level in hours off that upgrade once a day until it's done."
         : def.idle
           ? "That copy goes up one level at once, without using a builder or the lab."
           : "That upgrade counts as done at the time you used it.";
   sheet(
-    '<header><h2>Add item used</h2><button class="btn sm" data-act="closeSheet">Close</button></header><div class="fields">' +
+    "<header><h2>" +
+      (mf.forLane
+        ? "Item used · " + esc(LANE_LABEL[mf.forLane])
+        : "Add item used") +
+      '</h2><button class="btn sm" data-act="closeSheet">Close</button></header><div class="fields">' +
       f +
       '</div><p class="small muted">' +
       esc(hint) +
@@ -9334,7 +9701,7 @@ function magicSave() {
     if (def.pickLane) {
       rec.x = +mf.x || def.x;
       rec.mins = +mf.mins || def.mins;
-      rec.lane = mf.lane || "builder";
+      rec.lane = mf.forLane || mf.lane || "builder";
     }
   } else {
     if (!mf.target) {
@@ -9383,7 +9750,7 @@ function pPlan(d, v) {
   let html = subtabs("plan", [
     ["queue", "Queue"],
     ["timeline", "Timeline"],
-    ["magic", "Items used", fxOn || undefined],
+    ["magic", "Magic items", fxOn || undefined],
     ["rules", "Rules"],
   ]);
   if (cur === "magic") return html + magicHtml(d, v);
@@ -10858,12 +11225,6 @@ const TOOLS = [
     icon: CAT_ICON.equipment,
   },
   {
-    id: "books",
-    name: "Where to use a book",
-    desc: "Which upgrade a book or hammer saves the most time on.",
-    icon: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h13v-3M9 7h6"/>',
-  },
-  {
     id: "report",
     name: "Progress report",
     desc: "What finished and what started between two of your exports.",
@@ -10877,12 +11238,6 @@ const TOOLS = [
     name: "Wall calculator",
     desc: "Gold and Elixir left for walls, in storage refills and Wall Rings.",
     icon: CAT_ICON.wall,
-  },
-  {
-    id: "items",
-    name: "Magic items",
-    desc: "Count your potions, books, hammers and rings. The export doesn't include them.",
-    icon: CAT_ICON.spell,
   },
   {
     id: "helpers",
@@ -10942,48 +11297,6 @@ function pTools(d, v) {
   const tcur = tool.id;
   if (tcur === "equip") return toolHead(tool) + equipHtml(d, v);
   let h = toolHead(tool) + '<div class="grid2">';
-  // books
-  const opts = CP.bookOptions(ui.toolBook, d.sum, d.settings);
-  if (tcur === "books")
-    h +=
-      '<section class="panel"><header><h2>Where to use a book</h2></header><div class="chips">' +
-      Object.keys(CP.BOOKS)
-        .map(function (k) {
-          return (
-            '<button class="chip" data-act="toolBook" data-v="' +
-            k +
-            '" aria-pressed="' +
-            (ui.toolBook === k) +
-            '">' +
-            esc(CP.BOOKS[k].label) +
-            "</button>"
-          );
-        })
-        .join("") +
-      "</div>" +
-      '<p class="small muted">A book finishes the time left. Biggest saving first. Running = use now; next = start it, then book it; later = a longer step further up the levels.</p><div class="list">' +
-      (opts.length
-        ? opts
-            .map(function (o) {
-              return (
-                '<div class="li"><span class="pill ' +
-                (o.running ? "run" : "") +
-                '">' +
-                (o.running ? "running" : o.later ? "later" : "next") +
-                '</span><div><div class="t">' +
-                esc(o.name) +
-                " " +
-                o.from +
-                " → " +
-                o.to +
-                '</div></div><div class="r">' +
-                CP.fmtDur(o.secs) +
-                "</div></div>"
-              );
-            })
-            .join("")
-        : '<p class="muted">Nothing left to use it on.</p>') +
-      "</div></section>";
   // walls
   const s = v.settings;
   const w = CP.wallCalc(d.sum, d.db, {
@@ -11123,49 +11436,10 @@ function pTools(d, v) {
         })
         .join("") +
       "</div></section>";
-  // magic items inventory
-  const inv = v.profile.items;
-  const mi = [
-    "Book of Building",
-    "Book of Fighting",
-    "Book of Spells",
-    "Book of Heroes",
-    "Book of Everything",
-    "Hammer of Building",
-    "Hammer of Fighting",
-    "Hammer of Spells",
-    "Hammer of Heroes",
-    "Builder Potion",
-    "Research Potion",
-    "Pet Potion",
-    "Hero Potion",
-    "Wall Ring",
-  ];
-  if (tcur === "items")
-    h +=
-      '<section class="panel"><header><h2>Magic items</h2><span class="sub">your inventory (not in the export)</span></header><p class="small muted">Used a potion, book or hammer? <a href="#plan/magic" data-act="magicGo">Add it to Items used</a> so your timeline counts it (it also takes one off here).</p><div class="fields">' +
-      mi
-        .map(function (n) {
-          const k = n.replace(/\W/g, "");
-          return (
-            '<label class="f"><span>' +
-            esc(n) +
-            '</span><input type="number" min="0" id="mi-' +
-            k +
-            '" data-mi="' +
-            esc(n) +
-            '" value="' +
-            esc(inv[n] || "") +
-            '"></label>'
-          );
-        })
-        .join("") +
-      "</div>" +
-      boostEditHtml() +
-      "</section>";
   return h + "</div>";
 }
-// Speed and length of each potion, used for every logged use. Game values by default; edited only here, tucked away.
+// Speed and length of each potion, used for every logged use. Game values by default; edited only here (Plan → Magic
+// items → Inventory), tucked away.
 function boostEditHtml() {
   const ov = APP.ov.magic || {};
   const keys = Object.keys(CP.MAGIC).filter(function (k) {
@@ -12378,6 +12652,7 @@ function importExportText(text, nameHint) {
       profile: { ore: { income: [33000, 2000, 150] }, items: {} },
       settings: deepClone(DEFAULT_SETTINGS),
       manual: {},
+      magic: [],
     };
   }
   const v = APP.villages[vid];
@@ -12644,7 +12919,10 @@ document.addEventListener("click", function (ev) {
       break;
     case "magicNew":
       ui.mf = null;
-      magicForm();
+      // From a Workers row: only the items that work on that worker.
+      magicForm(
+        lane ? { forLane: lane, item: LANE_ITEMS[lane][0], lane: lane } : null,
+      );
       break;
     case "magicSave":
       magicSave();
@@ -12787,10 +13065,6 @@ document.addEventListener("click", function (ev) {
       );
       break;
     }
-    case "toolBook":
-      ui.toolBook = b.getAttribute("data-v");
-      render();
-      break;
     case "remNew":
       remForm(null);
       break;
@@ -13170,6 +13444,7 @@ document.addEventListener("change", function (ev) {
   if (t.hasAttribute("data-mi")) {
     v.profile.items[t.getAttribute("data-mi")] = +t.value || 0;
     save();
+    render(); // Recommended use follows the counts
     return;
   }
   if (t.hasAttribute("data-vfield")) {
@@ -13223,7 +13498,7 @@ document.addEventListener("change", function (ev) {
       break;
     case "mfItem": {
       const mf = magicRead();
-      magicForm({ item: mf.item, at: mf.at });
+      magicForm({ item: mf.item, at: mf.at, forLane: mf.forLane });
       break;
     }
     case "autoHelpers":
@@ -13493,6 +13768,9 @@ window.addEventListener("popstate", function (ev) {
 function oldView(p) {
   if (p[0] === "files" && (p[1] === "settings" || p[1] === "backup"))
     return ["settings", p[1] === "backup" ? "backup" : "general"];
+  // Magic items and the book finder moved from Tools to Plan → Magic items.
+  if (p[0] === "tools" && (p[1] === "items" || p[1] === "books"))
+    return ["plan", "magic"];
   return p;
 }
 function readHash() {
@@ -13542,6 +13820,14 @@ window.addEventListener("hashchange", function () {
         const p = oldView(["files", ui.sub.files]);
         ui.tab = p[0];
         if (p[0] === "settings") ui.sub.settings = p[1];
+      }
+      if (
+        sv.tab === "tools" &&
+        (ui.sub.tools === "items" || ui.sub.tools === "books")
+      ) {
+        ui.tab = "plan";
+        ui.sub.plan = "magic";
+        ui.sub.tools = "";
       }
     }
     // Reminder filters (village, time window, planned, done) are kept with the view.
