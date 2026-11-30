@@ -2,7 +2,7 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
-## Unreleased
+## 0.2.3 — 30 Nov 2026
 
 **Home**
 
