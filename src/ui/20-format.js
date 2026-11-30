@@ -26,26 +26,40 @@ function sday(ms) {
   return sdf.format(new Date(ms));
 }
 function sdt(ms) {
-  return sdtf.format(new Date(ms));
+  const r = relDay(ms);
+  return r ? r + ", " + tf.format(new Date(ms)) : sdtf.format(new Date(ms));
+}
+const tf = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+// "today", "tomorrow" or "yesterday" when the time falls on one of those days (by the phone's clock), else "".
+function relDay(ms) {
+  const d = new Date(ms).toDateString();
+  const t = new Date();
+  for (let k = -1; k <= 1; k++) {
+    const x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + k);
+    if (x.toDateString() === d)
+      return ["yesterday", "today", "tomorrow"][k + 1];
+  }
+  return "";
 }
 const mf = new Intl.DateTimeFormat(undefined, {
   month: "long",
   year: "numeric",
 });
+// Date and time; "today, 23:28" / "tomorrow, …" / "yesterday, …" for the days around now.
 function when(ms) {
-  return dtf.format(new Date(ms));
+  const r = relDay(ms);
+  return r ? r + ", " + tf.format(new Date(ms)) : dtf.format(new Date(ms));
 }
 function day(ms) {
   return df.format(new Date(ms));
 }
 // "Today", "Tomorrow", else the date: for day headings in lists.
 function dayLabel(ms) {
-  const d = new Date(ms),
-    t = new Date();
-  if (d.toDateString() === t.toDateString()) return "Today";
-  t.setDate(t.getDate() + 1);
-  if (d.toDateString() === t.toDateString()) return "Tomorrow";
-  return day(ms);
+  const r = relDay(ms);
+  return r ? r[0].toUpperCase() + r.slice(1) : day(ms);
 }
 function rel(ms) {
   const s = (ms - Date.now()) / 1000;

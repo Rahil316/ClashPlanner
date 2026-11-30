@@ -791,6 +791,7 @@ button.li:first-child {
   display: flex;
   gap: 3px;
   align-items: center;
+  color: var(--lane, var(--muted));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -799,6 +800,14 @@ button.li:first-child {
 .cal .ev span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.cal .ev svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke-width: 2.2;
 }
 
 @media (max-width: 600px) {

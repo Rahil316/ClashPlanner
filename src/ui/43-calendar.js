@@ -106,19 +106,23 @@ function pCalendar(d, v) {
       dt.getDate() +
       '</span><span class="evs">' +
       evs
-        .slice(0, 4)
+        .slice(0, 6)
         .map(function (t) {
           return (
             '<span class="ev lane-' +
             t.lane +
-            '"><span class="dot"></span><span>' +
+            '" title="' +
+            esc(t.name) +
+            '">' +
+            icon(CAT_ICON[t.cat] || CAT_ICON.other) +
+            "<span>" +
             esc(t.name) +
             "</span></span>"
           );
         })
         .join("") +
-      (evs.length > 4
-        ? '<span class="tiny muted">+' + (evs.length - 4) + "</span>"
+      (evs.length > 6
+        ? '<span class="tiny muted">+' + (evs.length - 6) + "</span>"
         : "") +
       "</span></button>";
     if (
@@ -141,6 +145,14 @@ function pCalendar(d, v) {
     '<section class="panel"><header><h2>' +
     esc(dayLabel(new Date(selK).getTime())) +
     '</h2><span class="sub">' +
+    esc(
+      new Date(selK).toLocaleDateString(undefined, {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      }),
+    ) +
+    " · " +
     sel.length +
     ' finishing</span></header><div class="list">' +
     (sel.length

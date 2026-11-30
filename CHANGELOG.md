@@ -6,6 +6,8 @@ What changed in each version of Clash Planner, newest first. The version is show
 
 - Calendar → Agenda: day headings say **Today** and **Tomorrow**, then dates (the weekday and date stay beside them).
 - Calendar (Month and Agenda): the worker checkboxes and the export button moved into a **filter button** that opens a sheet from the bottom, so the calendar gets the room. The sheet also lets you pick how far ahead the agenda goes (14, 30, 60 or 90 days). Your choices are remembered.
+- Calendar → Month: days show small category icons (crown for heroes, shield for defenses…) in each worker's colour instead of dots.
+- Times say **today**, **tomorrow** or **yesterday** instead of the date when they fall on those days ("done today, 11:28 PM"), across the app. The day you tap in Month is headed Today or Tomorrow too.
 
 ## 0.2.2 — 30 Nov 2026
 
