@@ -11,30 +11,38 @@ The owner plays a Town Hall 17 village and tracks a friend's village ("Rohan") i
 ## Layout
 
 - `index.html` — **generated**. Never edit by hand; run `python3 tools/build.py`.
-- `src/core/NN-name.js` — pure logic, no DOM, split by concern (base constants, db, caps, parse, summary, priorities, schedule, diff, magic, books, walls, equipment, ore, health, ics, format, api). Same one-closure rule as the UI below; `99-api.js` lists what is exported (`module.exports` in Node, `window.CP` in the browser), so add new functions there.
+- `src/core/NN-name.js` — pure logic, no DOM, split by concern (base constants, db, caps, parse, summary, priorities, schedule, diff, magic, books, walls, equipment, ore, health, database checks, ics, format, api). Same one-closure rule as the UI below; `99-api.js` lists what is exported (`module.exports` in Node, `window.CP` in the browser), so add new functions there.
 - `src/ui/NN-name.js` — the UI, split by concern (state and undo, derive, format, shell, start-next suggestions, one file per page, sheet, import, events, view, boot). The parts are **one closure**: `build.py` joins them in file-name order inside a single `(function () { 'use strict'; … })()`, so they share every top-level name and none has its own scope. Function declarations hoist across parts; a top-level `const`/`let` is only usable once its part has run, so code that runs at load time (not inside a function called later) must come after what it uses. Pick the prefix number to set the order.
 - `src/style.css` — tokens in `:root`, dark theme under `prefers-color-scheme` and `[data-theme="dark"]`. Mobile first: bottom tab bar, side rail at ≥900px. Fonts: Lilita One (`--font-display`: headings, dates, big numbers, avatar) and Nunito (`--font-body`). Lilita One has one weight, so keep `font-weight: 400` wherever it is used.
-- `src/index.tpl.html` — template with `/*CSS*/ /*DB*/ /*EQ*/ /*PRIO*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
-- `data/db.json` — upgrade database (see below).
+- `src/index.tpl.html` — template with `/*CSS*/ /*ERR*/ /*DB*/ /*EQ*/ /*PRIO*/ /*SEED*/ /*CORE*/ /*UI*/` placeholders.
+- `src/errors.js` — the error log, its own script and the first one in the page (`/*ERR*/`), so it also catches the app failing to start. It keeps the last 30 errors in localStorage `clashPlanner.errors` (repeats count up; memory only when storage is blocked or full) and exposes `window.CPErr` (`record`, `list`, `clear`, `format`). Before `window.CP_READY` (set in `90-boot.js` after the first `render()`) an error replaces "Loading…" with a start-up error screen (DOM + `textContent` only, Reload, Copy details, Report a problem); after it, a `cp-error` event shows one toast at most every 20 s. Settings → About → Error log lists them (`errorLogHtml()` in `47-data.js`, acts `errCopy`/`errClear`). Nothing is sent anywhere.
+- `data/db.json` — upgrade database, **generated** by `tools/build_db.py`; never edit by hand (see below).
+- `data/source.json` — the pinned ClashKing commit and the SHA-256 of each file used. Written by `build_db.py --update`.
+- `data/manual/*.csv` — hand-kept data in plain spreadsheets (crafted defenses, storage capacity, wall rings, counts, fixes); format in `data/manual/README.md`.
+- `data/db-changes.txt` — generated: what the last data change did, item by item. Read it before committing a data refresh.
 - `data/equipment.json` — hand-curated hero equipment rankings and how each piece is obtained (see "Hero equipment rankings" below). Not generated; `build_db.py` never touches it.
 - `data/priorities.json` — hand-curated upgrade order by Town Hall for buildings, heroes, lab and pets (see "Upgrade order by Town Hall" below). Not generated.
 - `tools/build.py` — assembles `index.html`. `VERSION` in `sw.js` is the app version (semver, e.g. `0.1.4`): it names the service worker cache and the build writes it into the UI's `"__CP_VERSION__"` placeholder (`APP_VERSION` in `00-state.js`; `APP_STAGE` there adds "beta"; shown in Settings → About and the side menu footer). `--bump` adds 1 to the last number, `--bump:x.y.z` sets it exactly; either updates `sw.js` before building, so the page only changes version on a bump.
-- `tools/build_db.py` — regenerates `data/db.json` from a clash-of-clans-data checkout and applies hand corrections.
-- `tests/test_core.js` + `tests/example-export.json` — smoke test with an anonymised export. `tests/load.js` joins `src/core/` the same way the build does and loads it as a module (and compiles `src/ui/`); keep its join in step with `tools/build.py`.
+- `tools/build_db.py` — builds `data/db.json` from ClashKing's static game data plus `data/manual/` (see "Upgrade data" below).
+- `tests/test_core.js` + `tests/example-export.json` — smoke test with an anonymised export. It also runs `tests/test_data.js` (db.json is current, well formed, in line with in-game facts) and `tests/test_errors.js` (the error log against a fake window). `tests/test_build_db.py` tests the converter (stdlib `unittest`). `tests/load.js` joins `src/core/` the same way the build does and loads it as a module (and compiles `src/ui/`); keep its join in step with `tools/build.py`.
 - `build.py` and `tests/load.js` stop if `src/core.js` or `src/ui.js` exists next to its folder: an edit to the old single file would otherwise be silently ignored.
 - `manifest.json`, `sw.js` (network-first for the page, cache-first for assets and Google Fonts), `icon-*.png`, `.nojekyll`.
 
 ## Commands
 
 ```sh
-node tests/test_core.js          # must pass before committing
+node tests/test_core.js          # must pass before committing (also runs test_data.js and test_errors.js)
+python3 tests/test_build_db.py   # converter tests; must pass when tools/build_db.py or data/manual changes
+python3 tools/build_db.py        # rebuild data/db.json after editing data/manual/*.csv
+python3 tools/build_db.py --update  # after a game update: pin ClashKing's newest data, rebuild, review data/db-changes.txt
+python3 tools/build_db.py --check   # exit 1 if data/db.json isn't what a build would make
 python3 tools/build.py           # rebuild index.html only (local iteration)
 python3 tools/build.py --bump        # release: bump the patch version (0.1.4 -> 0.1.5) and rebuild
 python3 tools/build.py --bump:0.2.0  # release with an exact version
 python3 -m http.server 8000      # preview at http://localhost:8000 (the service worker registers only on https or localhost)
 ```
 
-Formatting: Prettier with its defaults (no config file; VS Code formats on save with it). Run `npx prettier --write .`; `.prettierignore` keeps out the generated `index.html` and `data/db.json` and the raw test export. Python files are not formatted. `build.py --bump` accepts either quote style for `VERSION` in `sw.js`.
+Formatting: Prettier with its defaults (no config file; VS Code formats on save with it). Run `npx prettier --write .`; `.prettierignore` keeps out the generated `index.html`, `data/db.json`, `data/source.json` and `data/db-changes.txt`, and the raw test export. Python files are not formatted. `build.py --bump` accepts either quote style for `VERSION` in `sw.js`.
 
 No `package.json`, dependencies, linter or CI. The smoke test is one plain `assert` script with no runner: it stops at the first failing assertion, so there is no way to run one check alone. It also compiles the assembled `src/ui/` parts (no UI behaviour is tested).
 
@@ -44,7 +52,7 @@ Always commit `index.html` and `sw.js` together with source changes, otherwise i
 
 `CHANGELOG.md` lists what changed in each version, newest first, written for players (no code names). When you bump the version, add a section for it with the date. Don't bump for changes that only touch docs (README, CLAUDE.md, CHANGELOG.md): they don't change the app; small app tweaks that go out with them can join the current version's section.
 
-The smoke test covers: TH17 gates and caps, the scheduler's 2-heroes-at-once rule, duration and number parsing, L1 equipment counted as not unlocked, the diff for newly unlocked equipment and its finish time from the older export's timer, and time-based progress (range, target, walls and equipment kept out), the start-next suggestions (`startNow`, `nextAfter`), magic items (potion, book, items before the export, helpers from the export), equipment advice (ranking covers every database piece, per-TH availability, Ore queue default) Builder Base heroes not waiting on home heroes, an edited potion value replacing the game value, the researched upgrade order (every name in the database, nearest-TH fallback, heroes and lab follow it), a running guardian upgrade (TH18 `guardians` section) holding a builder, the next Town Hall planned last (and left out with `nextHall: false`), and one follow-up per job (`nextAfter`, including two copies finishing 20 s apart). Add a check there when you change core logic.
+The smoke test covers: TH17 gates and caps, the scheduler's 2-heroes-at-once rule, duration and number parsing, L1 equipment counted as not unlocked, the diff for newly unlocked equipment and its finish time from the older export's timer, and time-based progress (range, target, walls and equipment kept out), the start-next suggestions (`startNow`, `nextAfter`), magic items (potion, book, items before the export, helpers from the export), equipment advice (ranking covers every database piece, per-TH availability, Ore queue default) Builder Base heroes not waiting on home heroes, an edited potion value replacing the game value, the researched upgrade order (every name in the database, nearest-TH fallback, heroes and lab follow it), a running guardian upgrade (TH18 `guardians` section) holding a builder, the next Town Hall planned last (and left out with `nextHall: false`), and one follow-up per job (`nextAfter`, including two copies finishing 20 s apart). Add a check there when you change core logic. `tests/test_data.js` holds the in-game facts (Druid 4→5 8d 12h, Royal Champion 46–50 and King/Queen 96–100 7 days, Spell Factory 10, Town Hall 19, Heroic Spell at TH17, Electro Dragon caps, the two swapped equipment IDs): add one when the user confirms a value in game.
 
 ## UI conventions (`src/ui/`)
 
@@ -76,11 +84,11 @@ The smoke test covers: TH17 gates and caps, the scheduler's 2-heroes-at-once rul
 
 ### Database (`data/db.json`)
 
-`{ version, source, notes[], e: { [key]: entity } }`. Key = the export's `data` ID as a string; Builder Base duplicates of a home ID get a `:b` suffix (resolved in `parseExport`).
+`{ version, source, notes[], inputs: {source: commit, manual: sha256 of data/manual/*.csv}, e: { [key]: entity } }`. `build.py` and `test_data.js` refuse a db.json whose `inputs` don't match `data/source.json` and `data/manual/`. Key = the export's `data` ID as a string; Builder Base duplicates of a home ID get a `:b` suffix (resolved in `parseExport`).
 
-Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds, req]], cnt: {th: count}, cntm: {th: countAfterMerges}, sc: supercharge levels, unv: 1 if unverified, ... }`.
+Entity: `{ id, n: name, v: 'h'|'b', c: category, slug, L: [[level, cost, res, seconds, req]], cnt: {th: count}, cntm: {th: countAfterMerges}, sc: supercharge levels (unused by the app), hero/rar (equipment), cap (storages), stor (Town Hall storage), wr (wall rings), phase/cur/mods (crafted) }`. Row L is the cost and time to reach level L and what level L needs.
 
-- `res`: `G` gold, `E` elixir, `D` dark elixir, `GE` gold or elixir (walls), `BG`/`BE` builder gold/elixir, `GM` gems, `O` ore. Equipment cost is `[shiny, glowy, starry]`.
+- `res`: `G` gold, `E` elixir, `D` dark elixir, `GE` gold or elixir (walls), `BG`/`BE` builder gold/elixir, `BGE` builder gold or elixir (Builder Base walls), `GM` gems, `O` ore, `SCP` season challenge points (Prospector). Equipment cost is `[shiny, glowy, starry]`.
 - `req`: `t` Town Hall, `l` Laboratory, `h` Hero Hall, `p` Pet House, `s` Blacksmith, `b` Builder Hall, `sl` Star Lab.
 - `null` cost or time means unknown. The scheduler then uses the "Unknown time" setting and marks the task as guessed.
 - Walls and hero equipment have 0 upgrade time at every level.
@@ -96,6 +104,7 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 - `startNow(sch, now)` → `{ [lane]: { slots, busy, free, ready, next } }`. A slot is free when no running timer from the export holds it at `now`; `ready` is the planned tasks the schedule already started there (`start <= now`), up to the free count; `next` is the first one that can't start yet. `schedule()` returns `slots` (lane sizes) for this. `nextAfter(sch, t)` is the planned task that takes over the slot `t` frees: `schedule()` links them as it places tasks (`slot.last`, `onSlot()` sets `prev.then` when the new task starts within a minute of the previous end; `sch.linked`), so two copies finishing together each name their own follow-up. The Overview's Next 24 hours treats a task that is some task's `then` as a follow-up, not a separate start.
 - `diff(a, b, db)` → `{ done, started, days }` between two exports (equipment unlocked in between starts from level 1). Each `done` entry has `at`: when the older export's timer for it ran out (the latest if several), or null if it was started and finished in between.
 - `eqAdvice(state, sum, db, eq, th?)` → `{ ranked, owned, upgrade, unlock, loadout, items }` for `data/equipment.json`. Availability (hero unlocked at that TH, Blacksmith level allowed) comes from the database; the order comes from the data: `eqRankFor(eq, th)` uses `byTH[nearest TH at or below]`, else `overall`. `upgrade` follows `eq.upgrade` then the ranking; `unlock` follows `eq.unlock` then the ranking, each with a `step` (`buy`, `blacksmith`, `hero`, `level1`, `later-th`). `defaultPriorities(sum, { eqOrder })` uses `upgrade` for the Ore queue.
+- `validateDB(db)` (`82-validate.js`) checks every item's shape with Database edits applied: names, village, category, levels in order, amounts, resource codes, requirement keys, counts, equipment heroes, the IDs in `ID`, and no `__proto__`/`constructor`/`prototype` keys. Same `{id, name, sev, kind, msg}` as `dbGaps`; Data health lists both. `tools/build_db.py` `check_db()` applies the same rules before writing.
 - Tools: `bookOptions`, `wallCalc`, `storageCap`, `orePlan`, `ics`/`icsEvents`, `dbGaps`, `villageWarnings`, `keyMap`.
 
 ### User overrides (stored in app state, never in db.json)
@@ -114,7 +123,7 @@ Entity: `{ id, n: name, v: 'h'|'b', c: category, L: [[level, cost, res, seconds,
 - The Reminders list reads its sub-tab with `sub("reminders", REM_KINDS)` at filter time (never a copy in `ui`, which lagged one tap behind). `allReminders()` is cached for the length of one `render()` (`remCache`, cleared in `render()`), since badges, sub-tab counts and the list all ask for it.
 - Free-slot reminders (kind `free`, "Start X") are derived too: one per `startNow` ready task, except where a finished timer's reminder already names that task as next. Id `vid|start|lane|name|toLevel|startMinute`.
 
-Other storage keys: `clashPlanner.view` (open page and sub-tabs, plus the Reminders filters `rem: {v, w, wk, planned, done}`, the Upgrades filters `items: {cat, status, by, sort, dir, shut}` `plan: {lane, tlv, tlw}` and `cal: {lanes, days}`, localStorage), `clashPlanner.undo` (undo/redo stacks, sessionStorage) and `clashPlanner.opened` (sessionStorage flag so the village-on-open choice applies only when the app is opened).
+Other storage keys: `clashPlanner.view` (open page and sub-tabs, plus the Reminders filters `rem: {v, w, wk, planned, done}`, the Upgrades filters `items: {cat, status, by, sort, dir, shut}` `plan: {lane, tlv, tlw}` and `cal: {lanes, days}`, localStorage), `clashPlanner.errors` (error log, localStorage, `src/errors.js`), `clashPlanner.undo` (undo/redo stacks, sessionStorage) and `clashPlanner.opened` (sessionStorage flag so the village-on-open choice applies only when the app is opened).
 
 ## Hero equipment rankings (`data/equipment.json`)
 
@@ -123,6 +132,7 @@ Community opinion, not game data, researched on 28 Nov 2026. Each piece has `tie
 - Tiers are the majority of three tier lists (Skycoach Nov 2026, LDPlayer Jul 2026, Playhub Mar 2026); the newest wins when they split. `overall` is tier first, then Skycoach's order within a tier. `upgrade` merges the Playhub and LDPlayer ore priority lists. `pairs` come from the top tiers per hero plus one unverified snippet.
 - No source ranks equipment by Town Hall or ranks what to buy first, so `byTH` and `unlock` are empty and the code falls back to `overall`. Fill them only from a real source.
 - Not known: Trader gem prices per piece (`gems` is unused), tiers for Portal Pendant and Revenge Deck (too new), ids 90000062/90000063 (possibly the Legendary Blizzard Axe announced 17 Nov 2026).
+- 90000016 is Monolith Arrow (Archer Queen) and 90000059 is Electro Fangs (Dragon Duke), per the game's text keys `TID_GEAR_MONOLITH_ARROW` / `TID_GEAR_TITLE_ELECTRO_ATTACK`. The old data had them swapped. `test_data.js` checks that every ranked id's name and hero match the database.
 - When equipment is added to `db.json`, add it to `overall` too: the test checks that the ranking covers every database piece exactly once.
 
 ## Upgrade order by Town Hall (`data/priorities.json`)
@@ -135,19 +145,18 @@ Community guides, not game data, researched on 29 Nov 2026. `builder`, `heroes`,
 - Pets TH14–TH18: LDShop (each Town Hall's new pets first, then earlier picks; Mighty Yak and L.A.S.S.I left out as "skip").
 - A user's saved queue order is kept (`mergePrio`); new defaults show in lanes they never reordered and on "Reset to suggested". Fill in a missing Town Hall only from a real source.
 
-## Known data facts and corrections
+## Upgrade data (`tools/build_db.py`)
 
-The base data is clash-of-clans-data from 5 Nov 2026, before the 16 Nov 2026 Town Hall 19 ("Clash of Titans") update. `build_db.py` applies these, and they are listed in `notes`:
+Source: ClashKing's static data (github.com/ClashKingInc/ClashKingAssets, `assets/static_data/*.json`), generated from the game's own data files and updated within a day of game updates (TH19 data landed 15 Nov 2026, the day before the release). There is no official source: the Clash of Clans API has no buildings, costs or times. ClashKing is GPL-3.0; it is credited in Settings → About. Pinned at `996a639` (24 Nov 2026); it matches every value confirmed in game.
 
-- Royal Champion levels 46–50 and Barbarian King / Archer Queen 96–100: 7 days (confirmed in game).
-- Spell Factory level 10 at TH17: 18.5M Elixir, 10d 12h; unlocks Heroic Spell (ID 26000153).
-- TH17 Inferno Artillery is a single level.
-- Town Hall 19 added (27M Gold, 13 days). Most TH19 levels are still missing.
-- Squad Barracks (1000106), Barch Squad (4000195), Giant Wizard Squad (4000196) added with unknown costs.
-- Helper IDs: 93000002 = Alchemist, 93000003 = Prospector (the source labels them differently).
-- The November update shortened many TH16–18 times (e.g. Druid 4→5 shows 8.5 days in game vs 12 in data). Prefer in-game timers the user reports over db.json.
+- Safety: files come from one pinned commit and must match the SHA-256 in `data/source.json` (cached in `~/.cache/clash-planner`; `CP_CACHE` overrides). Only `raw.githubusercontent.com` and `api.github.com` are fetched, with size limits. JSON is parsed strictly (no NaN, no duplicate or `__proto__`/`constructor`/`prototype` keys) and every value used is type- and range-checked. All problems are listed at once and nothing is written.
+- Level numbering: buildings, traps and helpers list the cost to reach level N at N, like ours; troops, spells, heroes, pets, equipment and guardians list the cost of N→N+1 at N, so our row N takes ClashKing's N−1 (requirements are not shifted). Builder Base troops and heroes are numbered from 1 in ClashKing but on the game's shared scale in exports, so they are shifted to end at the top of their group (troops 20, heroes 35).
+- Rules on top of ClashKing: level 1 needs at least what its production building level needs (ClashKing gives Town Hall 3 for every spell); hall levels don't require the hall below; super troops and seasonal troops and spells are left out; equipment and helpers are instant; Battle Machine/Copter altars keep "Altar" in their names; seven buildings keep the app's old category (`CAT_BY_ID`).
+- Counts per hall: summed from each Town Hall / Builder Hall level's `unlocks`; guardians one each from their Town Hall; merges (`merge_requirement`, e.g. Ricochet Cannon takes two Cannons, the Town Hall takes the Eagle Artillery at 17) become `cntm`.
+- Not in ClashKing, kept in `data/manual/`: crafted defenses, storage capacities and Town Hall storage (no TH19 values yet), wall rings, the Prospector's level, and the Crafting Station at TH17 (ClashKing lists it as a TH19 unlock; a TH17 export has one). Supercharges: ClashKing has 8 buildings, the old data had 18 (Air Defense, X-Bow, collectors…); unverified, and the app doesn't use them.
+- Changes vs the old data (5 Nov 2026) are in `data/db-changes.txt`: the November time and cost cuts (e.g. Druid 4→5 8d 12h, as in game), full TH19 levels, the TH19 squads, Spiky Tower, Firecracker Tower, Guardian Shrine and B.O.T.O's Shack, Hero Hall level 1 at TH4 (30K Elixir, 1 h), Monolith from TH15, Cannon 1 at TH1. Prefer in-game timers the user reports; they go in `data/manual/fixes.csv` with a note.
 
-Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1, so not unlocked), 1000047 (Builder Base building, level 1).
+Unknown IDs seen in exports: 90000062 and 90000063 (equipment, level 1, so not unlocked; not in ClashKing either).
 
 Known limits: equipment unlocked but never upgraded is also L1, so it counts as not unlocked until upgraded once.
 

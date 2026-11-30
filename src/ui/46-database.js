@@ -61,7 +61,8 @@ function allUnknown(d) {
   return all;
 }
 function pHealth(d, v) {
-  const gaps = CP.dbGaps(d.db);
+  // Broken entries first (bad values, often from an edit), then what is missing.
+  const gaps = CP.validateDB(d.db).concat(CP.dbGaps(d.db));
   const warns = d.state
     ? CP.villageWarnings(d.state, d.sum, d.db, d.sch, v.manual)
     : [];

@@ -96,5 +96,13 @@ lastJSON = JSON.stringify(APP);
 lastSig = sig(lastJSON);
 if (startVillage()) save();
 render();
+// From here an error doesn't stop the app: src/errors.js logs it and we say where to find it, at most every 20 s.
+window.CP_READY = true;
+let lastErrToast = 0;
+window.addEventListener("cp-error", function () {
+  if (Date.now() - lastErrToast < 20000) return;
+  lastErrToast = Date.now();
+  toastAct("Something went wrong. It's saved in Settings → About → Error log."); // not toast(): keep a pending Undo
+});
 setTimeout(notifyCheck, 2000);
 setTimeout(checkClip, 700);

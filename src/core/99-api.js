@@ -34,6 +34,7 @@ const API = {
   ics: ics,
   icsEvents: icsEvents,
   dbGaps: dbGaps,
+  validateDB: validateDB,
   villageWarnings: villageWarnings,
   keyMap: keyMap,
   fmtDur: fmtDur,

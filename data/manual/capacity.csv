@@ -1,0 +1,70 @@
+name,level,gold,elixir,dark elixir
+Gold Storage,1,1.5K,,
+Gold Storage,2,3K,,
+Gold Storage,3,6K,,
+Gold Storage,4,12K,,
+Gold Storage,5,25K,,
+Gold Storage,6,45K,,
+Gold Storage,7,100K,,
+Gold Storage,8,225K,,
+Gold Storage,9,450K,,
+Gold Storage,10,850K,,
+Gold Storage,11,1.75M,,
+Gold Storage,12,2M,,
+Gold Storage,13,3M,,
+Gold Storage,14,4M,,
+Gold Storage,15,4.5M,,
+Gold Storage,16,5M,,
+Gold Storage,17,5.5M,,
+Gold Storage,18,6M,,
+Gold Storage,19,6.5M,,
+Elixir Storage,1,,1.5K,
+Elixir Storage,2,,3K,
+Elixir Storage,3,,6K,
+Elixir Storage,4,,12K,
+Elixir Storage,5,,25K,
+Elixir Storage,6,,45K,
+Elixir Storage,7,,100K,
+Elixir Storage,8,,225K,
+Elixir Storage,9,,450K,
+Elixir Storage,10,,850K,
+Elixir Storage,11,,1.75M,
+Elixir Storage,12,,2M,
+Elixir Storage,13,,3M,
+Elixir Storage,14,,4M,
+Elixir Storage,15,,4.5M,
+Elixir Storage,16,,5M,
+Elixir Storage,17,,5.5M,
+Elixir Storage,18,,6M,
+Elixir Storage,19,,6.5M,
+Dark Elixir Storage,1,,,10K
+Dark Elixir Storage,2,,,17.5K
+Dark Elixir Storage,3,,,40K
+Dark Elixir Storage,4,,,75K
+Dark Elixir Storage,5,,,140K
+Dark Elixir Storage,6,,,180K
+Dark Elixir Storage,7,,,220K
+Dark Elixir Storage,8,,,280K
+Dark Elixir Storage,9,,,330K
+Dark Elixir Storage,10,,,360K
+Dark Elixir Storage,11,,,390K
+Dark Elixir Storage,12,,,420K
+Dark Elixir Storage,13,,,450K
+Town Hall,1,1K,1K,0
+Town Hall,2,2.5K,2.5K,0
+Town Hall,3,10K,10K,0
+Town Hall,4,50K,50K,0
+Town Hall,5,100K,100K,0
+Town Hall,6,300K,300K,0
+Town Hall,7,500K,500K,2.5K
+Town Hall,8,750K,750K,5K
+Town Hall,9,1M,1M,10K
+Town Hall,10,1.5M,1.5M,20K
+Town Hall,11,2M,2M,20K
+Town Hall,12,2M,2M,20K
+Town Hall,13,2M,2M,20K
+Town Hall,14,3M,3M,30K
+Town Hall,15,3M,3M,30K
+Town Hall,16,4M,4M,40K
+Town Hall,17,4M,4M,40K
+Town Hall,18,5M,5M,50K

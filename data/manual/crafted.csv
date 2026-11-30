@@ -1,0 +1,361 @@
+defense,defense id,phase,current,module,module id,level,cost,resource,time,sparky stones
+Air Bombs,103000009,3,no,Hitpoints,102000027,1,0,Dark Elixir,0,0
+Air Bombs,103000009,3,no,Hitpoints,102000027,2,40K,Dark Elixir,8h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,3,50K,Dark Elixir,10h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,4,60K,Dark Elixir,11h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,5,70K,Dark Elixir,13h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,6,80K,Dark Elixir,15h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,7,90K,Dark Elixir,1d 3h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,8,100K,Dark Elixir,2d 6h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,9,110K,Dark Elixir,4d 12h,8
+Air Bombs,103000009,3,no,Hitpoints,102000027,10,120K,Dark Elixir,9d,8
+Air Bombs,103000009,3,no,Damage,102000028,1,0,Elixir,0,0
+Air Bombs,103000009,3,no,Damage,102000028,2,3M,Elixir,6h,8
+Air Bombs,103000009,3,no,Damage,102000028,3,4M,Elixir,8h,8
+Air Bombs,103000009,3,no,Damage,102000028,4,5M,Elixir,8h,8
+Air Bombs,103000009,3,no,Damage,102000028,5,6M,Elixir,10h,8
+Air Bombs,103000009,3,no,Damage,102000028,6,7M,Elixir,12h,8
+Air Bombs,103000009,3,no,Damage,102000028,7,8M,Elixir,1d,8
+Air Bombs,103000009,3,no,Damage,102000028,8,9M,Elixir,2d,8
+Air Bombs,103000009,3,no,Damage,102000028,9,10M,Elixir,4d,8
+Air Bombs,103000009,3,no,Damage,102000028,10,11M,Elixir,8d,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,1,0,Elixir,0,0
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,2,3.5M,Elixir,6h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,3,4.5M,Elixir,8h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,4,5.5M,Elixir,10h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,5,6.5M,Elixir,12h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,6,7.5M,Elixir,14h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,7,8.5M,Elixir,1d 2h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,8,10M,Elixir,2d 4h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,9,11.5M,Elixir,4d 6h,8
+Air Bombs,103000009,3,no,Attack Cooldown,102000029,10,13M,Elixir,8d 12h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,1,0,Gold,0,0
+Bomb Hive,bomb-hive,2,no,Hitpoints,,2,3M,Gold,1d 12h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,3,3.5M,Gold,2d,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,4,4M,Gold,2d 12h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,5,4.5M,Gold,2d 14h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,6,6M,Gold,2d 16h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,7,7.5M,Gold,2d 18h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,8,9M,Gold,2d 20h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,9,10.5M,Gold,2d 22h,8
+Bomb Hive,bomb-hive,2,no,Hitpoints,,10,12M,Gold,3d,8
+Bomb Hive,bomb-hive,2,no,Damage,,1,0,Dark Elixir,0,0
+Bomb Hive,bomb-hive,2,no,Damage,,2,35K,Dark Elixir,1d,8
+Bomb Hive,bomb-hive,2,no,Damage,,3,45K,Dark Elixir,1d 6h,8
+Bomb Hive,bomb-hive,2,no,Damage,,4,55K,Dark Elixir,1d 12h,8
+Bomb Hive,bomb-hive,2,no,Damage,,5,65K,Dark Elixir,1d 18h,8
+Bomb Hive,bomb-hive,2,no,Damage,,6,75K,Dark Elixir,2d,8
+Bomb Hive,bomb-hive,2,no,Damage,,7,85K,Dark Elixir,2d 6h,8
+Bomb Hive,bomb-hive,2,no,Damage,,8,95K,Dark Elixir,2d 12h,8
+Bomb Hive,bomb-hive,2,no,Damage,,9,105K,Dark Elixir,2d 18h,8
+Bomb Hive,bomb-hive,2,no,Damage,,10,115K,Dark Elixir,3d,8
+Bomb Hive,bomb-hive,2,no,Range,,1,0,Elixir,0,0
+Bomb Hive,bomb-hive,2,no,Range,,2,5M,Elixir,12h,8
+Bomb Hive,bomb-hive,2,no,Range,,3,6.5M,Elixir,16h,8
+Bomb Hive,bomb-hive,2,no,Range,,4,8M,Elixir,20h,8
+Bomb Hive,bomb-hive,2,no,Range,,5,9.5M,Elixir,1d,8
+Bomb Hive,bomb-hive,2,no,Range,,6,10M,Elixir,1d 6h,8
+Bomb Hive,bomb-hive,2,no,Range,,7,10.5M,Elixir,1d 12h,8
+Bomb Hive,bomb-hive,2,no,Range,,8,11M,Elixir,2d,8
+Bomb Hive,bomb-hive,2,no,Range,,9,11.5M,Elixir,2d 12h,8
+Bomb Hive,bomb-hive,2,no,Range,,10,12M,Elixir,3d,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,1,0,Gold,0,0
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,2,3M,Gold,4h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,3,4M,Gold,6h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,4,5M,Gold,8h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,5,6M,Gold,10h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,6,7M,Gold,16h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,7,8M,Gold,1d 16h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,8,9M,Gold,3d 2h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,9,10M,Gold,5d 6h,8
+Cake-A-Pult,103000013,4,yes,Hitpoints,102000039,10,11M,Gold,9d,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,1,0,Dark Elixir,0,0
+Cake-A-Pult,103000013,4,yes,Damage,102000040,2,35K,Dark Elixir,6h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,3,45K,Dark Elixir,8h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,4,55K,Dark Elixir,10h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,5,65K,Dark Elixir,12h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,6,75K,Dark Elixir,18h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,7,85K,Dark Elixir,1d 19h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,8,95K,Dark Elixir,3d 8h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,9,105K,Dark Elixir,5d 18h,8
+Cake-A-Pult,103000013,4,yes,Damage,102000040,10,115K,Dark Elixir,9d 12h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,1,0,Elixir,0,0
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,2,4M,Elixir,8h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,3,5M,Elixir,10h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,4,6M,Elixir,11h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,5,7.5M,Elixir,13h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,6,9M,Elixir,19h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,7,10.5M,Elixir,1d 22h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,8,12M,Elixir,3d 11h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,9,13.5M,Elixir,6d 4h,8
+Cake-A-Pult,103000013,4,yes,Explosion Damage,102000041,10,15M,Elixir,10d,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,1,0,Dark Elixir,0,0
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,2,45K,Dark Elixir,12h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,3,60K,Dark Elixir,16h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,4,75K,Dark Elixir,20h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,5,90K,Dark Elixir,1d,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,6,95K,Dark Elixir,1d 6h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,7,100K,Dark Elixir,1d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,8,105K,Dark Elixir,2d,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,9,110K,Dark Elixir,2d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Hitpoints,,10,115K,Dark Elixir,3d,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,1,0,Elixir,0,0
+Crusher Mortar,crusher-mortar,1,no,Damage,,2,3M,Elixir,1d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,3,3.5M,Elixir,2d,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,4,4M,Elixir,2d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,5,4.5M,Elixir,2d 14h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,6,6M,Elixir,2d 16h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,7,7.5M,Elixir,2d 18h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,8,9M,Elixir,2d 20h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,9,10.5M,Elixir,2d 22h,8
+Crusher Mortar,crusher-mortar,1,no,Damage,,10,12M,Elixir,3d,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,1,0,Gold,0,0
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,2,4M,Gold,1d,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,3,5M,Gold,1d 6h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,4,6M,Gold,1d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,5,7M,Gold,1d 18h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,6,8M,Gold,2d,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,7,9M,Gold,2d 6h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,8,10M,Gold,2d 12h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,9,11M,Gold,2d 18h,8
+Crusher Mortar,crusher-mortar,1,no,Splash Radius,,10,12M,Gold,3d,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,1,0,Gold,0,0
+Flame Spinner,flame-spinner,1,no,Hitpoints,,2,3M,Gold,1d 12h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,3,3.5M,Gold,2d,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,4,4M,Gold,2d 12h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,5,4.5M,Gold,2d 14h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,6,6M,Gold,2d 16h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,7,7.5M,Gold,2d 18h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,8,9M,Gold,2d 20h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,9,10.5M,Gold,2d 22h,8
+Flame Spinner,flame-spinner,1,no,Hitpoints,,10,12M,Gold,3d,8
+Flame Spinner,flame-spinner,1,no,Damage,,1,0,Dark Elixir,0,0
+Flame Spinner,flame-spinner,1,no,Damage,,2,35K,Dark Elixir,1d,8
+Flame Spinner,flame-spinner,1,no,Damage,,3,45K,Dark Elixir,1d 6h,8
+Flame Spinner,flame-spinner,1,no,Damage,,4,55K,Dark Elixir,1d 12h,8
+Flame Spinner,flame-spinner,1,no,Damage,,5,65K,Dark Elixir,1d 18h,8
+Flame Spinner,flame-spinner,1,no,Damage,,6,75K,Dark Elixir,2d,8
+Flame Spinner,flame-spinner,1,no,Damage,,7,85K,Dark Elixir,2d 6h,8
+Flame Spinner,flame-spinner,1,no,Damage,,8,95K,Dark Elixir,2d 12h,8
+Flame Spinner,flame-spinner,1,no,Damage,,9,105K,Dark Elixir,2d 18h,8
+Flame Spinner,flame-spinner,1,no,Damage,,10,115K,Dark Elixir,3d,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,1,0,Elixir,0,0
+Flame Spinner,flame-spinner,1,no,Burst Fire,,2,5M,Elixir,12h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,3,6.5M,Elixir,16h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,4,8M,Elixir,20h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,5,9.5M,Elixir,1d,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,6,10M,Elixir,1d 6h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,7,10.5M,Elixir,1d 12h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,8,11M,Elixir,2d,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,9,11.5M,Elixir,2d 12h,8
+Flame Spinner,flame-spinner,1,no,Burst Fire,,10,12M,Elixir,3d,8
+Hero Bell,hero-bell,2,no,Hitpoints,,1,0,Elixir,0,0
+Hero Bell,hero-bell,2,no,Hitpoints,,2,4M,Elixir,1d,8
+Hero Bell,hero-bell,2,no,Hitpoints,,3,5M,Elixir,1d 6h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,4,6M,Elixir,1d 12h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,5,7M,Elixir,1d 18h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,6,8M,Elixir,2d,8
+Hero Bell,hero-bell,2,no,Hitpoints,,7,9M,Elixir,2d 6h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,8,10M,Elixir,2d 12h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,9,11M,Elixir,2d 18h,8
+Hero Bell,hero-bell,2,no,Hitpoints,,10,12M,Elixir,3d,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,1,0,Gold,0,0
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,2,5M,Gold,12h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,3,6.5M,Gold,16h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,4,8M,Gold,20h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,5,9.5M,Gold,1d,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,6,10M,Gold,1d 6h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,7,10.5M,Gold,1d 12h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,8,11M,Gold,2d,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,9,11.5M,Gold,2d 12h,8
+Hero Bell,hero-bell,2,no,Hero DPS Boost,,10,12M,Gold,3d,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,1,0,Dark Elixir,0,0
+Hero Bell,hero-bell,2,no,Hero HP Boost,,2,25K,Dark Elixir,1d 12h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,3,30K,Dark Elixir,2d,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,4,35K,Dark Elixir,2d 12h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,5,40K,Dark Elixir,2d 14h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,6,55K,Dark Elixir,2d 16h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,7,70K,Dark Elixir,2d 18h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,8,85K,Dark Elixir,2d 20h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,9,100K,Dark Elixir,2d 22h,8
+Hero Bell,hero-bell,2,no,Hero HP Boost,,10,115K,Dark Elixir,3d,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,1,0,Dark Elixir,0,0
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,2,40K,Dark Elixir,8h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,3,50K,Dark Elixir,10h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,4,60K,Dark Elixir,11h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,5,70K,Dark Elixir,13h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,6,80K,Dark Elixir,19h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,7,90K,Dark Elixir,1d 22h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,8,100K,Dark Elixir,3d 11h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,9,110K,Dark Elixir,6d 4h,8
+Hero Hunter,103000012,4,yes,Hitpoints,102000036,10,120K,Dark Elixir,10d,8
+Hero Hunter,103000012,4,yes,Damage,102000037,1,0,Elixir,0,0
+Hero Hunter,103000012,4,yes,Damage,102000037,2,3M,Elixir,4h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,3,4M,Elixir,6h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,4,5M,Elixir,8h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,5,6M,Elixir,10h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,6,7M,Elixir,16h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,7,8M,Elixir,1d 16h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,8,9M,Elixir,3d 2h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,9,10M,Elixir,5d 6h,8
+Hero Hunter,103000012,4,yes,Damage,102000037,10,11M,Elixir,9d,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,1,0,Gold,0,0
+Hero Hunter,103000012,4,yes,Poison Level,102000038,2,3.5M,Gold,6h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,3,4.5M,Gold,8h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,4,5.5M,Gold,10h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,5,6.5M,Gold,12h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,6,7.5M,Gold,18h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,7,8.5M,Gold,1d 19h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,8,10M,Gold,3d 8h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,9,11.5M,Gold,5d 18h,8
+Hero Hunter,103000012,4,yes,Poison Level,102000038,10,13M,Gold,9d 12h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,1,0,Elixir,0,0
+Hook Tower,hook-tower,1,no,Hitpoints,,2,4M,Elixir,1d,8
+Hook Tower,hook-tower,1,no,Hitpoints,,3,5M,Elixir,1d 6h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,4,6M,Elixir,1d 12h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,5,7M,Elixir,1d 18h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,6,8M,Elixir,2d,8
+Hook Tower,hook-tower,1,no,Hitpoints,,7,9M,Elixir,2d 6h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,8,10M,Elixir,2d 12h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,9,11M,Elixir,2d 18h,8
+Hook Tower,hook-tower,1,no,Hitpoints,,10,12M,Elixir,3d,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,1,0,Gold,0,0
+Hook Tower,hook-tower,1,no,Attack Cooldown,,2,5M,Gold,12h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,3,6.5M,Gold,16h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,4,8M,Gold,20h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,5,9.5M,Gold,1d,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,6,10M,Gold,1d 6h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,7,10.5M,Gold,1d 12h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,8,11M,Gold,2d,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,9,11.5M,Gold,2d 12h,8
+Hook Tower,hook-tower,1,no,Attack Cooldown,,10,12M,Gold,3d,8
+Hook Tower,hook-tower,1,no,Stun Time,,1,0,Dark Elixir,0,0
+Hook Tower,hook-tower,1,no,Stun Time,,2,25K,Dark Elixir,1d 12h,8
+Hook Tower,hook-tower,1,no,Stun Time,,3,30K,Dark Elixir,2d,8
+Hook Tower,hook-tower,1,no,Stun Time,,4,35K,Dark Elixir,2d 12h,8
+Hook Tower,hook-tower,1,no,Stun Time,,5,40K,Dark Elixir,2d 14h,8
+Hook Tower,hook-tower,1,no,Stun Time,,6,55K,Dark Elixir,2d 16h,8
+Hook Tower,hook-tower,1,no,Stun Time,,7,70K,Dark Elixir,2d 18h,8
+Hook Tower,hook-tower,1,no,Stun Time,,8,85K,Dark Elixir,2d 20h,8
+Hook Tower,hook-tower,1,no,Stun Time,,9,100K,Dark Elixir,2d 22h,8
+Hook Tower,hook-tower,1,no,Stun Time,,10,115K,Dark Elixir,3d,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,1,0,Elixir,0,0
+Hot Candle,103000011,4,yes,Hitpoints,102000033,2,3.5M,Elixir,6h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,3,4.5M,Elixir,8h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,4,5.5M,Elixir,10h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,5,6.5M,Elixir,12h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,6,7.5M,Elixir,18h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,7,8.5M,Elixir,1d 19h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,8,10M,Elixir,3d 8h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,9,11.5M,Elixir,5d 18h,8
+Hot Candle,103000011,4,yes,Hitpoints,102000033,10,13M,Elixir,9d 12h,8
+Hot Candle,103000011,4,yes,Damage,102000034,1,0,Gold,0,0
+Hot Candle,103000011,4,yes,Damage,102000034,2,4M,Gold,8h,8
+Hot Candle,103000011,4,yes,Damage,102000034,3,5M,Gold,10h,8
+Hot Candle,103000011,4,yes,Damage,102000034,4,6M,Gold,11h,8
+Hot Candle,103000011,4,yes,Damage,102000034,5,7.5M,Gold,13h,8
+Hot Candle,103000011,4,yes,Damage,102000034,6,9M,Gold,19h,8
+Hot Candle,103000011,4,yes,Damage,102000034,7,10.5M,Gold,1d 22h,8
+Hot Candle,103000011,4,yes,Damage,102000034,8,12M,Gold,3d 11h,8
+Hot Candle,103000011,4,yes,Damage,102000034,9,13.5M,Gold,6d 4h,8
+Hot Candle,103000011,4,yes,Damage,102000034,10,15M,Gold,10d,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,1,0,Dark Elixir,0,0
+Hot Candle,103000011,4,yes,Seconds Active,102000035,2,30K,Dark Elixir,4h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,3,40K,Dark Elixir,6h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,4,50K,Dark Elixir,8h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,5,60K,Dark Elixir,10h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,6,70K,Dark Elixir,16h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,7,80K,Dark Elixir,1d 16h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,8,90K,Dark Elixir,3d 2h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,9,100K,Dark Elixir,5d 6h,8
+Hot Candle,103000011,4,yes,Seconds Active,102000035,10,110K,Dark Elixir,9d,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,1,0,Dark Elixir,0,0
+Lava Launcher,103000010,3,no,Hitpoints,102000030,2,30K,Dark Elixir,4h,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,3,40K,Dark Elixir,6h,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,4,50K,Dark Elixir,8h,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,5,60K,Dark Elixir,10h,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,6,70K,Dark Elixir,12h,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,7,80K,Dark Elixir,1d,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,8,90K,Dark Elixir,2d,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,9,100K,Dark Elixir,4d,8
+Lava Launcher,103000010,3,no,Hitpoints,102000030,10,110K,Dark Elixir,8d,8
+Lava Launcher,103000010,3,no,Damage,102000031,1,0,Dark Elixir,0,0
+Lava Launcher,103000010,3,no,Damage,102000031,2,35K,Dark Elixir,6h,8
+Lava Launcher,103000010,3,no,Damage,102000031,3,45K,Dark Elixir,8h,8
+Lava Launcher,103000010,3,no,Damage,102000031,4,55K,Dark Elixir,10h,8
+Lava Launcher,103000010,3,no,Damage,102000031,5,65K,Dark Elixir,12h,8
+Lava Launcher,103000010,3,no,Damage,102000031,6,75K,Dark Elixir,14h,8
+Lava Launcher,103000010,3,no,Damage,102000031,7,85K,Dark Elixir,1d 2h,8
+Lava Launcher,103000010,3,no,Damage,102000031,8,95K,Dark Elixir,2d 4h,8
+Lava Launcher,103000010,3,no,Damage,102000031,9,105K,Dark Elixir,4d 6h,8
+Lava Launcher,103000010,3,no,Damage,102000031,10,115K,Dark Elixir,8d 12h,8
+Lava Launcher,103000010,3,no,Range,102000032,1,0,Elixir,0,0
+Lava Launcher,103000010,3,no,Range,102000032,2,4M,Elixir,8h,8
+Lava Launcher,103000010,3,no,Range,102000032,3,5M,Elixir,10h,8
+Lava Launcher,103000010,3,no,Range,102000032,4,6M,Elixir,11h,8
+Lava Launcher,103000010,3,no,Range,102000032,5,7.5M,Elixir,13h,8
+Lava Launcher,103000010,3,no,Range,102000032,6,9M,Elixir,15h,8
+Lava Launcher,103000010,3,no,Range,102000032,7,10.5M,Elixir,1d 3h,8
+Lava Launcher,103000010,3,no,Range,102000032,8,12M,Elixir,2d 6h,8
+Lava Launcher,103000010,3,no,Range,102000032,9,13.5M,Elixir,4d 12h,8
+Lava Launcher,103000010,3,no,Range,102000032,10,15M,Elixir,9d,8
+Light Beam,light-beam,2,no,Hitpoints,,1,0,Dark Elixir,0,0
+Light Beam,light-beam,2,no,Hitpoints,,2,45K,Dark Elixir,12h,8
+Light Beam,light-beam,2,no,Hitpoints,,3,60K,Dark Elixir,16h,8
+Light Beam,light-beam,2,no,Hitpoints,,4,75K,Dark Elixir,20h,8
+Light Beam,light-beam,2,no,Hitpoints,,5,90K,Dark Elixir,1d,8
+Light Beam,light-beam,2,no,Hitpoints,,6,95K,Dark Elixir,1d 6h,8
+Light Beam,light-beam,2,no,Hitpoints,,7,100K,Dark Elixir,1d 12h,8
+Light Beam,light-beam,2,no,Hitpoints,,8,105K,Dark Elixir,2d,8
+Light Beam,light-beam,2,no,Hitpoints,,9,110K,Dark Elixir,2d 12h,8
+Light Beam,light-beam,2,no,Hitpoints,,10,115K,Dark Elixir,3d,8
+Light Beam,light-beam,2,no,Damage,,1,0,Elixir,0,0
+Light Beam,light-beam,2,no,Damage,,2,3M,Elixir,1d 12h,8
+Light Beam,light-beam,2,no,Damage,,3,3.5M,Elixir,2d,8
+Light Beam,light-beam,2,no,Damage,,4,4M,Elixir,2d 12h,8
+Light Beam,light-beam,2,no,Damage,,5,4.5M,Elixir,2d 14h,8
+Light Beam,light-beam,2,no,Damage,,6,6M,Elixir,2d 16h,8
+Light Beam,light-beam,2,no,Damage,,7,7.5M,Elixir,2d 18h,8
+Light Beam,light-beam,2,no,Damage,,8,9M,Elixir,2d 20h,8
+Light Beam,light-beam,2,no,Damage,,9,10.5M,Elixir,2d 22h,8
+Light Beam,light-beam,2,no,Damage,,10,12M,Elixir,3d,8
+Light Beam,light-beam,2,no,Attack Cooldown,,1,0,Gold,0,0
+Light Beam,light-beam,2,no,Attack Cooldown,,2,4M,Gold,1d,8
+Light Beam,light-beam,2,no,Attack Cooldown,,3,5M,Gold,1d 6h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,4,6M,Gold,1d 12h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,5,7M,Gold,1d 18h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,6,8M,Gold,2d,8
+Light Beam,light-beam,2,no,Attack Cooldown,,7,9M,Gold,2d 6h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,8,10M,Gold,2d 12h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,9,11M,Gold,2d 18h,8
+Light Beam,light-beam,2,no,Attack Cooldown,,10,12M,Gold,3d,8
+Roaster,103000008,3,no,Hitpoints,102000024,1,0,Elixir,0,0
+Roaster,103000008,3,no,Hitpoints,102000024,2,3.5M,Elixir,6h,8
+Roaster,103000008,3,no,Hitpoints,102000024,3,4.5M,Elixir,8h,8
+Roaster,103000008,3,no,Hitpoints,102000024,4,5.5M,Elixir,10h,8
+Roaster,103000008,3,no,Hitpoints,102000024,5,6.5M,Elixir,12h,8
+Roaster,103000008,3,no,Hitpoints,102000024,6,7.5M,Elixir,14h,8
+Roaster,103000008,3,no,Hitpoints,102000024,7,8.5M,Elixir,1d 2h,8
+Roaster,103000008,3,no,Hitpoints,102000024,8,10M,Elixir,2d 4h,8
+Roaster,103000008,3,no,Hitpoints,102000024,9,11.5M,Elixir,4d 6h,8
+Roaster,103000008,3,no,Hitpoints,102000024,10,13M,Elixir,8d 12h,8
+Roaster,103000008,3,no,Damage,102000025,1,0,Elixir,0,0
+Roaster,103000008,3,no,Damage,102000025,2,4M,Elixir,8h,8
+Roaster,103000008,3,no,Damage,102000025,3,5M,Elixir,10h,8
+Roaster,103000008,3,no,Damage,102000025,4,6M,Elixir,11h,8
+Roaster,103000008,3,no,Damage,102000025,5,7.5M,Elixir,13h,8
+Roaster,103000008,3,no,Damage,102000025,6,9M,Elixir,15h,8
+Roaster,103000008,3,no,Damage,102000025,7,10.5M,Elixir,1d 3h,8
+Roaster,103000008,3,no,Damage,102000025,8,12M,Elixir,2d 6h,8
+Roaster,103000008,3,no,Damage,102000025,9,13.5M,Elixir,4d 12h,8
+Roaster,103000008,3,no,Damage,102000025,10,15M,Elixir,9d,8
+Roaster,103000008,3,no,Burst Fire,102000026,1,0,Dark Elixir,0,0
+Roaster,103000008,3,no,Burst Fire,102000026,2,30K,Dark Elixir,4h,8
+Roaster,103000008,3,no,Burst Fire,102000026,3,40K,Dark Elixir,6h,8
+Roaster,103000008,3,no,Burst Fire,102000026,4,50K,Dark Elixir,8h,8
+Roaster,103000008,3,no,Burst Fire,102000026,5,60K,Dark Elixir,10h,8
+Roaster,103000008,3,no,Burst Fire,102000026,6,70K,Dark Elixir,12h,8
+Roaster,103000008,3,no,Burst Fire,102000026,7,80K,Dark Elixir,1d,8
+Roaster,103000008,3,no,Burst Fire,102000026,8,90K,Dark Elixir,2d,8
+Roaster,103000008,3,no,Burst Fire,102000026,9,100K,Dark Elixir,4d,8
+Roaster,103000008,3,no,Burst Fire,102000026,10,110K,Dark Elixir,8d,8

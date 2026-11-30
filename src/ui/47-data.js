@@ -187,6 +187,47 @@ function extLink(url, text) {
     "</a>"
   );
 }
+// Errors caught by src/errors.js (window.CPErr), newest first. They stay on this device until cleared.
+function errorLogHtml() {
+  const log = window.CPErr ? CPErr.list() : [];
+  const rows = log
+    .slice()
+    .reverse()
+    .slice(0, 10)
+    .map(function (e) {
+      return (
+        '<div class="li" style="grid-template-columns:1fr"><div class="t">' +
+        esc(e.msg) +
+        '</div><div class="s">' +
+        esc(when(e.at)) +
+        " · v" +
+        esc(e.ver) +
+        (e.n > 1 ? " · " + esc(e.n) + " times" : "") +
+        (e.where ? " · " + esc(e.where) : "") +
+        "</div></div>"
+      );
+    })
+    .join("");
+  return (
+    '<section class="panel"><header><h2>Error log</h2><span class="sub">' +
+    (log.length
+      ? esc(log.length) + (log.length === 1 ? " error" : " errors")
+      : "none") +
+    "</span></header>" +
+    (log.length
+      ? '<p class="small">Errors the app ran into on this device. Nothing is sent: copy them into a problem report if you want them looked at.</p><div class="list">' +
+        rows +
+        "</div>" +
+        (log.length > 10
+          ? '<p class="tiny muted">' +
+            esc(log.length - 10) +
+            " older in the copy.</p>"
+          : "") +
+        '<div class="row"><button class="btn" data-act="errCopy">Copy details</button><button class="btn" data-act="errClear">Clear</button></div>'
+      : '<p class="small muted">No errors so far. If something goes wrong, it is noted here so you can report it.</p>') +
+    "</section>"
+  );
+}
 function aboutHtml() {
   const notes = (BASE.notes || [])
     .map(function (n) {
@@ -218,15 +259,13 @@ function aboutHtml() {
     '<section class="panel"><header><h2>Your data</h2></header>' +
     '<p class="small">Everything stays in this browser on this device. There is no account and no server: the app sends nothing anywhere and only loads its fonts from Google Fonts. Browsers can clear site data, so keep a backup.</p>' +
     '<div class="row"><button class="btn" data-act="goSub" data-tab="settings" data-v="backup">Go to Backup</button></div></section>' +
+    errorLogHtml() +
     '<section class="panel"><header><h2>Where the numbers come from</h2></header>' +
-    '<p class="small">Upgrade costs and times: ' +
-    extLink(
-      "https://github.com/chiefpansancolt/clash-of-clans-data",
-      "clash-of-clans-data",
-    ) +
-    ", database " +
+    '<p class="small">Upgrade costs and times: the game’s own data files, via ' +
+    extLink("https://github.com/ClashKingInc/ClashKingAssets", "ClashKing") +
+    " (as of " +
     esc(BASE.version) +
-    ", with hand corrections. Recent game updates can change times; your in-game timers win, and you can fix any level in Database.</p>" +
+    "), plus crafted defenses, storage capacities and wall rings kept by hand. Your in-game timers win, and you can fix any level in Database.</p>" +
     (notes
       ? '<details><summary>Corrections</summary><ul class="small">' +
         notes +

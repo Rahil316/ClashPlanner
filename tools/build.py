@@ -62,7 +62,21 @@ t = rd('src/index.tpl.html')
 t = t.replace('<title>Clash Planner</title>', '<title>Clash Planner</title>\n' + head)
 t = t.replace('</body>', sw_reg)
 t = t.replace('/*CSS*/', rd('src/style.css'))
-t = t.replace('/*DB*/', js_json(rd('data/db.json')))
+# The error log runs before everything else so it also catches the app failing to start (tests/test_errors.js).
+err = rd('src/errors.js')
+if err.count('__CP_VERSION__') != 1: sys.exit('src/errors.js: expected one __CP_VERSION__ placeholder')
+if t.count('/*ERR*/') != 1: sys.exit('src/index.tpl.html: expected one /*ERR*/ placeholder')
+t = t.replace('/*ERR*/', err.replace('__CP_VERSION__', APP_VERSION))
+db_text = rd('data/db.json')
+db_inputs = json.loads(db_text).get('inputs') or {}
+src_pin = json.loads(rd('data/source.json')).get('commit')
+if db_inputs.get('source') != src_pin:
+    sys.exit('data/db.json was built from another ClashKing commit than data/source.json: run python3 tools/build_db.py')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_db import manual_hash
+if db_inputs.get('manual') != manual_hash():
+    sys.exit('data/manual/*.csv changed since data/db.json was built: run python3 tools/build_db.py')
+t = t.replace('/*DB*/', js_json(db_text))
 t = t.replace('/*EQ*/', js_json(rd('data/equipment.json')))
 t = t.replace('/*PRIO*/', js_json(rd('data/priorities.json')))
 t = t.replace('/*SEED*/', js_json(json.dumps(seed, separators=(',', ':'))))

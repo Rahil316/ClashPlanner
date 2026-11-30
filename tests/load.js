@@ -44,4 +44,14 @@ function compileUi() {
   );
 }
 
-module.exports = { core, compileUi };
+// The error log (src/errors.js) run against a fake window `win`; tools/build.py puts the version in the same way.
+function errors(win) {
+  const src = fs
+    .readFileSync(path.join(SRC, "errors.js"), "utf8")
+    .replace("__CP_VERSION__", "0.0.0-test");
+  win.window = win;
+  vm.runInNewContext(src, win, { filename: "src/errors.js" });
+  return win.CPErr;
+}
+
+module.exports = { core, compileUi, errors };

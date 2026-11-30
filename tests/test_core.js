@@ -408,3 +408,6 @@ console.log(
   "tasks, builders finish",
   new Date(sch.laneEnd.builder).toISOString().slice(0, 10),
 );
+// The data and error-log checks run with the smoke test, so `node tests/test_core.js` covers them too.
+require("./test_data.js");
+require("./test_errors.js");

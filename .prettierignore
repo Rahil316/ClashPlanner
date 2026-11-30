@@ -3,3 +3,5 @@ index.html
 data/db.json
 # Raw game export used as a test fixture: keep it exactly as the game produces it
 tests/example-export.json
+data/source.json
+data/db-changes.txt

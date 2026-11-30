@@ -105,6 +105,7 @@ const RES_ICON = {
   GE: '<path d="M8 1.6a6.4 6.4 0 0 0 0 12.8z" fill="#f6c443" stroke="#9c7210" stroke-width="1.1"/><path d="M8 1.6a6.4 6.4 0 0 1 0 12.8z" fill="#d85ce3" stroke="#86298f" stroke-width="1.1"/>',
   BG: COIN("#e6d69a", "#7d6a2c"),
   BE: DROP("#b7a0ff", "#5f47c0"),
+  BGE: '<path d="M8 1.6a6.4 6.4 0 0 0 0 12.8z" fill="#e6d69a" stroke="#7d6a2c" stroke-width="1.1"/><path d="M8 1.6a6.4 6.4 0 0 1 0 12.8z" fill="#b7a0ff" stroke="#5f47c0" stroke-width="1.1"/>',
   GM: GEM("#3fcf70", "#15813c"),
   shiny:
     '<path d="M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z" fill="#b6cde0" stroke="#5d7891" stroke-width="1.1" stroke-linejoin="round"/><path d="M8 1.5v13M2.4 4.7l11.2 6.6" stroke="#5d7891" stroke-width=".7" opacity=".6"/>',
@@ -136,7 +137,20 @@ function amt(n, k) {
 }
 function costStr(cost) {
   const parts = [];
-  ["G", "E", "D", "GE", "BG", "BE", "GM", "O", "shiny", "glowy", "starry"]
+  [
+    "G",
+    "E",
+    "D",
+    "GE",
+    "BG",
+    "BE",
+    "BGE",
+    "GM",
+    "O",
+    "shiny",
+    "glowy",
+    "starry",
+  ]
     .concat(Object.keys(cost || {}))
     .forEach(function (k, i, all) {
       if (all.indexOf(k) === i && cost && cost[k]) parts.push(amt(cost[k], k));

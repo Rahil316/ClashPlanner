@@ -45,6 +45,7 @@ const RES_LABEL = {
   GE: "Gold/Elixir",
   BG: "Builder Gold",
   BE: "Builder Elixir",
+  BGE: "Builder Gold/Elixir",
   GM: "Gems",
   O: "Ore",
   SCP: "Challenge pts",

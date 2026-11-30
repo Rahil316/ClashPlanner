@@ -538,6 +538,26 @@ document.addEventListener("click", function (ev) {
         "application/json",
       );
       break;
+    case "errCopy": {
+      // In a sheet as well as on the clipboard: the clipboard is not always allowed (framed, older browsers).
+      const text = window.CPErr ? CPErr.format() : "";
+      sheet(
+        '<header><h2>Error details</h2><button class="btn sm" data-act="closeSheet">Close</button></header>' +
+          '<textarea id="err-text" readonly aria-label="Error details" style="min-height:220px">' +
+          esc(text) +
+          '</textarea><div class="row"><button class="btn primary" id="copy-err">Copy</button></div>',
+      );
+      document.getElementById("copy-err").onclick = function () {
+        document.getElementById("err-text").select();
+        copyText(text);
+      };
+      break;
+    }
+    case "errClear":
+      if (window.CPErr) CPErr.clear();
+      toast("Error log cleared");
+      render();
+      break;
     case "copyApp":
       copyText(JSON.stringify(APP));
       break;

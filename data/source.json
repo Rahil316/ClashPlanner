@@ -1,0 +1,16 @@
+{
+  "repo": "ClashKingInc/ClashKingAssets",
+  "commit": "996a639ec887560bead815f76bc3942d1c931930",
+  "date": "2026-11-24",
+  "files": {
+    "buildings.json": "54c2bc9e71f4a2b7ee0bf4e7c74698b9af5dd39911a11602087fb3f612505cff",
+    "traps.json": "ad8ad1bf594cdfdf6693bbbf4be1f54f6cefadaec2f82e02c9289473f29f856c",
+    "troops.json": "f2cea68110b51fa56f75715795de2286da5aa99b3cde8d9a640a89a6e376312a",
+    "spells.json": "9aefd5bdb5b7f9f375166befb3b1e5c954244f395d9dd100c43994e46656ddea",
+    "heroes.json": "d0a23d79684f737233a7e0398c22eb849b19bb6f6995ea0d236666822407cb49",
+    "pets.json": "198f50f669be5dff068633510ca62d779e518dfc489f862ead8fc9cc939ef3a9",
+    "equipment.json": "580e0b7e5ac172af8ecd51a8a80c6a3919a29b4ded6e909dac72fc40e2f22529",
+    "guardians.json": "0e0d90ff517f94faf44473be1a7bb1a143e23563252c274fc6286066e099a279",
+    "helpers.json": "620f0a05f5945260703660b601e324a8844f8b4def88b3c1878c741c79879431"
+  }
+}

@@ -2,6 +2,21 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.2.4 — 30 Nov 2026
+
+**Upgrade data from the game itself**
+
+- Costs and times now come from the game's own data files (through ClashKing) instead of a wiki copy. They include the 16 Nov Town Hall 19 update: every TH19 level, the November time cuts (Druid 4→5 is 8d 12h, as in game), the new squads, Spiky Tower, Firecracker Tower, Guardian Shrine and B.O.T.O's Shack. Plans finish sooner as a result.
+- Fixed: **Electro Fangs** and **Monolith Arrow** were mixed up, so equipment advice could say you owned the wrong one.
+- Fixed: Builder Base walls from level 7 show their Builder Gold or Builder Elixir cost properly.
+- Spells now unlock at the Town Hall their Spell Factory level needs (the Heroic Spell at TH17).
+
+**When something goes wrong**
+
+- New **Error log** in Settings → About: if the app runs into an error, it is noted there on your device (never sent anywhere), with a button to copy the details into a problem report.
+- If the app can't start, you now get a message with Reload and Copy details instead of a page stuck on "Loading…". Your villages stay saved.
+- **Database → Data health** also lists entries that don't make sense, for example a level edited to a time that isn't a time.
+
 ## 0.2.3 — 30 Nov 2026
 
 **Home**
