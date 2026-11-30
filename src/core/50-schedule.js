@@ -148,6 +148,7 @@ function schedule(state, db, prio, settings, sum) {
         timer: x.timer,
         fx: re.src.length ? re.src : undefined,
       });
+      slot.last = tasks[tasks.length - 1];
     });
   });
   const heroBusy = {}; // hero id -> until (sec)
@@ -172,6 +173,13 @@ function schedule(state, db, prio, settings, sum) {
     }
   });
 
+  // The job a new task takes over from: the last one on the same slot, if it ended when this one starts. So two
+  // copies finishing a minute apart each name their own follow-up (nextAfter).
+  function onSlot(slot, t) {
+    const prev = slot.last;
+    if (prev && Math.abs(prev.end - t.start) < 60000) prev.then = t;
+    slot.last = t;
+  }
   function plan(laneName, list) {
     const L = lanes[laneName];
     if (!L || !L.length || !list) return;
@@ -274,6 +282,7 @@ function schedule(state, db, prio, settings, sum) {
         hall: true,
         fx: fe.src.length ? fe.src : undefined,
       });
+      onSlot(slot, tasks[tasks.length - 1]);
       slot.free = end;
       hallDone = true;
     }
@@ -401,6 +410,7 @@ function schedule(state, db, prio, settings, sum) {
         unknown: !row || row[3] === null,
         fx: fe.src.length ? fe.src : undefined,
       });
+      onSlot(slot, tasks[tasks.length - 1]);
       pick.ins.lvl = L2;
       pick.ins.ready = end;
       if (isHero(pick.r.id)) heroBusy[pick.r.id] = end;
@@ -432,6 +442,7 @@ function schedule(state, db, prio, settings, sum) {
     builders: nB,
     slots: slots,
     applied: applied,
+    linked: true,
   };
 }
 // What to start right now in each lane. A slot is free when no running timer from the export holds it at `now`;
@@ -472,6 +483,8 @@ function startNow(sch, now) {
 }
 // The planned task that takes over the slot `t` frees (same lane, starts within a minute of t's end).
 function nextAfter(sch, t) {
+  // The scheduler links each job to the one that took over its builder or lab.
+  if (sch.linked) return t.then || null;
   return (
     sch.tasks.find(function (p) {
       return (

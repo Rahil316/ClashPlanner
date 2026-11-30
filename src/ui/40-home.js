@@ -175,9 +175,7 @@ function dayAgendaHtml(d) {
       t.start > now &&
       t.start <= to &&
       !d.sch.tasks.some(function (o) {
-        return (
-          o !== t && o.lane === t.lane && Math.abs(o.end - t.start) < 60000
-        );
+        return o.then === t;
       })
     )
       ev.push({ at: t.start, t: t, k: "start" });

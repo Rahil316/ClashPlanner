@@ -2,6 +2,12 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.2.2 — 30 Nov 2026
+
+**Fix**
+
+- When two upgrades finish at almost the same time (like two Inferno Towers a minute apart), each now says its own "then start …". Before, both could name the same next upgrade, such as one hero twice. The "then start" suggestions are the same upgrades, in the same order, as Start next.
+
 ## 0.2.1 — 29 Nov 2026
 
 **Plan → Queue**

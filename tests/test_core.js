@@ -344,6 +344,43 @@ assert.strictEqual(
   before.busy + 1,
   "a running guardian upgrade counts as a busy builder",
 );
+// Each job names its own follow-up: two copies finishing a minute apart never point at the same next job.
+{
+  const seen = new Set();
+  sch.tasks.forEach((t) => {
+    const n = CP.nextAfter(sch, t);
+    if (!n) return;
+    assert.ok(!seen.has(n), "one follow-up per job: " + t.name);
+    seen.add(n);
+    assert.strictEqual(n.lane, t.lane, "follow-up in the same lane");
+    assert.ok(
+      Math.abs(n.start - t.end) < 60000,
+      "follow-up starts as it frees",
+    );
+  });
+  assert.ok(seen.size > 10, "follow-ups found");
+  // Two Inferno Towers finishing 20 s apart (seen in game): each gets its own follow-up.
+  const st2 = JSON.parse(JSON.stringify(st));
+  const inf = st2.items["1000027"].entries.filter((e) => e.timer);
+  inf[1].timer = inf[0].timer + 20;
+  const sum2 = CP.summarize(st2, db, {});
+  const sch2 = CP.schedule(
+    st2,
+    db,
+    CP.defaultPriorities(sum2),
+    { maxHeroes: 2 },
+    sum2,
+  );
+  const runs = sch2.tasks.filter((t) => t.running && t.id === "1000027");
+  const a = runs.find((t) => t.timer === inf[0].timer);
+  const b = runs.find((t) => t.timer === inf[1].timer);
+  assert.ok(a && b && CP.nextAfter(sch2, a), "both towers have a follow-up");
+  assert.notStrictEqual(
+    CP.nextAfter(sch2, a),
+    CP.nextAfter(sch2, b),
+    "towers finishing together name different follow-ups",
+  );
+}
 // The next Town Hall is planned as the last builder job, ending about when the other builder jobs do.
 {
   const b = sch.tasks.filter((t) => t.lane === "builder");
