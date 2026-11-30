@@ -192,7 +192,6 @@ function dayAgendaHtml(d) {
   ev.sort(function (a, b) {
     return a.at - b.at;
   });
-  const today = new Date(now).toDateString();
   let h =
     '<section class="panel"><header><h2>Next 24 hours</h2><a class="btn sm" href="#calendar/agenda" data-act="goSub" data-tab="calendar" data-v="agenda">Agenda</a></header>';
   if (!ev.length)
@@ -208,7 +207,7 @@ function dayAgendaHtml(d) {
       dk = k;
       h +=
         '<div class="li" style="grid-template-columns:1fr"><h3>' +
-        (k === today ? "Today" : "Tomorrow") +
+        esc(dayLabel(Math.max(e.at, now))) +
         "</h3></div>";
     }
     if (e.r) {

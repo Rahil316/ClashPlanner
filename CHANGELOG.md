@@ -2,6 +2,10 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## Unreleased
+
+- Calendar → Agenda: day headings say **Today** and **Tomorrow**, then dates (the weekday and date stay beside them).
+
 ## 0.2.2 — 30 Nov 2026
 
 **Fix**

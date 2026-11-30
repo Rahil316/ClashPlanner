@@ -38,6 +38,15 @@ function when(ms) {
 function day(ms) {
   return df.format(new Date(ms));
 }
+// "Today", "Tomorrow", else the date: for day headings in lists.
+function dayLabel(ms) {
+  const d = new Date(ms),
+    t = new Date();
+  if (d.toDateString() === t.toDateString()) return "Today";
+  t.setDate(t.getDate() + 1);
+  if (d.toDateString() === t.toDateString()) return "Tomorrow";
+  return day(ms);
+}
 function rel(ms) {
   const s = (ms - Date.now()) / 1000;
   if (s <= 0) return "done";

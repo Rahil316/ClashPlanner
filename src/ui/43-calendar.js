@@ -74,10 +74,11 @@ function pCalendar(d, v) {
         open = true;
         ag +=
           '<section class="panel"><header><h2>' +
-          esc(day(t.end)) +
+          esc(dayLabel(t.end)) +
           '</h2><span class="sub">' +
           esc(
-            new Date(t.end).toLocaleDateString(undefined, { weekday: "long" }),
+            new Date(t.end).toLocaleDateString(undefined, { weekday: "long" }) +
+              (dayLabel(t.end) !== day(t.end) ? ", " + day(t.end) : ""),
           ) +
           '</span></header><div class="list">';
       }
