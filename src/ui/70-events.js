@@ -696,7 +696,12 @@ document.addEventListener("change", function (ev) {
   if (t.hasAttribute("data-mi")) {
     v.profile.items[t.getAttribute("data-mi")] = +t.value || 0;
     save();
-    render(); // Recommended use follows the counts
+    // Only Recommended use (and the total) follow the counts. A full render() here would replace the box the
+    // player is tapping into next, so they'd have to tap twice.
+    const reco = document.getElementById("magic-reco");
+    if (reco) reco.outerHTML = magicRecoHtml(derive(), v);
+    const tot = document.getElementById("inv-total");
+    if (tot) tot.textContent = invTotalText(v);
     return;
   }
   if (t.hasAttribute("data-vfield")) {

@@ -156,7 +156,7 @@ const INV_GROUPS = [
   ],
   ["Other", ["Wall Ring", "Hero Potion"]],
 ];
-function magicInvHtml(v) {
+function invTotalText(v) {
   const inv = v.profile.items;
   const total = INV_GROUPS.reduce(function (n, g) {
     return (
@@ -166,9 +166,13 @@ function magicInvHtml(v) {
       }, 0)
     );
   }, 0);
+  return total ? total + " items" : "not in the export, so count them here";
+}
+function magicInvHtml(v) {
+  const inv = v.profile.items;
   return (
-    '<section class="panel"><header><h2>Inventory</h2><span class="sub">' +
-    (total ? total + " items" : "not in the export, so count them here") +
+    '<section class="panel"><header><h2>Inventory</h2><span class="sub" id="inv-total">' +
+    esc(invTotalText(v)) +
     "</span></header>" +
     INV_GROUPS.map(function (g) {
       return (
@@ -317,6 +321,16 @@ const POTION_LANES = {
   petPotion: ["pet"],
   clockPotion: ["bb", "bblab"],
 };
+// Who a potion speeds up, for the advice text.
+const POTION_WHO = {
+  builderPotion: ["your builders", "every builder"],
+  researchPotion: ["the Laboratory", "the Laboratory"],
+  petPotion: ["the Pet House", "the Pet House"],
+  clockPotion: [
+    "the Builder Base builders and Star Lab",
+    "every Builder Base builder and the Star Lab",
+  ],
+};
 function magicReco(d, v) {
   const inv = v.profile.items;
   const f = freeNow(d);
@@ -355,21 +369,18 @@ function magicReco(d, v) {
       now: all,
       secs: all ? save : full,
       what: all
-        ? "Good time now: all " +
-          (slots > 1 ? slots + " " : "") +
-          LANE_LABEL[lanes[0]].toLowerCase() +
-          (lanes.length > 1 ? " and Star Lab" : "") +
+        ? "Good time now: " +
+          (slots > 1 ? "all of " : "") +
+          POTION_WHO[k][0] +
+          (slots > 1 ? " are" : " is") +
           " busy. Saves about " +
           CP.fmtDur(save) +
           " of work."
-        : (slots === 1
-            ? "Use once the " +
-              LANE_LABEL[lanes[0]] +
-              " is busy (it's free now)."
-            : "Wait until every builder is busy (" +
-              (slots - busy) +
-              " free now).") +
-          " Then it saves up to " +
+        : "Use once " +
+          POTION_WHO[k][1] +
+          " is busy (" +
+          (slots > 1 ? slots - busy + " free now" : "free now") +
+          "). Then it saves up to " +
           CP.fmtDur(full) +
           ".",
     });
@@ -449,7 +460,7 @@ function magicReco(d, v) {
 function magicRecoHtml(d, v) {
   const rs = magicReco(d, v);
   return (
-    '<section class="panel"><header><h2>Recommended use</h2><span class="sub">for your inventory</span></header>' +
+    '<section class="panel" id="magic-reco"><header><h2>Recommended use</h2><span class="sub">for your inventory</span></header>' +
     (rs.length
       ? '<div class="list">' +
         rs

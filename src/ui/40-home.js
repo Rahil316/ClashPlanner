@@ -361,7 +361,12 @@ function laneFx(d, lane, now) {
       out.push(def.n + " L" + (+m.lvl || 1));
   });
   d.fx.auto.forEach(function (a) {
-    if (CP.HELPERS[a.helper].lane === lane) out.push(a.n + " L" + a.lvl);
+    if (CP.HELPERS[a.helper].lane !== lane) return;
+    // Only while the upgrade it helps is still running.
+    const on = d.sch.tasks.some(function (t) {
+      return t.running && t.id === a.id && t.from === a.from && t.end > now;
+    });
+    if (on) out.push(a.n + " L" + a.lvl);
   });
   return out;
 }

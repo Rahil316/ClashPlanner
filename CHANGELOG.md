@@ -4,15 +4,27 @@ What changed in each version of Clash Planner, newest first. The version is show
 
 ## Unreleased
 
-- Calendar → Agenda: day headings say **Today** and **Tomorrow**, then dates (the weekday and date stay beside them).
-- Calendar (Month and Agenda): the worker checkboxes and the export button moved into a **filter button** that opens a sheet from the bottom, so the calendar gets the room. The sheet also lets you pick how far ahead the agenda goes (14, 30, 60 or 90 days). Your choices are remembered.
-- Calendar → Month: days show small category icons (crown for heroes, shield for defenses…) in each worker's colour instead of dots.
-- **Home → Overview** is lighter: a one-line export note with Paste, then Workers, Next 24 hours and Start next. The finish dates moved to **Home → Progress** ("When it's done"), with the next Town Hall, Builder Base and Star Lab added.
-- **Workers** rows show the potions and helpers working on them, and a **+** button to log one used on that worker.
-- **Plan → Magic items** (was Items used) has three parts: **Inventory** (count what you own; moved from Tools), **In effect** (potions and helpers counted in the plan) and **Recommended use** (where each potion, book or hammer you own saves the most time, and whether now is a good moment). The Tools "Magic items" and "Where to use a book" pages moved here.
+**Home**
+
+- **Overview** is lighter: a one-line export note with Paste, then Workers, Next 24 hours and Start next.
+- **Workers** rows show the potions and helpers working on them (helpers only while their upgrade is running), and a **+** button to log one used on that worker.
+- The finish dates moved to **Progress** ("When it's done"), with the next Town Hall, Builder Base and Star Lab added.
+
+**Plan → Magic items** (was Items used)
+
+- Three parts: **Inventory** (count what you own; moved from Tools), **In effect** (potions and helpers counted in the plan, and how much sooner each queue finishes) and **Recommended use** (where each potion, book or hammer you own saves the most time, and whether now is a good moment). The Tools pages "Magic items" and "Where to use a book" moved here.
 - Books and hammers are no longer logged as used: they finish an upgrade outright, and your next export shows it.
 - Fixed: logging an item in a village you had just added failed until the app was reopened.
-- Times say **today**, **tomorrow** or **yesterday** instead of the date when they fall on those days ("done today, 11:28 PM"), across the app. The day you tap in Month is headed Today or Tomorrow too.
+
+**Calendar**
+
+- The worker checkboxes and the export button moved behind a **filter button** that opens a sheet from the bottom, so the calendar gets the room. The sheet also sets how far ahead the agenda goes (14, 30, 60 or 90 days). Your choices are remembered.
+- Month: days show small category icons (crown for heroes, shield for defenses…) in each worker's colour instead of dots.
+- Agenda: day headings say **Today** and **Tomorrow**, then dates.
+
+**Everywhere**
+
+- Times say **today**, **tomorrow** or **yesterday** instead of the date when they fall on those days ("done today, 11:28 PM").
 
 ## 0.2.2 — 30 Nov 2026
 
