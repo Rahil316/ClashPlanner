@@ -2,6 +2,25 @@
 
 What changed in each version of Clash Planner, newest first. The version is shown in **Settings → About** and at the bottom of the ☰ menu.
 
+## 0.2.5 — 6 Dec 2026
+
+**Villages**
+
+- Each village in the **Villages** sheet now says whether it needs a look: how many reminders are due and how many workers are free, or "All workers busy". Marking the reminders done clears it.
+
+**Plan → Magic items → Recommended use**
+
+- **Potions** wait for a moment when every worker they speed up is busy and **no upgrade finishes during the boost**, so you never have to start something while it runs. Moments with heroes, guardians or key defenses upgrading come first. If now isn't the best time, it says why.
+- **Books** count the time left on an upgrade from now, not from when you copied the export, and no longer suggest an upgrade that has already finished.
+- Books only look at upgrades running now or starting in the next 30 days, so you aren't told to hold one for months.
+- **Book of Heroes, Fighting and Everything** go to the kind of upgrade that finishes last (for example heroes before pets when heroes finish later), even if another saves a little more.
+- A running upgrade is suggested only when it saves at least half as much as the best upgrade still to start.
+- **Book and Hammer of Fighting** also work on siege machines and guardians, and **Book of Building** on crafted defenses.
+
+**Fixed**
+
+- A Crafting Station upgrade now counts as a busy builder, so the plan no longer says a builder is free while it runs.
+
 ## 0.2.4 — 30 Nov 2026
 
 **Upgrade data from the game itself**

@@ -186,10 +186,16 @@ setTimeout(() => {
     "error log loaded first",
     await ev("typeof CPErr === 'object' && CPErr.list().length === 0"),
   );
+  // The app version is VERSION in sw.js; the build writes it into the error log script.
+  const ver = fs
+    .readFileSync(path.join(__dirname, "../sw.js"), "utf8")
+    .match(/VERSION = ["']([^"']+)["']/)[1];
   check(
-    "version 0.2.4 in error log",
+    "version " + ver + " in error log",
     await ev(
-      "CPErr.record.toString().length > 0 && document.documentElement.outerHTML.includes('var VERSION = \"0.2.4\"')",
+      "CPErr.record.toString().length > 0 && document.documentElement.outerHTML.includes('var VERSION = \"" +
+        ver +
+        "\"')",
     ),
   );
   check(
