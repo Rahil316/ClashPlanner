@@ -432,6 +432,132 @@ assert.strictEqual(
     "crafted upgrade counts as a busy builder",
   );
 }
+// Potion timing: no upgrade may finish during the boost (you'd have to start the next one while it runs), every slot
+// busy, and heroes or key defenses preferred over an earlier moment without them.
+{
+  const H = 3600000;
+  const boost = CP.boostOf("builderPotion", {}); // 10x for 60 min: 10 h of work
+  const t = (name, cat, start, end, running) => ({
+    name,
+    cat,
+    lane: "builder",
+    start: start * H,
+    end: end * H,
+    running: !!running,
+  });
+  let p = CP.potionPlan(
+    {
+      slots: { builder: 2 },
+      tasks: [
+        t("Cannon", "defense", -10, 4, 1),
+        t("Mortar", "defense", -10, 100, 1),
+        t("Bomb", "trap", 4, 200),
+      ],
+    },
+    ["builder"],
+    boost,
+    0,
+  );
+  assert.ok(p.now.ends.length === 1, "Cannon would finish mid-boost now");
+  assert.ok(p.best.ideal && p.best.at === 4 * H, "wait for Bomb to start");
+  assert.strictEqual(p.best.secs, 2 * 9 * 3600, "9 h saved on each builder");
+  p = CP.potionPlan(
+    {
+      slots: { builder: 1 },
+      tasks: [
+        t("Bomb", "trap", -10, 100, 1),
+        t("Archer Queen", "hero", 100, 300),
+      ],
+    },
+    ["builder"],
+    boost,
+    0,
+  );
+  assert.ok(p.now.ideal, "now works");
+  assert.strictEqual(p.best.at, 100 * H, "but the hero upgrade is better");
+  p = CP.potionPlan(
+    {
+      slots: { builder: 1 },
+      tasks: [
+        t("Bomb", "trap", -10, 100, 1),
+        t("Inferno Tower", "defense", 100, 300),
+      ],
+    },
+    ["builder"],
+    boost,
+    0,
+    { key: { "Inferno Tower": 1 } },
+  );
+  assert.strictEqual(p.best.at, 100 * H, "a key defense is better too");
+  p = CP.potionPlan(
+    {
+      slots: { builder: 1 },
+      tasks: [t("Bomb", "trap", -10, 5, 1)],
+    },
+    ["builder"],
+    boost,
+    0,
+  );
+  assert.strictEqual(
+    p.best,
+    null,
+    "nothing to boost without a mid-boost finish",
+  );
+}
+// Books: time left counted from now, the kind of upgrade that finishes last goes first, a running upgrade only when
+// it saves at least half of the longest one.
+{
+  const now = st.ts + 86400000;
+  ["building", "fighting", "spells", "heroes", "everything"].forEach((k) => {
+    const r = CP.bookPick(k, sum, sch, {}, now);
+    if (!r) return;
+    const cats = CP.BOOKS[k].cats;
+    assert.ok(cats.includes(r.pick.cat), k + ": pick fits the book");
+    for (let i = 1; i < r.groups.length; i++)
+      assert.ok(r.groups[i - 1].end >= r.groups[i].end, k + ": latest first");
+    if (r.run)
+      assert.ok(
+        sch.tasks.some(
+          (x) =>
+            x.running &&
+            x.id === r.run.id &&
+            x.to === r.run.to &&
+            Math.round((x.end - now) / 1000) === r.run.secs,
+        ),
+        k + ": time left from now, not the export's timer",
+      );
+    if (!r.pick.running)
+      assert.ok(
+        r.pick.at <= now + 30 * 86400000,
+        k + ": book only for upgrades within 30 days",
+      );
+    if (!r.pick.running && r.run)
+      assert.ok(r.run.secs < r.pick.secs / 2, k + ": running kept under half");
+    const h = CP.bookPick(k, sum, sch, {}, now, { hammer: true });
+    if (h)
+      assert.ok(!h.pick.running && !h.pick.later, k + ": hammer on next level");
+  });
+  // Book of Heroes picks from the kind that finishes last, even if the other saves more.
+  const r = CP.bookPick("heroes", sum, sch, {}, now);
+  const last = r.groups[0].key === "heroes" ? "hero" : "pet";
+  assert.strictEqual(
+    r.pick.cat,
+    last,
+    "Book of Heroes evens out heroes and pets",
+  );
+  // An upgrade whose timer ran out after the export is no longer offered.
+  const done = sch.tasks.find((x) => x.running && x.lane === "lab");
+  const late = CP.bookPick("everything", sum, sch, {}, done.end + 1000);
+  assert.ok(
+    !late ||
+      !(
+        late.pick.running &&
+        late.pick.id === done.id &&
+        late.pick.to === done.to
+      ),
+    "finished upgrade not offered",
+  );
+}
 console.log(
   "ok —",
   sch.tasks.length,

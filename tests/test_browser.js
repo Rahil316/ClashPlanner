@@ -282,6 +282,51 @@ setTimeout(() => {
   }
   await phone();
 
+  // Village sheet: each card says whether the village needs a look.
+  await ev("document.querySelector('[data-act=vsheet]').click(); true");
+  await sleep(300);
+  const vatt = await ev(
+    "[...document.querySelectorAll('#vsheet-bg .vrow .vatt')].map(e => e.className + ': ' + e.textContent)",
+  );
+  check(
+    "village card shows attention status",
+    vatt.length === 1 &&
+      /^vatt (warn|good): (\d+ due|Nothing due|All workers busy)/.test(vatt[0]),
+    JSON.stringify(vatt),
+  );
+  await ev("document.querySelector('[data-act=vsheet]').click(); true");
+  await sleep(200);
+
+  // Magic items: with potions, books and a hammer counted, Recommended use names each of them.
+  await ev("location.hash = '#plan/magic'");
+  await sleep(400);
+  const ITEMS = [
+    "Builder Potion",
+    "Research Potion",
+    "Book of Heroes",
+    "Book of Everything",
+    "Hammer of Building",
+  ];
+  await ev(
+    JSON.stringify(ITEMS) +
+      ".forEach(n => { const i = document.querySelector('[data-mi=\"' + n + '\"]'); if (!i) return; i.value = 1; i.dispatchEvent(new Event('change', { bubbles: true })); }); true",
+  );
+  await sleep(300);
+  const reco = await ev(
+    "(document.getElementById('magic-reco') || {}).innerText || ''",
+  );
+  check(
+    "Recommended use covers potions, books and hammers",
+    ITEMS.every((n) => reco.includes(n)) && /Saves/.test(reco),
+    reco.slice(0, 600),
+  );
+  check(
+    "no errors on Recommended use",
+    jsErrors().length === 0 && (await errCount()) === 0,
+    jsErrors().join(" | "),
+  );
+  if (process.env.SHOW_RECO) console.log(reco);
+
   // 4. Data after the switch: the right equipment piece, new TH19 items, sources.
   await ev("location.hash = '#tools/equip'");
   await sleep(500);

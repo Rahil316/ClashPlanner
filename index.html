@@ -1429,6 +1429,42 @@ details > summary {
   color: var(--muted);
 }
 
+/* needs attention or not: a dot and a short line under the village's details */
+.vrow .vatt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.vrow .vatt i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.vrow .vatt.good i {
+  background: var(--good);
+}
+
+/* the warn colour is too light for small text on a light card, so the dot carries it */
+.vrow .vatt.warn {
+  color: var(--ink);
+}
+
+.vrow .vatt.warn i {
+  background: var(--warn);
+}
+
+.vrow .vatt.bad {
+  color: var(--bad);
+}
+
 .dnav {
   display: flex;
   flex-direction: column;
@@ -5537,32 +5573,35 @@ function magicEffects(state, log, opts) {
   return out;
 }
 // ---------- Book finder ----------
+const BUILDING_CATS = [
+  "defense",
+  "trap",
+  "army",
+  "resource",
+  "other",
+  "townhall",
+  "crafted",
+];
+// What each book and hammer works on (in game): Fighting also takes siege machines and guardians, Heroes also pets,
+// Building also crafted defenses. Home village only.
 const BOOKS = {
-  building: {
-    label: "Book of Building",
-    cats: ["defense", "trap", "army", "resource", "other", "townhall"],
-  },
-  fighting: { label: "Book of Fighting", cats: ["troop"] },
+  building: { label: "Book of Building", cats: BUILDING_CATS },
+  fighting: { label: "Book of Fighting", cats: ["troop", "siege", "guardian"] },
   spells: { label: "Book of Spells", cats: ["spell"] },
   heroes: { label: "Book of Heroes", cats: ["hero", "pet"] },
   everything: {
     label: "Book of Everything",
-    cats: [
-      "defense",
-      "trap",
-      "army",
-      "resource",
-      "other",
-      "townhall",
+    cats: BUILDING_CATS.concat([
       "troop",
       "spell",
       "siege",
+      "guardian",
       "hero",
       "pet",
-    ],
+    ]),
   },
 };
-function bookOptions(kind, sum, settings) {
+function bookOptions(kind, sum, settings, opts) {
   const b = BOOKS[kind];
   if (!b) return [];
   const out = [];
@@ -5578,6 +5617,8 @@ function bookOptions(kind, sum, settings) {
     r.entries.forEach(function (x) {
       if (x.timer)
         out.push({
+          id: r.id,
+          cat: r.cat,
           name: r.name,
           from: x.lvl,
           to: x.lvl + 1,
@@ -5597,6 +5638,8 @@ function bookOptions(kind, sum, settings) {
       const row = lvRow(r.e, idle.lvl + 1);
       if (row && row[3])
         out.push({
+          id: r.id,
+          cat: r.cat,
           name: r.name,
           from: idle.lvl,
           to: idle.lvl + 1,
@@ -5611,6 +5654,8 @@ function bookOptions(kind, sum, settings) {
         const row = lvRow(r.e, L);
         if (row && row[3] && (!best || row[3] > best.secs))
           best = {
+            id: r.id,
+            cat: r.cat,
             name: r.name,
             from: L - 1,
             to: L,
@@ -5621,11 +5666,10 @@ function bookOptions(kind, sum, settings) {
     });
     if (best && (!idle || best.to !== idle.lvl + 1)) out.push(best);
   });
-  return out
-    .sort(function (a, c) {
-      return c.secs - a.secs;
-    })
-    .slice(0, 12);
+  out.sort(function (a, c) {
+    return c.secs - a.secs;
+  });
+  return opts && opts.all ? out : out.slice(0, 12);
 }
 // ---------- Walls ----------
 function wallCalc(sum, db, settings) {
@@ -5687,6 +5731,200 @@ function storageCap(sum, db, kind) {
     c +=
       kind === "gold" ? st.gold : kind === "elixir" ? st.elixir : st.darkElixir;
   return c;
+}
+// ---------- Magic item advice ----------
+// When a potion does the most, and which upgrade a book or hammer should finish. Plan → Magic items → Recommended use.
+
+// Potions: a good moment has every slot of the potion's workers busy and no upgrade finishing during the boost, so
+// nothing needs starting while it runs. Among those, moments where heroes (out of attacks while upgrading) and key
+// defenses are upgrading win; ties go to the earliest.
+const POTION_WEIGHT = { hero: 3, guardian: 2 };
+const KEY_WEIGHT = 2;
+const POTION_DAYS = 7;
+// sch: schedule(); lanes: the potion's lanes the village has; boost: {x, mins}; now: ms;
+// opts.key: {name: 1} for key defenses. Returns null when the lanes have no slots.
+function potionPlan(sch, lanes, boost, now, opts) {
+  opts = opts || {};
+  const key = opts.key || {};
+  const slots = lanes.reduce(function (s, l) {
+    return s + ((sch.slots || {})[l] || 0);
+  }, 0);
+  if (!slots) return null;
+  const work = boost.x * boost.mins * 60000; // schedule time the boost gets through
+  const save = (boost.x - 1) * boost.mins * 60; // seconds saved on one upgrade that runs through it
+  const weight = function (t) {
+    return (
+      POTION_WEIGHT[t.cat] ||
+      (t.cat === "defense" && key[t.name] ? KEY_WEIGHT : 1)
+    );
+  };
+  const mine = sch.tasks.filter(function (t) {
+    return lanes.indexOf(t.lane) >= 0;
+  });
+  const until = now + (opts.days || POTION_DAYS) * 86400000;
+  const times = [now];
+  mine.forEach(function (t) {
+    if (t.start > now && t.start <= until) times.push(t.start);
+  });
+  const seen = {};
+  const moments = times
+    .filter(function (T) {
+      return seen[T] ? false : (seen[T] = true);
+    })
+    .map(function (T) {
+      const on = mine.filter(function (t) {
+        return t.start <= T && t.end > T;
+      });
+      const ends = on.filter(function (t) {
+        return t.end - T < work;
+      });
+      const long = on.filter(function (t) {
+        return t.end - T >= work;
+      });
+      return {
+        at: T,
+        on: long,
+        ends: ends,
+        idle: Math.max(0, slots - on.length),
+        ideal: !ends.length && on.length >= slots,
+        score: long.reduce(function (s, t) {
+          return s + weight(t);
+        }, 0),
+        secs:
+          long.length * save +
+          ends.reduce(function (s, t) {
+            return s + ((t.end - T) / 1000) * (1 - 1 / boost.x);
+          }, 0),
+        // planned upgrades the schedule has started by now but the export doesn't show running
+        start: on.filter(function (t) {
+          return !t.running;
+        }),
+      };
+    });
+  const pick = function (list, by) {
+    return list.reduce(function (b, m) {
+      return !b || m[by] > b[by] ? m : b;
+    }, null);
+  };
+  const ideal = moments.filter(function (m) {
+    return m.ideal;
+  });
+  const calm = moments.filter(function (m) {
+    return !m.ends.length && m.on.length;
+  });
+  return {
+    best: ideal.length ? pick(ideal, "score") : pick(calm, "secs"),
+    now: moments[0],
+    slots: slots,
+    save: save,
+    work: work,
+    weight: weight,
+  };
+}
+
+// Books and hammers that fit several kinds of upgrade even them out: the kind that finishes last at this hall gets it,
+// even when another kind would save a little more.
+const BOOK_GROUPS = {
+  fighting: [
+    ["research", ["troop", "siege"]],
+    ["guardians", ["guardian"]],
+  ],
+  heroes: [
+    ["heroes", ["hero"]],
+    ["pets", ["pet"]],
+  ],
+  everything: [
+    ["buildings", BUILDING_CATS],
+    ["heroes", ["hero"]],
+    ["guardians", ["guardian"]],
+    ["research", ["troop", "spell", "siege"]],
+    ["pets", ["pet"]],
+  ],
+};
+const HOME_LANES = { builder: 1, lab: 1, pet: 1 };
+// A running upgrade (use now) beats a longer one still to start only if it saves at least this share of it.
+const RUN_SHARE = 0.5;
+// Books only consider upgrades that start within this many days.
+const BOOK_DAYS = 30;
+// kind: BOOKS key. opts.hammer: idle copies' next level only (a hammer can't finish a running upgrade, and it is
+// used straight away, so no time limit).
+// Returns { pick, run (best running one, if any), group, end, groups: [{key, end}] } or null.
+function bookPick(kind, sum, sch, settings, now, opts) {
+  opts = opts || {};
+  const b = BOOKS[kind];
+  if (!b) return null;
+  let cands;
+  if (opts.hammer)
+    cands = bookOptions(kind, sum, settings, { all: true }).filter(
+      function (o) {
+        return !o.running && !o.later;
+      },
+    );
+  // Books: upgrades running now (time left from now, not the export's timer) and ones the plan starts within
+  // BOOK_DAYS, so a book isn't held for a level that's months away.
+  else {
+    const until = now + BOOK_DAYS * 86400000;
+    cands = [];
+    sch.tasks.forEach(function (t) {
+      if (!HOME_LANES[t.lane] || b.cats.indexOf(t.cat) < 0) return;
+      if (t.running ? t.end <= now : t.start > until) return;
+      cands.push({
+        id: t.id,
+        name: t.name,
+        cat: t.cat,
+        from: t.from,
+        to: t.to,
+        secs: t.running ? Math.round((t.end - now) / 1000) : t.secs,
+        running: !!t.running,
+        later: !t.running && t.start > now,
+        at: t.running ? undefined : t.start,
+      });
+    });
+  }
+  const groups = (BOOK_GROUPS[kind] || [[kind, b.cats]])
+    .map(function (g) {
+      const cats = g[1];
+      return {
+        key: g[0],
+        end: sch.tasks.reduce(function (m, t) {
+          return !t.hall && HOME_LANES[t.lane] && cats.indexOf(t.cat) >= 0
+            ? Math.max(m, t.end)
+            : m;
+        }, 0),
+        list: cands.filter(function (o) {
+          return cats.indexOf(o.cat) >= 0;
+        }),
+      };
+    })
+    .filter(function (g) {
+      return g.list.length;
+    })
+    .sort(function (a, c) {
+      return c.end - a.end;
+    });
+  if (!groups.length) return null;
+  const g = groups[0];
+  const top = function (list) {
+    return list.reduce(function (m, o) {
+      return !m || o.secs > m.secs ? o : m;
+    }, null);
+  };
+  const best = top(g.list);
+  const run = top(
+    g.list.filter(function (o) {
+      return o.running;
+    }),
+  );
+  const pick = run && run.secs >= best.secs * RUN_SHARE ? run : best;
+  return {
+    pick: pick,
+    run: run,
+    group: g.key,
+    end: g.end,
+    groups: groups.map(function (x) {
+      return { key: x.key, end: x.end };
+    }),
+  };
 }
 // ---------- Hero equipment advice ----------
 // `eq` is data/equipment.json: community rankings (sourced, dated) plus how each piece is obtained.
@@ -6599,6 +6837,8 @@ const API = {
   countBuilders: countBuilders,
   diff: diff,
   bookOptions: bookOptions,
+  bookPick: bookPick,
+  potionPlan: potionPlan,
   wallCalc: wallCalc,
   storageCap: storageCap,
   orePlan: orePlan,
@@ -7604,15 +7844,8 @@ function vsheetHtml() {
     return "export " + CP.fmtDur(a) + " ago";
   };
   const th = function (v) {
-    try {
-      return (
-        "TH" +
-        CP.parseExport(v.snaps[v.snaps.length - 1].raw, CP.makeDB(BASE, APP.ov))
-          .th
-      );
-    } catch (e) {
-      return "";
-    }
+    const d = deriveFor(v.id);
+    return d.state ? "TH" + d.state.th : "";
   };
   return (
     '<div class="vsheet"><header><h2>Villages</h2><div class="hact">' +
@@ -7650,7 +7883,9 @@ function vsheetHtml() {
           esc(v.name) +
           '</span><span class="s">' +
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
-          "</span></span>" +
+          "</span>" +
+          vAttnHtml(v) +
+          "</span>" +
           (v.id === APP.cur
             ? '<span class="vtick" aria-hidden="true">' +
               icon('<path d="M5 12l5 5 9-10"/>') +
@@ -7665,6 +7900,47 @@ function vsheetHtml() {
       ? ""
       : '<p class="small muted">No villages yet. In game, open Settings → More Settings and copy your village data, then paste it here.</p>') +
     "</div>"
+  );
+}
+// Whether a village needs a look: its due reminders (finished upgrades, free slots, its own reminders, the same ones
+// the Reminders badge counts, so marking them done clears it) and how many workers are free since the export.
+function vAttn(v) {
+  if (!v.snaps.length) return { cls: "off", txt: "No export yet" };
+  const d = deriveFor(v.id);
+  if (!d.sch) return { cls: "bad", txt: "Export can't be read" };
+  const now = Date.now();
+  const due = allReminders().filter(function (r) {
+    return r.vid === v.id && !r.done && r.at <= now;
+  }).length;
+  const f = freeNow(d);
+  const idle = Object.keys(f).reduce(function (n, l) {
+    return n + f[l].free;
+  }, 0);
+  if (due)
+    return {
+      cls: "warn",
+      txt:
+        due +
+        " due" +
+        (idle
+          ? " · " + idle + " worker" + (idle > 1 ? "s" : "") + " free"
+          : ""),
+    };
+  return { cls: "good", txt: idle ? "Nothing due" : "All workers busy" };
+}
+function vAttnHtml(v) {
+  let a;
+  try {
+    a = vAttn(v);
+  } catch (e) {
+    return "";
+  }
+  return (
+    '<span class="vatt ' +
+    a.cls +
+    '"><i aria-hidden="true"></i>' +
+    esc(a.txt) +
+    "</span>"
   );
 }
 function drawerHtml() {
@@ -9828,8 +10104,9 @@ function magicOnHtml(d, v) {
     "></label>";
   return h + "</section>";
 }
-// Where the items you own would do the most: books on the longest running upgrade, hammers on the longest next
-// level, potions when every worker they speed up is busy.
+// Where the items you own would do the most. Potions: when every worker they speed up is busy and nothing finishes
+// during the boost, heroes and key defenses preferred (CP.potionPlan). Books and hammers: the kind of upgrade that
+// finishes last, then a running upgrade if it saves at least half of the longest one (CP.bookPick).
 const HAMMER_BOOK = {
   "Hammer of Building": "building",
   "Hammer of Fighting": "fighting",
@@ -9859,69 +10136,173 @@ const POTION_WHO = {
     "every Builder Base builder and the Star Lab",
   ],
 };
+const BOOK_GROUP_LABEL = {
+  heroes: "Heroes",
+  pets: "Pets",
+  buildings: "Buildings",
+  research: "Research",
+  guardians: "Guardians",
+};
+const BOOK_GROUP_ONE = { research: 1 }; // "Research finishes", "Heroes finish"
+// "Grand Warden, Inferno Tower ×2 and 3 more", heroes and key defenses first.
+function magicNames(ts, weight) {
+  const by = {};
+  const order = [];
+  ts.slice()
+    .sort(function (a, b) {
+      return weight(b) - weight(a);
+    })
+    .forEach(function (t) {
+      if (!by[t.name]) order.push(t.name);
+      by[t.name] = (by[t.name] || 0) + 1;
+    });
+  const out = order.slice(0, 3).map(function (n) {
+    return n + (by[n] > 1 ? " ×" + by[n] : "");
+  });
+  if (order.length > 3) out.push(order.length - 3 + " more");
+  return out.length > 1
+    ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1]
+    : out.join("");
+}
+function potionReco(d, k, f, key, now) {
+  const b = CP.boostOf(k, {}, APP.ov.magic);
+  const lanes = POTION_LANES[k].filter(function (l) {
+    return f[l];
+  });
+  if (!lanes.length) return null;
+  const p = CP.potionPlan(d.sch, lanes, b, now, { key: key });
+  if (!p) return null;
+  const m = p.best;
+  const busy = POTION_WHO[k][0] + (p.slots > 1 ? " are" : " is") + " busy";
+  if (!m)
+    return {
+      now: false,
+      secs: 0,
+      what: "Hold it: for the next 7 days something always finishes during the boost, and you'd have to start the next upgrade while it runs.",
+    };
+  const isNow = m.at === p.now.at;
+  const saves = " Saves about " + CP.fmtDur(m.secs) + ".";
+  const speeds = "Speeds up " + magicNames(m.on, p.weight) + ".";
+  if (!m.ideal)
+    return {
+      now: isNow,
+      secs: m.secs,
+      what:
+        "In the next 7 days " +
+        POTION_WHO[k][1] +
+        " is never all busy without something finishing during the boost. Best " +
+        (isNow ? "now" : when(m.at)) +
+        ": " +
+        speeds +
+        saves,
+    };
+  const vip = m.on.filter(function (t) {
+    return p.weight(t) > 1;
+  });
+  let why = "";
+  if (!isNow) {
+    const n = p.now;
+    if (n.ends.length) {
+      const e = n.ends.reduce(function (a, t) {
+        return t.end < a.end ? t : a;
+      });
+      why =
+        " Not now: " +
+        e.name +
+        " would finish " +
+        CP.fmtDur((e.end - now) / 1000 / b.x) +
+        " into the boost and you'd have to start the next upgrade while it runs.";
+    } else if (n.idle)
+      why = " Not now: " + (n.idle > 1 ? n.idle + " are" : "one is") + " free.";
+    else if (vip.length)
+      why =
+        " Now works too, but waiting puts it on " +
+        magicNames(vip, p.weight) +
+        ".";
+  }
+  // Upgrades the plan has started by now that the export doesn't show: start them first. Speeds up then names only
+  // what's left, so no name shows twice. Heroes and key defenses lead each list.
+  const rest = m.on.filter(function (t) {
+    return m.start.indexOf(t) < 0;
+  });
+  return {
+    now: isNow,
+    secs: m.secs,
+    what:
+      (isNow
+        ? m.start.length
+          ? "Start " + magicNames(m.start, p.weight) + " first, then use it. "
+          : "Good time now: "
+        : "Best " + when(m.at) + ": ") +
+      (isNow && m.start.length
+        ? busy.charAt(0).toUpperCase() + busy.slice(1)
+        : busy) +
+      " and nothing finishes during the boost." +
+      (rest.length
+        ? " Speeds up " +
+          (rest.length < m.on.length ? "also " : "") +
+          magicNames(rest, p.weight) +
+          "."
+        : "") +
+      saves +
+      why,
+  };
+}
+// "Heroes finish last (Aug 2028; Pets Jan 2028)." when a book fits several kinds of upgrade.
+function bookWhy(r) {
+  if (r.groups.length < 2) return "";
+  return (
+    " " +
+    BOOK_GROUP_LABEL[r.group] +
+    (BOOK_GROUP_ONE[r.group] ? " finishes" : " finish") +
+    " last (" +
+    df.format(new Date(r.end)) +
+    "; " +
+    r.groups
+      .slice(1)
+      .map(function (g) {
+        return (
+          BOOK_GROUP_LABEL[g.key] +
+          " " +
+          (g.end ? df.format(new Date(g.end)) : "done")
+        );
+      })
+      .join(", ") +
+    ")."
+  );
+}
 function magicReco(d, v) {
   const inv = v.profile.items;
   const f = freeNow(d);
   const now = Date.now();
   const out = [];
+  // Key defenses: the defenses the researched upgrade order names for this Town Hall (data/priorities.json).
+  const key = {};
+  CP.prioFor(PRIO, d.state.th).builder.forEach(function (n) {
+    key[n] = 1;
+  });
   Object.keys(POTION_LANES).forEach(function (k) {
     const def = CP.MAGIC[k];
     const n = +inv[def.n] || 0;
     if (!n) return;
-    const b = CP.boostOf(k, {}, APP.ov.magic);
-    const lanes = POTION_LANES[k].filter(function (l) {
-      return f[l];
-    });
-    if (!lanes.length) return;
-    const slots = lanes.reduce(function (s2, l) {
-      return s2 + f[l].slots;
-    }, 0);
-    const busy = lanes.reduce(function (s2, l) {
-      return s2 + f[l].busy;
-    }, 0);
-    // A job that ends inside the potion's time only gets the part before it ends.
-    const save = d.sch.tasks
-      .filter(function (t) {
-        return t.running && lanes.indexOf(t.lane) >= 0 && t.end > now;
-      })
-      .reduce(function (s2, t) {
-        return s2 + Math.min((b.x - 1) * b.mins * 60, (t.end - now) / 1000);
-      }, 0);
-    const full = slots * (b.x - 1) * b.mins * 60;
-    const all = busy >= slots;
+    const r = potionReco(d, k, f, key, now);
+    if (!r) return;
     out.push({
       n: def.n,
       have: n,
       icon: "spell",
-      lane: lanes[0],
-      now: all,
-      secs: all ? save : full,
-      what: all
-        ? "Good time now: " +
-          (slots > 1 ? "all of " : "") +
-          POTION_WHO[k][0] +
-          (slots > 1 ? " are" : " is") +
-          " busy. Saves about " +
-          CP.fmtDur(save) +
-          " of work."
-        : "Use once " +
-          POTION_WHO[k][1] +
-          " is busy (" +
-          (slots > 1 ? slots - busy + " free now" : "free now") +
-          "). Then it saves up to " +
-          CP.fmtDur(full) +
-          ".",
+      lane: POTION_LANES[k][0],
+      now: r.now,
+      secs: r.secs,
+      what: r.what,
     });
   });
   Object.keys(BOOK_KIND).forEach(function (n) {
     const have = +inv[n] || 0;
     if (!have) return;
-    const opts = CP.bookOptions(BOOK_KIND[n], d.sum, d.settings);
-    const o =
-      opts.find(function (x) {
-        return x.running;
-      }) || opts[0];
-    if (!o) return;
+    const r = CP.bookPick(BOOK_KIND[n], d.sum, d.sch, d.settings, now);
+    if (!r) return;
+    const o = r.pick;
     out.push({
       n: n,
       have: have,
@@ -9939,21 +10320,32 @@ function magicReco(d, v) {
         o.from +
         " → " +
         o.to +
-        (o.running ? " (upgrading now)" : "") +
+        (o.running
+          ? " (upgrading now)"
+          : o.later
+            ? " (planned " + df.format(new Date(o.at)) + ")"
+            : "") +
         ". Saves " +
         CP.fmtDur(o.secs) +
-        ".",
+        "." +
+        (!o.running && r.run
+          ? " Worth more than using it now on " +
+            r.run.name +
+            " (" +
+            CP.fmtDur(r.run.secs) +
+            " left)."
+          : "") +
+        bookWhy(r),
     });
   });
   Object.keys(HAMMER_BOOK).forEach(function (n) {
     const have = +inv[n] || 0;
     if (!have) return;
-    const o = CP.bookOptions(HAMMER_BOOK[n], d.sum, d.settings).filter(
-      function (x) {
-        return !x.running && !x.later;
-      },
-    )[0];
-    if (!o) return;
+    const r = CP.bookPick(HAMMER_BOOK[n], d.sum, d.sch, d.settings, now, {
+      hammer: true,
+    });
+    if (!r) return;
+    const o = r.pick;
     out.push({
       n: n,
       have: have,
@@ -9969,7 +10361,8 @@ function magicReco(d, v) {
         o.to +
         ": done at once, no builder needed. Saves " +
         CP.fmtDur(o.secs) +
-        ".",
+        "." +
+        bookWhy(r),
     });
   });
   if (+inv["Wall Ring"] > 0)

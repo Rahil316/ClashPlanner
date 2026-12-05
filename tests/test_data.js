@@ -98,6 +98,16 @@ assert.strictEqual(
   17,
   "Heroic Spell unlocks with Spell Factory 10 at TH17",
 );
+// Books and hammers (confirmed in game): Fighting covers siege machines and guardians, Heroes covers pets, Building
+// covers crafted defenses.
+["siege", "guardian"].forEach((c) =>
+  assert.ok(CP.BOOKS.fighting.cats.includes(c), "Book of Fighting: " + c),
+);
+assert.ok(CP.BOOKS.heroes.cats.includes("pet"), "Book of Heroes: pets");
+assert.ok(
+  CP.BOOKS.building.cats.includes("crafted"),
+  "Book of Building: crafted defenses",
+);
 assert.strictEqual(
   db.ent("1000097").cnt["17"],
   1,

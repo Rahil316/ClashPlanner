@@ -28,6 +28,8 @@ const API = {
   countBuilders: countBuilders,
   diff: diff,
   bookOptions: bookOptions,
+  bookPick: bookPick,
+  potionPlan: potionPlan,
   wallCalc: wallCalc,
   storageCap: storageCap,
   orePlan: orePlan,

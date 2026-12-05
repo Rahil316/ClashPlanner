@@ -265,15 +265,8 @@ function vsheetHtml() {
     return "export " + CP.fmtDur(a) + " ago";
   };
   const th = function (v) {
-    try {
-      return (
-        "TH" +
-        CP.parseExport(v.snaps[v.snaps.length - 1].raw, CP.makeDB(BASE, APP.ov))
-          .th
-      );
-    } catch (e) {
-      return "";
-    }
+    const d = deriveFor(v.id);
+    return d.state ? "TH" + d.state.th : "";
   };
   return (
     '<div class="vsheet"><header><h2>Villages</h2><div class="hact">' +
@@ -311,7 +304,9 @@ function vsheetHtml() {
           esc(v.name) +
           '</span><span class="s">' +
           esc([th(v), v.tag, age(v)].filter(Boolean).join(" · ")) +
-          "</span></span>" +
+          "</span>" +
+          vAttnHtml(v) +
+          "</span>" +
           (v.id === APP.cur
             ? '<span class="vtick" aria-hidden="true">' +
               icon('<path d="M5 12l5 5 9-10"/>') +
@@ -326,6 +321,47 @@ function vsheetHtml() {
       ? ""
       : '<p class="small muted">No villages yet. In game, open Settings → More Settings and copy your village data, then paste it here.</p>') +
     "</div>"
+  );
+}
+// Whether a village needs a look: its due reminders (finished upgrades, free slots, its own reminders, the same ones
+// the Reminders badge counts, so marking them done clears it) and how many workers are free since the export.
+function vAttn(v) {
+  if (!v.snaps.length) return { cls: "off", txt: "No export yet" };
+  const d = deriveFor(v.id);
+  if (!d.sch) return { cls: "bad", txt: "Export can't be read" };
+  const now = Date.now();
+  const due = allReminders().filter(function (r) {
+    return r.vid === v.id && !r.done && r.at <= now;
+  }).length;
+  const f = freeNow(d);
+  const idle = Object.keys(f).reduce(function (n, l) {
+    return n + f[l].free;
+  }, 0);
+  if (due)
+    return {
+      cls: "warn",
+      txt:
+        due +
+        " due" +
+        (idle
+          ? " · " + idle + " worker" + (idle > 1 ? "s" : "") + " free"
+          : ""),
+    };
+  return { cls: "good", txt: idle ? "Nothing due" : "All workers busy" };
+}
+function vAttnHtml(v) {
+  let a;
+  try {
+    a = vAttn(v);
+  } catch (e) {
+    return "";
+  }
+  return (
+    '<span class="vatt ' +
+    a.cls +
+    '"><i aria-hidden="true"></i>' +
+    esc(a.txt) +
+    "</span>"
   );
 }
 function drawerHtml() {

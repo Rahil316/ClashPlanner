@@ -1406,6 +1406,42 @@ details > summary {
   color: var(--muted);
 }
 
+/* needs attention or not: a dot and a short line under the village's details */
+.vrow .vatt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.vrow .vatt i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: currentColor;
+}
+
+.vrow .vatt.good i {
+  background: var(--good);
+}
+
+/* the warn colour is too light for small text on a light card, so the dot carries it */
+.vrow .vatt.warn {
+  color: var(--ink);
+}
+
+.vrow .vatt.warn i {
+  background: var(--warn);
+}
+
+.vrow .vatt.bad {
+  color: var(--bad);
+}
+
 .dnav {
   display: flex;
   flex-direction: column;

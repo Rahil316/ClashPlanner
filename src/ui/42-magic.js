@@ -300,8 +300,9 @@ function magicOnHtml(d, v) {
     "></label>";
   return h + "</section>";
 }
-// Where the items you own would do the most: books on the longest running upgrade, hammers on the longest next
-// level, potions when every worker they speed up is busy.
+// Where the items you own would do the most. Potions: when every worker they speed up is busy and nothing finishes
+// during the boost, heroes and key defenses preferred (CP.potionPlan). Books and hammers: the kind of upgrade that
+// finishes last, then a running upgrade if it saves at least half of the longest one (CP.bookPick).
 const HAMMER_BOOK = {
   "Hammer of Building": "building",
   "Hammer of Fighting": "fighting",
@@ -331,69 +332,173 @@ const POTION_WHO = {
     "every Builder Base builder and the Star Lab",
   ],
 };
+const BOOK_GROUP_LABEL = {
+  heroes: "Heroes",
+  pets: "Pets",
+  buildings: "Buildings",
+  research: "Research",
+  guardians: "Guardians",
+};
+const BOOK_GROUP_ONE = { research: 1 }; // "Research finishes", "Heroes finish"
+// "Grand Warden, Inferno Tower ×2 and 3 more", heroes and key defenses first.
+function magicNames(ts, weight) {
+  const by = {};
+  const order = [];
+  ts.slice()
+    .sort(function (a, b) {
+      return weight(b) - weight(a);
+    })
+    .forEach(function (t) {
+      if (!by[t.name]) order.push(t.name);
+      by[t.name] = (by[t.name] || 0) + 1;
+    });
+  const out = order.slice(0, 3).map(function (n) {
+    return n + (by[n] > 1 ? " ×" + by[n] : "");
+  });
+  if (order.length > 3) out.push(order.length - 3 + " more");
+  return out.length > 1
+    ? out.slice(0, -1).join(", ") + " and " + out[out.length - 1]
+    : out.join("");
+}
+function potionReco(d, k, f, key, now) {
+  const b = CP.boostOf(k, {}, APP.ov.magic);
+  const lanes = POTION_LANES[k].filter(function (l) {
+    return f[l];
+  });
+  if (!lanes.length) return null;
+  const p = CP.potionPlan(d.sch, lanes, b, now, { key: key });
+  if (!p) return null;
+  const m = p.best;
+  const busy = POTION_WHO[k][0] + (p.slots > 1 ? " are" : " is") + " busy";
+  if (!m)
+    return {
+      now: false,
+      secs: 0,
+      what: "Hold it: for the next 7 days something always finishes during the boost, and you'd have to start the next upgrade while it runs.",
+    };
+  const isNow = m.at === p.now.at;
+  const saves = " Saves about " + CP.fmtDur(m.secs) + ".";
+  const speeds = "Speeds up " + magicNames(m.on, p.weight) + ".";
+  if (!m.ideal)
+    return {
+      now: isNow,
+      secs: m.secs,
+      what:
+        "In the next 7 days " +
+        POTION_WHO[k][1] +
+        " is never all busy without something finishing during the boost. Best " +
+        (isNow ? "now" : when(m.at)) +
+        ": " +
+        speeds +
+        saves,
+    };
+  const vip = m.on.filter(function (t) {
+    return p.weight(t) > 1;
+  });
+  let why = "";
+  if (!isNow) {
+    const n = p.now;
+    if (n.ends.length) {
+      const e = n.ends.reduce(function (a, t) {
+        return t.end < a.end ? t : a;
+      });
+      why =
+        " Not now: " +
+        e.name +
+        " would finish " +
+        CP.fmtDur((e.end - now) / 1000 / b.x) +
+        " into the boost and you'd have to start the next upgrade while it runs.";
+    } else if (n.idle)
+      why = " Not now: " + (n.idle > 1 ? n.idle + " are" : "one is") + " free.";
+    else if (vip.length)
+      why =
+        " Now works too, but waiting puts it on " +
+        magicNames(vip, p.weight) +
+        ".";
+  }
+  // Upgrades the plan has started by now that the export doesn't show: start them first. Speeds up then names only
+  // what's left, so no name shows twice. Heroes and key defenses lead each list.
+  const rest = m.on.filter(function (t) {
+    return m.start.indexOf(t) < 0;
+  });
+  return {
+    now: isNow,
+    secs: m.secs,
+    what:
+      (isNow
+        ? m.start.length
+          ? "Start " + magicNames(m.start, p.weight) + " first, then use it. "
+          : "Good time now: "
+        : "Best " + when(m.at) + ": ") +
+      (isNow && m.start.length
+        ? busy.charAt(0).toUpperCase() + busy.slice(1)
+        : busy) +
+      " and nothing finishes during the boost." +
+      (rest.length
+        ? " Speeds up " +
+          (rest.length < m.on.length ? "also " : "") +
+          magicNames(rest, p.weight) +
+          "."
+        : "") +
+      saves +
+      why,
+  };
+}
+// "Heroes finish last (Aug 2028; Pets Jan 2028)." when a book fits several kinds of upgrade.
+function bookWhy(r) {
+  if (r.groups.length < 2) return "";
+  return (
+    " " +
+    BOOK_GROUP_LABEL[r.group] +
+    (BOOK_GROUP_ONE[r.group] ? " finishes" : " finish") +
+    " last (" +
+    df.format(new Date(r.end)) +
+    "; " +
+    r.groups
+      .slice(1)
+      .map(function (g) {
+        return (
+          BOOK_GROUP_LABEL[g.key] +
+          " " +
+          (g.end ? df.format(new Date(g.end)) : "done")
+        );
+      })
+      .join(", ") +
+    ")."
+  );
+}
 function magicReco(d, v) {
   const inv = v.profile.items;
   const f = freeNow(d);
   const now = Date.now();
   const out = [];
+  // Key defenses: the defenses the researched upgrade order names for this Town Hall (data/priorities.json).
+  const key = {};
+  CP.prioFor(PRIO, d.state.th).builder.forEach(function (n) {
+    key[n] = 1;
+  });
   Object.keys(POTION_LANES).forEach(function (k) {
     const def = CP.MAGIC[k];
     const n = +inv[def.n] || 0;
     if (!n) return;
-    const b = CP.boostOf(k, {}, APP.ov.magic);
-    const lanes = POTION_LANES[k].filter(function (l) {
-      return f[l];
-    });
-    if (!lanes.length) return;
-    const slots = lanes.reduce(function (s2, l) {
-      return s2 + f[l].slots;
-    }, 0);
-    const busy = lanes.reduce(function (s2, l) {
-      return s2 + f[l].busy;
-    }, 0);
-    // A job that ends inside the potion's time only gets the part before it ends.
-    const save = d.sch.tasks
-      .filter(function (t) {
-        return t.running && lanes.indexOf(t.lane) >= 0 && t.end > now;
-      })
-      .reduce(function (s2, t) {
-        return s2 + Math.min((b.x - 1) * b.mins * 60, (t.end - now) / 1000);
-      }, 0);
-    const full = slots * (b.x - 1) * b.mins * 60;
-    const all = busy >= slots;
+    const r = potionReco(d, k, f, key, now);
+    if (!r) return;
     out.push({
       n: def.n,
       have: n,
       icon: "spell",
-      lane: lanes[0],
-      now: all,
-      secs: all ? save : full,
-      what: all
-        ? "Good time now: " +
-          (slots > 1 ? "all of " : "") +
-          POTION_WHO[k][0] +
-          (slots > 1 ? " are" : " is") +
-          " busy. Saves about " +
-          CP.fmtDur(save) +
-          " of work."
-        : "Use once " +
-          POTION_WHO[k][1] +
-          " is busy (" +
-          (slots > 1 ? slots - busy + " free now" : "free now") +
-          "). Then it saves up to " +
-          CP.fmtDur(full) +
-          ".",
+      lane: POTION_LANES[k][0],
+      now: r.now,
+      secs: r.secs,
+      what: r.what,
     });
   });
   Object.keys(BOOK_KIND).forEach(function (n) {
     const have = +inv[n] || 0;
     if (!have) return;
-    const opts = CP.bookOptions(BOOK_KIND[n], d.sum, d.settings);
-    const o =
-      opts.find(function (x) {
-        return x.running;
-      }) || opts[0];
-    if (!o) return;
+    const r = CP.bookPick(BOOK_KIND[n], d.sum, d.sch, d.settings, now);
+    if (!r) return;
+    const o = r.pick;
     out.push({
       n: n,
       have: have,
@@ -411,21 +516,32 @@ function magicReco(d, v) {
         o.from +
         " → " +
         o.to +
-        (o.running ? " (upgrading now)" : "") +
+        (o.running
+          ? " (upgrading now)"
+          : o.later
+            ? " (planned " + df.format(new Date(o.at)) + ")"
+            : "") +
         ". Saves " +
         CP.fmtDur(o.secs) +
-        ".",
+        "." +
+        (!o.running && r.run
+          ? " Worth more than using it now on " +
+            r.run.name +
+            " (" +
+            CP.fmtDur(r.run.secs) +
+            " left)."
+          : "") +
+        bookWhy(r),
     });
   });
   Object.keys(HAMMER_BOOK).forEach(function (n) {
     const have = +inv[n] || 0;
     if (!have) return;
-    const o = CP.bookOptions(HAMMER_BOOK[n], d.sum, d.settings).filter(
-      function (x) {
-        return !x.running && !x.later;
-      },
-    )[0];
-    if (!o) return;
+    const r = CP.bookPick(HAMMER_BOOK[n], d.sum, d.sch, d.settings, now, {
+      hammer: true,
+    });
+    if (!r) return;
+    const o = r.pick;
     out.push({
       n: n,
       have: have,
@@ -441,7 +557,8 @@ function magicReco(d, v) {
         o.to +
         ": done at once, no builder needed. Saves " +
         CP.fmtDur(o.secs) +
-        ".",
+        "." +
+        bookWhy(r),
     });
   });
   if (+inv["Wall Ring"] > 0)
